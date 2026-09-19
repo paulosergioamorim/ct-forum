@@ -40,4 +40,4 @@ Git history is unavailable in this workspace, so existing commit conventions can
 
 ## Security & Configuration
 
-Treat Compose credentials as local development values. Supply deployment secrets through environment variables or external configuration. Compose publishes fixed local ports: PostgreSQL `5432`, Ollama `11434`, Grafana `3000`, and OTLP HTTP/gRPC `4318`/`4317`.
+Treat Compose credentials as local development values. Supply deployment secrets through the root `.env` file or external configuration; `.env` is ignored by Git. JWT authentication requires `app.auth.jwt.secret` as a Base64-encoded secret of at least 32 bytes. Compose publishes fixed local ports: PostgreSQL `5432`, Ollama `11434`, Grafana `3000`, and OTLP HTTP/gRPC `4318`/`4317`.

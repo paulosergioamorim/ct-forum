@@ -45,14 +45,14 @@ public class UserApplicationService {
 		String name = boundedRequired(command.name(), "name", 120);
 		String rawPassword = requiredText(command.rawPassword(), "rawPassword");
 		if (rawPassword.length() < 8) {
-			throw new UserValidationException("rawPassword must contain at least 8 characters");
+			throw new UserValidationException("rawPassword", "TOO_SHORT");
 		}
 
 		if (userRepository.existsByEmail(email)) {
-			throw new UserValidationException("email is already in use");
+			throw new UserAlreadyExistsException("email");
 		}
 		if (userRepository.existsByUsername(username)) {
-			throw new UserValidationException("username is already in use");
+			throw new UserAlreadyExistsException("username");
 		}
 
 		UserAccount user = new UserAccount(email, username, name,
@@ -75,9 +75,11 @@ public class UserApplicationService {
 		if (!actorId.equals(targetId) && !actor.hasRole(Role.ADMINISTRATOR)) {
 			throw new AccessDeniedException("only the user or an administrator can update this profile");
 		}
-		target.updateProfile(boundedRequired(command.name(), "name", 120),
-				normalizePhotoUrl(command.photoUrl()), optionalText(command.pronouns(), "pronouns", 80),
-				optionalText(command.bio(), "bio", 500));
+		target.updateProfile(
+				command.name().present() ? boundedRequired(command.name().value(), "name", 120) : target.getName(),
+				command.photoUrl().present() ? normalizePhotoUrl(command.photoUrl().value()) : target.getPhotoUrl(),
+				command.pronouns().present() ? optionalText(command.pronouns().value(), "pronouns", 80) : target.getPronouns(),
+				command.bio().present() ? optionalText(command.bio().value(), "bio", 500) : target.getBio());
 		return target;
 	}
 
@@ -151,13 +153,13 @@ public class UserApplicationService {
 
 	private UserAccount getUser(UUID id) {
 		return userRepository.findById(id)
-				.orElseThrow(() -> new UserNotFoundException(id));
+				.orElseThrow(UserNotFoundException::new);
 	}
 
 	private static String normalizeEmail(String value) {
 		String email = requiredText(value, "email").toLowerCase(Locale.ROOT);
 		if (!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
-			throw new UserValidationException("email must be valid");
+			throw new UserValidationException("email", "INVALID_FORMAT");
 		}
 		return email;
 	}
@@ -165,14 +167,14 @@ public class UserApplicationService {
 	private static String normalizeUsername(String value) {
 		String username = requiredText(value, "username").toLowerCase(Locale.ROOT);
 		if (!USERNAME_PATTERN.matcher(username).matches()) {
-			throw new UserValidationException("username must contain 3 to 30 lowercase letters, numbers, '.', '_' or '-'");
+			throw new UserValidationException("username", "INVALID_FORMAT");
 		}
 		return username;
 	}
 
 	private static String requiredText(String value, String field) {
 		if (value == null || value.isBlank()) {
-			throw new UserValidationException(field + " must not be blank");
+			throw new UserValidationException(field, "REQUIRED");
 		}
 		return value.trim();
 	}
@@ -180,7 +182,7 @@ public class UserApplicationService {
 	private static String boundedRequired(String value, String field, int maxLength) {
 		String normalized = requiredText(value, field);
 		if (normalized.length() > maxLength) {
-			throw new UserValidationException(field + " must contain at most " + maxLength + " characters");
+			throw new UserValidationException(field, "TOO_LONG");
 		}
 		return normalized;
 	}
@@ -200,10 +202,10 @@ public class UserApplicationService {
 		try {
 			String scheme = URI.create(photoUrl).getScheme();
 			if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
-				throw new UserValidationException("photoUrl must use http or https");
+				throw new UserValidationException("photoUrl", "INVALID_FORMAT");
 			}
 		} catch (IllegalArgumentException exception) {
-			throw new UserValidationException("photoUrl must be a valid URL");
+			throw new UserValidationException("photoUrl", "INVALID_FORMAT");
 		}
 		return photoUrl;
 	}

@@ -3,6 +3,7 @@ package br.ufes.ct.ct_forum_backend.user;
 import br.ufes.ct.ct_forum_backend.user.application.UserApplicationService;
 import br.ufes.ct.ct_forum_backend.user.application.CreateUserCommand;
 import br.ufes.ct.ct_forum_backend.user.domain.UserAccount;
+import br.ufes.ct.ct_forum_backend.JwtTestProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-class UserControllerTests {
+class UserControllerTests extends JwtTestProperties {
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -37,5 +38,15 @@ class UserControllerTests {
 				.andExpect(jsonPath("$.pronouns").value("ela/dela"))
 				.andExpect(jsonPath("$.bio").value("Bio pública"))
 				.andExpect(jsonPath("$.email").doesNotExist());
+	}
+
+	@Test
+	void documentsProfileUpdateFieldsAsNullableStrings() throws Exception {
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.components.schemas.UpdateProfileRequest.properties.name.type").value("string"))
+				.andExpect(jsonPath("$.components.schemas.UpdateProfileRequest.properties.photoUrl.type").value("string"))
+				.andExpect(jsonPath("$.components.schemas.UpdateProfileRequest.properties.pronouns.type").value("string"))
+				.andExpect(jsonPath("$.components.schemas.UpdateProfileRequest.properties.bio.type").value("string"));
 	}
 }

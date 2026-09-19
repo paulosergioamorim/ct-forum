@@ -2,6 +2,7 @@ package br.ufes.ct.ct_forum_backend.user;
 
 import br.ufes.ct.ct_forum_backend.user.application.UserApplicationService;
 import br.ufes.ct.ct_forum_backend.user.application.CreateUserCommand;
+import br.ufes.ct.ct_forum_backend.JwtTestProperties;
 import br.ufes.ct.ct_forum_backend.user.domain.Permission;
 import br.ufes.ct.ct_forum_backend.user.domain.ResourceReference;
 import br.ufes.ct.ct_forum_backend.user.domain.ResourceType;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Transactional
-class UserApplicationServiceTests {
+class UserApplicationServiceTests extends JwtTestProperties {
 
 	@Autowired
 	private UserApplicationService userService;
