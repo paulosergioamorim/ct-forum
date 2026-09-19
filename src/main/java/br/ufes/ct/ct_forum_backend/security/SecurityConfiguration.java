@@ -14,7 +14,9 @@ public class SecurityConfiguration {
 	@Bean
 	SecurityFilterChain applicationSecurity(HttpSecurity http) throws Exception {
 		http.authorizeHttpRequests(authorize -> authorize
-				.requestMatchers("/api/telemetry", "/actuator/health", "/error").permitAll()
+				.requestMatchers("/api/telemetry", "/actuator/health", "/error",
+						"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
+						"/swagger-resources/**", "/webjars/**").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/users/**").permitAll()
 				.anyRequest().authenticated())
 			.csrf(csrf -> csrf.ignoringRequestMatchers("/api/telemetry"));
