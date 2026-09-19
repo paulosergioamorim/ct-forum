@@ -2,7 +2,9 @@ services:
   ollama:
     image: 'ollama/ollama:latest'
     ports:
-      - '11434'
+      - '11434:11434'
+    volumes:
+      - ollama-data:/root/.ollama
   pgvector:
     image: 'pgvector/pgvector:pg16'
     environment:
@@ -12,4 +14,20 @@ services:
     labels:
       - "org.springframework.boot.service-connection=postgres"
     ports:
-      - '5432'
+      - '5432:5432'
+    volumes:
+      - pgvector-data:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+  lgtm:
+    image: 'grafana/otel-lgtm:latest'
+    ports:
+      - '3000:3000'
+      - '4317:4317'
+      - '4318:4318'
+    volumes:
+      - lgtm-data:/data
+
+volumes:
+  pgvector-data:
+  lgtm-data:
+  ollama-data:

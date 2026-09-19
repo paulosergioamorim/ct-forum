@@ -1,13 +1,17 @@
 # Repository Guidelines
 
+## Product Context & Architecture
+
+This repository is a Reddit-like community platform for the Technology Center of a university. Organize new functionality as vertical slices: each feature should keep its web endpoint, application logic, persistence, validation, and tests together in a feature package. Prefer a cohesive slice such as `topic/`, `comment/`, or `vote/` over global technical packages such as `controllers/`, `services/`, or `repositories/`. Shared infrastructure belongs in a separate common or configuration package only when it is genuinely reused.
+
 ## Project Structure & Module Organization
 
 This repository contains a Java 26 Spring Boot backend. Dependencies in `pom.xml` include Spring MVC, JPA, Security, Flyway, and Spring AI.
 
-- `src/main/java/br/ufes/ct/ct_forum_backend/`: application code and the `CtForumApplication` entry point. Keep new packages beneath this root for component discovery.
+- `src/main/java/br/ufes/ct/ct_forum_backend/`: application entry point and vertical feature slices. Keep new feature packages beneath this root for component discovery.
 - `src/main/resources/application.properties`: application configuration. Add future Flyway migrations under `src/main/resources/db/migration/`.
 - `src/test/java/br/ufes/ct/ct_forum_backend/`: tests, mirroring production packages.
-- `compose.yaml`: local Ollama and PostgreSQL/pgvector services.
+- `compose.yaml`: local Ollama, PostgreSQL/pgvector, and Grafana LGTM services.
 - `.mvn/`, `mvnw`, and `mvnw.cmd`: Maven wrapper configuration and launchers.
 - `target/`: generated build output; do not commit it.
 
@@ -28,7 +32,7 @@ Match existing Java files: tab indentation, opening braces on the declaration li
 
 ## Testing Guidelines
 
-Tests use JUnit Jupiter and Spring Boot test support. Name test classes `*Tests` and use descriptive method names. Add focused tests for new behavior; reserve `@SpringBootTest` for application-context integration checks. Context tests may require database and AI service configuration. No coverage threshold is configured.
+Tests use JUnit Jupiter and Spring Boot test support. Keep tests beside the slice they cover when practical, and name test classes `*Tests` with descriptive method names. Add focused tests for new behavior; reserve `@SpringBootTest` for application-context integration checks. Context tests may require database and AI service configuration. No coverage threshold is configured.
 
 ## Commit & Pull Request Guidelines
 
@@ -36,4 +40,4 @@ Git history is unavailable in this workspace, so existing commit conventions can
 
 ## Security & Configuration
 
-Treat Compose credentials as local development values. Supply deployment secrets through environment variables or external configuration. Compose publishes dynamically assigned host ports; inspect them with `docker compose ps` when connecting manually.
+Treat Compose credentials as local development values. Supply deployment secrets through environment variables or external configuration. Compose publishes fixed local ports: PostgreSQL `5432`, Ollama `11434`, Grafana `3000`, and OTLP HTTP/gRPC `4318`/`4317`.
