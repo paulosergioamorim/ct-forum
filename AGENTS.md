@@ -2,13 +2,13 @@
 
 ## Product Context & Architecture
 
-This repository is a Reddit-like community platform for the Technology Center of a university. Organize new functionality as vertical slices: each feature should keep its web endpoint, application logic, persistence, validation, and tests together in a feature package. Prefer a cohesive slice such as `topic/`, `comment/`, or `vote/` over global technical packages such as `controllers/`, `services/`, or `repositories/`. Shared infrastructure belongs in a separate common or configuration package only when it is genuinely reused.
+This repository is a Reddit-like community platform for the Technology Center of a university. Organize new functionality as vertical slices: each feature should keep its presentation endpoint, application logic, persistence, validation, and tests together in a feature package. Prefer a cohesive slice such as `topic/`, `comment/`, or `vote/` over global technical packages such as `controllers/`, `services/`, or `repositories/`. Shared infrastructure belongs in a separate common or configuration package only when it is genuinely reused.
 
 ## Project Structure & Module Organization
 
 This repository contains a Java 26 Spring Boot backend. Dependencies in `pom.xml` include Spring MVC, JPA, Security, Flyway, and Spring AI.
 
-- `src/main/java/br/ufes/ct/ct_forum_backend/`: application entry point and vertical feature slices. Keep new feature packages beneath this root for component discovery.
+- `src/main/java/br/ufes/ct/ct_forum_backend/`: application entry point and vertical feature slices. Keep new feature packages beneath this root for component discovery. Presentation endpoints belong in each slice's `presentation/` package.
 - `src/main/resources/application.properties`: application configuration. Add future Flyway migrations under `src/main/resources/db/migration/`.
 - `src/test/java/br/ufes/ct/ct_forum_backend/`: tests, mirroring production packages.
 - `compose.yaml`: local Ollama, PostgreSQL/pgvector, and Grafana LGTM services.
@@ -34,9 +34,21 @@ Match existing Java files: tab indentation, opening braces on the declaration li
 
 Tests use JUnit Jupiter and Spring Boot test support. Keep tests beside the slice they cover when practical, and name test classes `*Tests` with descriptive method names. Add focused tests for new behavior; reserve `@SpringBootTest` for application-context integration checks. Context tests may require database and AI service configuration. No coverage threshold is configured.
 
+## GitHub Flow & Branches
+
+This repository uses GitHub Flow, not Git Flow. `main` is the only permanent branch. Create work branches from `main` and merge them back into `main` through a pull request. Name every branch with a singular action prefix: `<action>/<branch_name>`, for example `feat/user-profile`, `fix/jwt-expiration`, `doc/github-flow`, `refactor/auth-service`, `test/subforum-policy`, or `chore/update-dependencies`.
+
+## Semantic Versioning
+
+Use `MAJOR.MINOR.PATCH` in the backend version declared by `pom.xml`.
+
+- Increment `PATCH` only for updates developers were forced to make, such as urgent maintenance or compatibility-preserving corrections.
+- Increment `MINOR` for natural fixes and new features that preserve external API compatibility.
+- Increment `MAJOR` only when the external API has a breaking compatibility change.
+
 ## Commit & Pull Request Guidelines
 
-Git history is unavailable in this workspace, so existing commit conventions cannot be verified. Use concise, imperative subjects such as `Add topic validation`. Keep changes focused. Pull requests should describe the behavior changed, link relevant issues, report validation commands and results, and explain any configuration or database migration requirements.
+Use concise, imperative commit subjects such as `Add topic validation`. Keep changes focused. Pull requests should describe the behavior changed, link relevant issues, report validation commands and results, and explain any configuration or database migration requirements.
 
 ## Security & Configuration
 
