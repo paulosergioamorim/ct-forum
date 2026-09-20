@@ -1,4 +1,4 @@
-package br.ufes.ct.ct_forum_backend.observability;
+package br.ufes.ct.ct_forum_backend.observability.presentation;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;

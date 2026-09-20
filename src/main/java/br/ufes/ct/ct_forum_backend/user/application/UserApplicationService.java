@@ -64,12 +64,13 @@ public class UserApplicationService {
 	}
 
 	@Transactional(readOnly = true)
-	public Optional<UserAccount> findPublicByUsername(String username) {
-		return userRepository.findByUsernameAndStatus(normalizeUsername(username), UserStatus.ACTIVE);
+	public Optional<UserProfile> findPublicByUsername(String username) {
+		return userRepository.findByUsernameAndStatus(normalizeUsername(username), UserStatus.ACTIVE)
+				.map(UserProfile::from);
 	}
 
 	@Transactional
-	public UserAccount updateProfile(UUID actorId, UUID targetId, UpdateProfileCommand command) {
+	public UserProfile updateProfile(UUID actorId, UUID targetId, UpdateProfileCommand command) {
 		UserAccount actor = getActiveUser(actorId);
 		UserAccount target = getUser(targetId);
 		if (!actorId.equals(targetId) && !actor.hasRole(Role.ADMINISTRATOR)) {
@@ -80,7 +81,7 @@ public class UserApplicationService {
 				command.photoUrl().present() ? normalizePhotoUrl(command.photoUrl().value()) : target.getPhotoUrl(),
 				command.pronouns().present() ? optionalText(command.pronouns().value(), "pronouns", 80) : target.getPronouns(),
 				command.bio().present() ? optionalText(command.bio().value(), "bio", 500) : target.getBio());
-		return target;
+		return UserProfile.from(target);
 	}
 
 	@Transactional

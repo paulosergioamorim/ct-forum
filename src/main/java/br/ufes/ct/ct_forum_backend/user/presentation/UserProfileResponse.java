@@ -1,6 +1,6 @@
 package br.ufes.ct.ct_forum_backend.user.presentation;
 
-import br.ufes.ct.ct_forum_backend.user.domain.UserAccount;
+import br.ufes.ct.ct_forum_backend.user.application.UserProfile;
 
 public record UserProfileResponse(
 		String username,
@@ -9,8 +9,7 @@ public record UserProfileResponse(
 		String pronouns,
 		String bio) {
 
-	public static UserProfileResponse from(UserAccount user) {
-		return new UserProfileResponse(user.getUsername(), user.getName(), user.getPhotoUrl(),
-				user.getPronouns(), user.getBio());
+	public static UserProfileResponse from(UserProfile user) {
+		return new UserProfileResponse(user.username(), user.name(), user.photoUrl(), user.pronouns(), user.bio());
 	}
 }
