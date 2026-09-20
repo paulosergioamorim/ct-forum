@@ -1,6 +1,9 @@
 package br.ufes.ct.ct_forum_backend.error;
 
 import br.ufes.ct.ct_forum_backend.auth.application.InvalidCredentialsException;
+import br.ufes.ct.ct_forum_backend.subforum.application.SubforumAlreadyExistsException;
+import br.ufes.ct.ct_forum_backend.subforum.application.SubforumNotFoundException;
+import br.ufes.ct.ct_forum_backend.subforum.application.SubforumValidationException;
 import br.ufes.ct.ct_forum_backend.user.application.UserAlreadyExistsException;
 import br.ufes.ct.ct_forum_backend.user.application.UserNotFoundException;
 import br.ufes.ct.ct_forum_backend.user.application.UserValidationException;
@@ -29,13 +32,22 @@ public class ApiExceptionHandler {
 
 	@ExceptionHandler(UserValidationException.class)
 	ProblemDetail handleValidation(UserValidationException exception, HttpServletRequest request) {
+		return invalidRequest(exception.field(), exception.code(), request);
+	}
+
+	@ExceptionHandler(SubforumValidationException.class)
+	ProblemDetail handleValidation(SubforumValidationException exception, HttpServletRequest request) {
+		return invalidRequest(exception.field(), exception.code(), request);
+	}
+
+	private ProblemDetail invalidRequest(String field, String code, HttpServletRequest request) {
 		LOGGER.atWarn()
 				.addKeyValue("error.code", ApiErrorCode.INVALID_REQUEST.name())
-				.addKeyValue("error.field", exception.field())
-				.addKeyValue("error.field_code", exception.code())
+				.addKeyValue("error.field", field)
+				.addKeyValue("error.field_code", code)
 				.log("API request rejected");
 		return problemFactory.create(ApiErrorCode.INVALID_REQUEST, request,
-				List.of(new ApiFieldError(exception.field(), exception.code())));
+				List.of(new ApiFieldError(field, code)));
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
@@ -91,6 +103,22 @@ public class ApiExceptionHandler {
 				.addKeyValue("error.code", ApiErrorCode.NOT_FOUND.name())
 				.log("Requested resource was not found");
 		return problemFactory.create(ApiErrorCode.NOT_FOUND, request);
+	}
+
+	@ExceptionHandler(SubforumNotFoundException.class)
+	ProblemDetail handleSubforumNotFound(HttpServletRequest request) {
+		LOGGER.atWarn()
+				.addKeyValue("error.code", ApiErrorCode.NOT_FOUND.name())
+				.log("Requested subforum was not found");
+		return problemFactory.create(ApiErrorCode.NOT_FOUND, request);
+	}
+
+	@ExceptionHandler(SubforumAlreadyExistsException.class)
+	ProblemDetail handleConflict(HttpServletRequest request) {
+		LOGGER.atWarn()
+				.addKeyValue("error.code", ApiErrorCode.RESOURCE_CONFLICT.name())
+				.log("Subforum creation conflict");
+		return problemFactory.create(ApiErrorCode.RESOURCE_CONFLICT, request);
 	}
 
 	@ExceptionHandler(Exception.class)

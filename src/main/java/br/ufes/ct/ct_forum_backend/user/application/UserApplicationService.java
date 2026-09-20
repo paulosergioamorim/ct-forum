@@ -1,14 +1,10 @@
 package br.ufes.ct.ct_forum_backend.user.application;
 
-import br.ufes.ct.ct_forum_backend.user.domain.Permission;
-import br.ufes.ct.ct_forum_backend.user.domain.ResourceReference;
 import br.ufes.ct.ct_forum_backend.user.domain.Role;
 import br.ufes.ct.ct_forum_backend.user.domain.UserAccount;
 import br.ufes.ct.ct_forum_backend.user.domain.UserCredential;
-import br.ufes.ct.ct_forum_backend.user.domain.UserResourcePermission;
 import br.ufes.ct.ct_forum_backend.user.domain.UserStatus;
 import br.ufes.ct.ct_forum_backend.user.persistence.UserAccountRepository;
-import br.ufes.ct.ct_forum_backend.user.persistence.UserResourcePermissionRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -16,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -27,14 +22,10 @@ public class UserApplicationService {
 	private static final Pattern USERNAME_PATTERN = Pattern.compile("[a-z0-9][a-z0-9_.-]{2,29}");
 
 	private final UserAccountRepository userRepository;
-	private final UserResourcePermissionRepository permissionRepository;
 	private final PasswordEncoder passwordEncoder;
 
-	public UserApplicationService(UserAccountRepository userRepository,
-			UserResourcePermissionRepository permissionRepository,
-			PasswordEncoder passwordEncoder) {
+	public UserApplicationService(UserAccountRepository userRepository, PasswordEncoder passwordEncoder) {
 		this.userRepository = userRepository;
-		this.permissionRepository = permissionRepository;
 		this.passwordEncoder = passwordEncoder;
 	}
 
@@ -86,62 +77,14 @@ public class UserApplicationService {
 
 	@Transactional
 	public void assignRole(UUID actorId, UUID targetId, Role role) {
-		Objects.requireNonNull(role, "role must not be null");
 		UserAccount actor = getActiveUser(actorId);
-		if (!actor.hasRole(Role.ADMINISTRATOR)
-				&& (!actor.hasRole(Role.MODERATOR) || role == Role.ADMINISTRATOR)) {
-			throw new AccessDeniedException("actor cannot assign this role");
+		if (!actor.hasRole(Role.ADMINISTRATOR)) {
+			throw new AccessDeniedException("only an administrator can assign global roles");
+		}
+		if (role == null) {
+			throw new UserValidationException("role", "REQUIRED");
 		}
 		getUser(targetId).addRole(role);
-	}
-
-	@Transactional
-	public UserResourcePermission grantPermission(UUID actorId, UUID targetId,
-			ResourceReference resource, Permission permission) {
-		UserAccount actor = requireManager(actorId);
-		UserAccount target = getUser(targetId);
-		UserResourcePermission grant = permissionRepository
-				.findByUser_IdAndResourceTypeAndResourceIdAndPermission(
-						targetId, resource.type(), resource.id(), permission)
-				.orElseGet(() -> new UserResourcePermission(target, resource, permission, actor));
-		if (!grant.isActive()) {
-			grant.restore(actor);
-		}
-		return permissionRepository.save(grant);
-	}
-
-	@Transactional
-	public void revokePermission(UUID actorId, UUID targetId,
-			ResourceReference resource, Permission permission) {
-		requireManager(actorId);
-		permissionRepository.findByUser_IdAndResourceTypeAndResourceIdAndPermission(
-				targetId, resource.type(), resource.id(), permission)
-				.ifPresent(UserResourcePermission::revoke);
-	}
-
-	@Transactional(readOnly = true)
-	public boolean can(UUID userId, Permission permission, ResourceReference resource) {
-		Optional<UserAccount> user = userRepository.findById(userId);
-		if (user.isEmpty() || user.get().getStatus() != UserStatus.ACTIVE) {
-			return false;
-		}
-		UserAccount account = user.get();
-		if (account.hasRole(Role.ADMINISTRATOR)
-				|| (permission == Permission.MODERATE && account.hasRole(Role.MODERATOR))) {
-			return true;
-		}
-		return permissionRepository.findByUser_IdAndResourceTypeAndResourceIdAndPermission(
-				userId, resource.type(), resource.id(), permission)
-				.map(UserResourcePermission::isActive)
-				.orElse(false);
-	}
-
-	private UserAccount requireManager(UUID actorId) {
-		UserAccount actor = getActiveUser(actorId);
-		if (!actor.hasRole(Role.ADMINISTRATOR) && !actor.hasRole(Role.MODERATOR)) {
-			throw new AccessDeniedException("actor cannot manage resource permissions");
-		}
-		return actor;
 	}
 
 	private UserAccount getActiveUser(UUID id) {

@@ -12,6 +12,8 @@ public enum ApiErrorCode {
 			"You are not allowed to perform this action."),
 	ACCOUNT_REGISTRATION_FAILED(HttpStatus.CONFLICT, "account-registration-failed", "Registration failed",
 			"The account could not be registered."),
+	RESOURCE_CONFLICT(HttpStatus.CONFLICT, "resource-conflict", "Resource conflict",
+			"The requested change conflicts with an existing resource."),
 	NOT_FOUND(HttpStatus.NOT_FOUND, "not-found", "Resource not found",
 			"The requested resource was not found."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "internal-error", "Internal server error",
