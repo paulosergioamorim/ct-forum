@@ -4,6 +4,21 @@
 
 This repository is a Reddit-like community platform for the Technology Center of a university. Organize new functionality as vertical slices: each feature should keep its presentation endpoint, application logic, persistence, validation, and tests together in a feature package. Prefer a cohesive slice such as `topic/`, `comment/`, or `vote/` over global technical packages such as `controllers/`, `services/`, or `repositories/`. Shared infrastructure belongs in a separate common or configuration package only when it is genuinely reused.
 
+The project uses a pragmatic vertical-slice layered architecture, not strict hexagonal or clean architecture. The domain model and persistence model intentionally overlap: domain entities are also JPA entities and may use Jakarta Persistence annotations. The application layer is allowed to depend directly on persistence repositories within the same feature slice; do not introduce ports, adapters, repository abstractions, or framework-free duplicate domain models unless the task explicitly requests an architectural migration.
+
+Apply the following boundaries within each slice:
+
+- `presentation/` handles HTTP, request validation, response DTOs, and endpoint mapping. Controllers must not contain business orchestration, inject repositories directly, or expose JPA entities as API responses.
+- `application/` contains use-case coordination, business validation that spans entities, authorization workflows, and transaction boundaries. Application services may use the slice's persistence repositories directly and must not depend on HTTP request or response types.
+- `domain/` contains the feature's entities and domain behavior. Because this project uses JPA entities as its domain model, persistence annotations are permitted here. Keep invariants and entity-specific rules close to the entities.
+- `persistence/` contains Spring Data repositories and database access concerns. Repositories should not contain business rules.
+- Tests should remain close to the feature slice and mirror the production package structure.
+- AI integrations such as Ollama, embeddings, vector stores, prompts, and model telemetry are infrastructure concerns. Keep Spring AI clients and observability wiring outside the domain entities; application services may coordinate them when a feature requires AI behavior.
+
+Skills are guidance, not a reason to reshape the architecture. Use the repository's selected Spring skills with these boundaries in mind. Do not apply hexagonal-architecture rules that require a framework-independent domain unless explicitly requested.
+
+The selected local skills are `ai-observability`, `flyway-migrations`, `layered-architecture`, `problem-details-rfc9457`, `production-observability`, `rest-api-conventions`, `spring-ai-integration`, `spring-data-jpa`, `spring-security-jwt`, `testing-pyramid`, and `transactional-patterns`.
+
 ## Project Structure & Module Organization
 
 This repository contains a Java 26 Spring Boot backend. Dependencies in `pom.xml` include Spring MVC, JPA, Security, Flyway, and Spring AI.
