@@ -57,6 +57,7 @@ Fatias:
 - Rate limit e anti-spam.
 - Notificações (respostas e menções).
 - LGPD: exportação e exclusão de conta e dados.
+- Imagens e anexos em armazenamento de objetos compatível com S3: **RustFS** no `docker-compose` e nos testes (Testcontainers) como simulador; S3 real em produção. Cliente AWS SDK v2 com `endpointOverride` e path-style. Validar no RustFS: presigned URL (PUT/GET), multipart e CORS; plano B: Garage ou SeaweedFS (só trocar a imagem). Definir no plano se o upload é direto do cliente (presigned) ou via API.
 
 **Pronto quando:** cada item tem plano próprio aprovado; LGPD preserva a árvore de comentários (anonimização) e remove dados pessoais do Keycloak e da API.
 
@@ -70,10 +71,11 @@ Fatias:
 
 ## Fora do escopo por enquanto
 
-Subfóruns criados por usuários, imagens e anexos, federação com o SSO da universidade, Elasticsearch, arquitetura hexagonal completa, WebFlux.
+Subfóruns criados por usuários, federação com o SSO da universidade, Elasticsearch, arquitetura hexagonal completa, WebFlux.
 
 ## Riscos e pontos a confirmar
 
 - Nome e versão do módulo Scalar do springdoc (Fase 0); plano B: página estática apontando para `/v3/api-docs`.
 - Profundidade máxima de comentários e janela do `top` (hoje/semana/mês/sempre): valores definidos no plano da Fase 1.
+- Compatibilidade do RustFS com S3 (presigned, multipart, CORS) ainda não verificada; confirmar antes do plano de anexos (Fase 3).
 - Atributo de curso: claim do Keycloak ou tabela da API (decidir no início da Fase 2; afeta `user_profile`).
