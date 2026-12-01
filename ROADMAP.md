@@ -54,7 +54,7 @@ Fatias:
 ## Fase 3 — Qualidade do feed e proteção
 
 - Ordenação `hot` (score com decaimento no tempo), ajustada com dados reais.
-- Rate limit e anti-spam.
+- Rate limit e anti-spam na API: limites por usuário (`sub` do JWT) e por ação (posts, comentários, votos, denúncias), resposta 429 com `Retry-After` e `code` estável. O limite por IP fica no Caddy (Fase 4).
 - Notificações (respostas e menções).
 - LGPD: exportação e exclusão de conta e dados.
 - Imagens e anexos em armazenamento de objetos compatível com S3: **RustFS** no `docker-compose` e nos testes (Testcontainers) como simulador; S3 real em produção. Cliente AWS SDK v2 com `endpointOverride` e path-style. Validar no RustFS: presigned URL (PUT/GET), multipart e CORS; plano B: Garage ou SeaweedFS (só trocar a imagem). Definir no plano se o upload é direto do cliente (presigned) ou via API.
@@ -65,6 +65,7 @@ Fatias:
 
 - `packages/web` (React + Vite), Authorization Code + PKCE contra o Keycloak, sem segredo no cliente.
 - Telas para feed, post, comentários, votos, moderação (estados vazio, carregando, erro e não autorizado).
+- Proxy reverso **Caddy** na frente de tudo (`packages/infra/caddy/Caddyfile`): `reverse_proxy` para a API (`/api`, `/docs`), para o Keycloak (host próprio) e arquivos estáticos da SPA com fallback para `index.html`; **TLS** automático (Let's Encrypt) com redirecionamento de HTTP para HTTPS; **rate limit por IP** (plugin `mholt/caddy-ratelimit`, imagem do Caddy construída com `xcaddy`): limite folgado em `/api` (rede universitária com NAT) e limite baixo no endpoint de token do Keycloak. A API passa a confiar nos cabeçalhos do proxy (`server.forward-headers-strategy=framework`) e o Keycloak é configurado para proxy (`KC_PROXY_HEADERS=xforwarded`, `KC_HOSTNAME`, `KC_HTTP_ENABLED=true`); só o Caddy expõe portas. Se o provedor escolhido oferecer balanceador com TLS gerenciado, o plano decide se o Caddy ainda é necessário.
 - Imagem Docker da API e deploy (provedor ainda não escolhido; decidir no início da fase).
 
 **Pronto quando:** um estudante se cadastra, loga, posta, comenta e vota pela SPA; moderador remove conteúdo; deploy reproduzível a partir do CI.
@@ -78,4 +79,5 @@ Subfóruns criados por usuários, federação com o SSO da universidade, Elastic
 - Nome e versão do módulo Scalar do springdoc (Fase 0); plano B: página estática apontando para `/v3/api-docs`.
 - Profundidade máxima de comentários e janela do `top` (hoje/semana/mês/sempre): valores definidos no plano da Fase 1.
 - Compatibilidade do RustFS com S3 (presigned, multipart, CORS) ainda não verificada; confirmar antes do plano de anexos (Fase 3).
-- Atributo de curso: claim do Keycloak ou tabela da API (decidir no início da Fase 2; afeta `user_profile`).
+- Atributo de curso: claim do Keycloak ou tabela da API (decidido na Fase 2: tabela da API).
+- Rate limit no Caddy exige plugin de terceiros e uma imagem construída com `xcaddy` (o Caddy oficial não traz); confirmar a sintaxe e a versão do `caddy-ratelimit` no início da Fase 4. Plano B: nginx com `limit_req`, que é embutido.
