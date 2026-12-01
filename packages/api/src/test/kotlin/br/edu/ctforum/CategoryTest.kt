@@ -263,9 +263,11 @@ class CategoryTest {
 
     @Test
     fun `criterion 8 - any logged in user lists categories by name ignoring case, and gets an empty list when none`() {
+        jdbc.update("delete from comment_vote")
         jdbc.update("delete from comment")
         jdbc.update("delete from post_vote")
         jdbc.update("delete from post")
+        jdbc.update("delete from category_course")
         jdbc.update("delete from category")
         mvc.get("/api/v1/categories") { header("Authorization", student) }.andExpect {
             status { isOk() }

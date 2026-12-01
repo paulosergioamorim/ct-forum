@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -26,6 +27,7 @@ class PostService(
     private val categories: CategoryService,
     private val profiles: ProfileService,
     private val votes: PostVoteRepository,
+    private val clock: Clock,
 ) {
     @Transactional
     fun create(
@@ -33,8 +35,10 @@ class PostService(
         authorSub: UUID,
         title: String,
         body: String,
+        isStaff: Boolean,
     ): PostResponse {
         if (!categories.exists(categoryId)) throw categoryNotFound()
+        categories.requireCanContribute(categoryId, authorSub, isStaff)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val post = posts.saveAndFlush(Post(categoryId, authorSub, title, body, Instant.now().truncatedTo(ChronoUnit.MICROS)))
         return toResponse(post, authorSub)
@@ -43,6 +47,10 @@ class PostService(
     /** For the other slices of the module: does the post exist, and in which state is it (404 `post_not_found` when absent). */
     @Transactional(readOnly = true)
     fun exists(id: UUID): Boolean = posts.existsById(id)
+
+    /** The category of a post, for the course restriction on votes and comments (404 `post_not_found` when absent). */
+    @Transactional(readOnly = true)
+    fun categoryIdOf(id: UUID): UUID = find(id).categoryId
 
     @Transactional(readOnly = true)
     fun statusOf(id: UUID): ContentStatus = find(id).status
@@ -70,13 +78,13 @@ class PostService(
         body: String?,
     ): PostResponse {
         val post = find(id)
-        ContentPolicy.requireAuthorOfActive(post.authorSub, actorSub, post.status)
+        ContentPolicy.requireEditable(post.authorSub, actorSub, post.status, post.createdAt, clock.instant())
         if (title == null && body == null) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a title, a body, or both.")
         }
         title?.let { post.title = it }
         body?.let { post.body = it }
-        post.editedAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        post.editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         return toResponse(post, actorSub)
     }
 
@@ -143,6 +151,44 @@ class PostService(
         last: Post,
     ): String = if (sort == "top") FeedCursor.encodeTop(last.score, last.getId()) else FeedCursor.encode(last.getId())
 
+    /**
+     * Search (criteria 7-14): validates `q` and `limit`, one search statement, one batch of authors. The category
+     * check is the only other read, and only when a filter is given.
+     */
+    @Transactional(readOnly = true)
+    fun search(
+        q: String?,
+        categoryId: UUID?,
+        cursor: String?,
+        limit: Int?,
+    ): SearchPage {
+        val text = q?.trim().orEmpty()
+        if (text.length !in MIN_QUERY..MAX_QUERY) throw validation("q must have $MIN_QUERY to $MAX_QUERY characters.")
+        val size = limit ?: DEFAULT_LIMIT
+        if (size !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
+        val after = cursor?.let { FeedCursor.decodeSearch(it) }
+        if (categoryId != null && !categories.exists(categoryId)) throw categoryNotFound()
+        val found = posts.search(text, categoryId, after?.first ?: Double.MAX_VALUE, after?.second ?: UUID(0, 0), size + 1)
+        val items = found.take(size)
+        val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
+        return SearchPage(
+            items =
+                items.map {
+                    SearchResult(
+                        it.id,
+                        it.title,
+                        it.categoryId,
+                        authors[it.authorSub]?.let { a ->
+                            AuthorResponse(a.sub, a.nickname)
+                        },
+                        it.score,
+                        it.createdAt,
+                    )
+                },
+            nextCursor = if (found.size > size) FeedCursor.encodeSearch(items.last().rank, items.last().id) else null,
+        )
+    }
+
     @Transactional
     fun delete(
         id: UUID,
@@ -201,6 +247,9 @@ fun Post.toResponse(
 }
 
 private const val MAX_LIMIT = 50
+private const val DEFAULT_LIMIT = 20
+private const val MIN_QUERY = 2
+private const val MAX_QUERY = 100
 private val PERIODS = setOf("day", "week", "month", "all")
 private val PERIOD_DAYS = mapOf("day" to 1L, "week" to 7L, "month" to 30L)
 

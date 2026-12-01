@@ -2,12 +2,14 @@ package br.edu.ctforum.content.comment
 
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.isStaff
 import com.fasterxml.jackson.annotation.JsonInclude
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import org.springframework.http.HttpStatus
+import org.springframework.security.core.Authentication
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -75,15 +77,19 @@ class CommentController(
     @PostMapping("/posts/{postId}/comments", produces = ["application/json"])
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
-    @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
+    @ApiResponse(
+        responseCode = "403",
+        description = "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
+    )
     @ApiResponse(responseCode = "404", description = "Unknown post (`post_not_found`) or parent (`comment_not_found`)")
     @ApiResponse(responseCode = "409", description = "Post or parent deleted or removed (code `content_removed`)")
     @ApiResponse(responseCode = "422", description = "The parent is at level 6 (code `max_depth_exceeded`)")
     fun create(
         @PathVariable postId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
+        authentication: Authentication,
         @Valid @RequestBody request: CreateCommentRequest,
-    ): CommentResponse = comments.create(postId, sub(jwt), requireNotNull(request.body), request.parentId)
+    ): CommentResponse = comments.create(postId, sub(jwt), requireNotNull(request.body), request.parentId, authentication.isStaff())
 
     @GetMapping("/posts/{postId}/comments", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "`limit` outside 1-50 (`validation_failed`) or a bad `cursor` (`invalid_cursor`)")
@@ -100,6 +106,7 @@ class CommentController(
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown comment (code `comment_not_found`)")
     @ApiResponse(responseCode = "409", description = "Comment deleted or removed (code `content_removed`)")
+    @ApiResponse(responseCode = "422", description = "More than 15 minutes after creation (code `edit_window_closed`)")
     fun edit(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,

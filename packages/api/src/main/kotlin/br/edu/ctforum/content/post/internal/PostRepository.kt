@@ -59,4 +59,41 @@ interface PostRepository : JpaRepository<Post, UUID> {
     fun markRemoved(
         @Param("id") id: UUID,
     ): Int
+
+    /**
+     * Full-text search (phase 2 door 1): `ACTIVE` posts whose generated `search_vector` matches the query, by
+     * `ts_rank` then id, both descending, after the keyset `(rank, id)` of the last item sent. [category] may be
+     * null. One statement; the first page passes `Double.MAX_VALUE` as [rank].
+     */
+    @Query(
+        value =
+            "SELECT s.id AS id, s.category_id AS categoryId, s.title AS title, s.author_sub AS authorSub, " +
+                "s.score AS score, s.created_at AS createdAt, s.rank AS rank FROM (" +
+                "SELECT p.id, p.category_id, p.title, p.author_sub, p.score, p.created_at, " +
+                "CAST(ts_rank(p.search_vector, q.query) AS float8) AS rank " +
+                "FROM post p, websearch_to_tsquery('portuguese', :q) AS q(query) " +
+                "WHERE p.search_vector @@ q.query AND p.status = 'ACTIVE' " +
+                "AND (CAST(:category AS uuid) IS NULL OR p.category_id = CAST(:category AS uuid))) s " +
+                "WHERE s.rank < :rank OR (s.rank = :rank AND s.id < :id) " +
+                "ORDER BY s.rank DESC, s.id DESC LIMIT :limit",
+        nativeQuery = true,
+    )
+    fun search(
+        @Param("q") q: String,
+        @Param("category") categoryId: UUID?,
+        @Param("rank") rank: Double,
+        @Param("id") id: UUID,
+        @Param("limit") limit: Int,
+    ): List<SearchHit>
+}
+
+/** A row of [PostRepository.search]; the author is resolved by the service in one batch. */
+interface SearchHit {
+    val id: UUID
+    val categoryId: UUID
+    val title: String
+    val authorSub: UUID
+    val score: Int
+    val createdAt: Instant
+    val rank: Double
 }

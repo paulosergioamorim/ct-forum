@@ -2,6 +2,7 @@ package br.edu.ctforum.content.post
 
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.VoteResponse
+import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.post.internal.PostRepository
 import br.edu.ctforum.content.post.internal.PostVoteRepository
 import br.edu.ctforum.shared.ApiException
@@ -19,15 +20,18 @@ import java.util.UUID
 class PostVoteService(
     private val posts: PostRepository,
     private val votes: PostVoteRepository,
+    private val categories: CategoryService,
 ) {
     @Transactional
     fun vote(
         postId: UUID,
         userSub: UUID,
         value: Int,
+        isStaff: Boolean,
     ): VoteResponse {
         if (value != 1 && value != -1) throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "value must be 1 or -1.")
-        requireActive(postId)
+        val categoryId = requireActive(postId)
+        categories.requireCanContribute(categoryId, userSub, isStaff)
         // New vote adds `value`; flipping an existing one moves the score by twice that; the same value changes nothing.
         // Each step is one statement, so a concurrent request for the same user and post waits on the row instead of racing.
         val delta =
@@ -58,7 +62,8 @@ class PostVoteService(
         return VoteResponse(votes.scoreOf(postId), myVote)
     }
 
-    private fun requireActive(postId: UUID) {
+    /** Returns the category of the post. */
+    private fun requireActive(postId: UUID): UUID {
         val post =
             posts.findById(postId).orElseThrow {
                 ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
@@ -66,5 +71,6 @@ class PostVoteService(
         if (!ContentPolicy.isVisible(post.status)) {
             throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
         }
+        return post.categoryId
     }
 }
