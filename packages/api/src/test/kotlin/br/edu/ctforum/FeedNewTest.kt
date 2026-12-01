@@ -22,7 +22,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Criteria 18, 19 (limit, sort, period; `sort=top` is not built yet), 20, 22 and 23 (S4, sort `new`). */
+/** Criteria 18, 19, 20, 22 and 23 (S4, sort `new`); the `top` sort is in [FeedTopTest]. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class FeedNewTest {
@@ -152,7 +152,7 @@ class FeedNewTest {
         assertEquals(listOf(mine), feed().body().ids())
     }
 
-    // --- criterion 19 (new only)
+    // --- criterion 19
 
     @Test
     fun `criterion 19 - limit between 1 and 50 is accepted, outside it is 400 validation_failed`() {
@@ -170,12 +170,6 @@ class FeedNewTest {
         for (bad in listOf("hot", "NEW", "", "old")) feed("?sort=$bad").isProblem(400, "validation_failed")
         for (ok in listOf("day", "week", "month", "all")) feed("?period=$ok").andExpect { status { isOk() } }
         for (bad in listOf("year", "ALL", "")) feed("?period=$bad").isProblem(400, "validation_failed")
-    }
-
-    @Test
-    fun `criterion 19 - sort top is a valid value but is refused until the integration step builds it`() {
-        // TODO(integration): replace with the criterion 21 tests once `top` exists.
-        feed("?sort=top").isProblem(400, "validation_failed")
     }
 
     // --- criterion 20

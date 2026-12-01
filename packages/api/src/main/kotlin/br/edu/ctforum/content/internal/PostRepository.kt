@@ -3,6 +3,9 @@ package br.edu.ctforum.content.internal
 import br.edu.ctforum.content.ContentStatus
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
+import java.time.Instant
 import java.util.UUID
 
 interface PostRepository : JpaRepository<Post, UUID> {
@@ -17,6 +20,32 @@ interface PostRepository : JpaRepository<Post, UUID> {
         categoryId: UUID,
         status: ContentStatus,
         before: UUID,
+        page: Pageable,
+    ): List<Post>
+
+    /** Feed `top`, first page: score then id, only posts created at or after [since] (criterion 21). Backed by `post_category_top_idx`. */
+    @Query(
+        "select p from Post p where p.categoryId = :category and p.status = :status and p.createdAt >= :since " +
+            "order by p.score desc, p.id desc",
+    )
+    fun findTop(
+        @Param("category") categoryId: UUID,
+        @Param("status") status: ContentStatus,
+        @Param("since") since: Instant,
+        page: Pageable,
+    ): List<Post>
+
+    /** Feed `top` after the keyset `(score, id)` of the last item sent. */
+    @Query(
+        "select p from Post p where p.categoryId = :category and p.status = :status and p.createdAt >= :since " +
+            "and (p.score < :score or (p.score = :score and p.id < :id)) order by p.score desc, p.id desc",
+    )
+    fun findTopAfter(
+        @Param("category") categoryId: UUID,
+        @Param("status") status: ContentStatus,
+        @Param("since") since: Instant,
+        @Param("score") score: Int,
+        @Param("id") id: UUID,
         page: Pageable,
     ): List<Post>
 }

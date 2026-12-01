@@ -6,24 +6,41 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * Opaque cursor of the feed (plan phase-1 door 6): base64url, no padding, of the id of the last item sent.
- * The `top` sort will extend it to `(score, id)`; a cursor of another shape is `invalid_cursor`.
+ * Opaque cursors of the feed (plan phase-1 door 6), base64url without padding. `new` carries the id of the last item
+ * sent; `top` carries `score:id`. A cursor of the other shape, or any text that is not one, is `invalid_cursor`.
  */
 object FeedCursor {
-    private val uuid = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    private const val UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    private val newShape = Regex("^$UUID_PATTERN$")
+    private val topShape = Regex("^(-?[0-9]{1,10}):($UUID_PATTERN)$")
 
-    fun encode(id: UUID): String = Base64.getUrlEncoder().withoutPadding().encodeToString(id.toString().toByteArray())
+    fun encode(id: UUID): String = base64(id.toString())
 
     fun decode(cursor: String): UUID {
-        val text =
-            try {
-                String(Base64.getUrlDecoder().decode(cursor))
-            } catch (_: IllegalArgumentException) {
-                throw invalid()
-            }
-        if (!uuid.matches(text)) throw invalid()
+        val text = text(cursor)
+        if (!newShape.matches(text)) throw invalid()
         return UUID.fromString(text)
     }
+
+    fun encodeTop(
+        score: Int,
+        id: UUID,
+    ): String = base64("$score:$id")
+
+    fun decodeTop(cursor: String): Pair<Int, UUID> {
+        val match = topShape.matchEntire(text(cursor)) ?: throw invalid()
+        val score = match.groupValues[1].toIntOrNull() ?: throw invalid()
+        return score to UUID.fromString(match.groupValues[2])
+    }
+
+    private fun base64(text: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray())
+
+    private fun text(cursor: String): String =
+        try {
+            String(Base64.getUrlDecoder().decode(cursor))
+        } catch (_: IllegalArgumentException) {
+            throw invalid()
+        }
 
     private fun invalid() = ApiException(HttpStatus.BAD_REQUEST, "invalid_cursor", "The cursor is not valid.")
 }

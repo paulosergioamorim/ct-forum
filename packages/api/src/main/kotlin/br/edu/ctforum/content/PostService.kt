@@ -8,6 +8,7 @@ import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -77,26 +78,51 @@ class PostService(
         if (limit !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
         if (sort != "new" && sort != "top") throw validation("sort must be `new` or `top`.")
         if (period !in PERIODS) throw validation("period must be one of ${PERIODS.joinToString()}.")
-        // TODO(phase-1 integration step): `top` orders by score then id inside `period` (criterion 21) and needs the
-        //  score cursor `(score, id)`; it builds on the votes of S6. Until then it is refused.
-        if (sort == "top") throw validation("sort=top is not available yet.")
         if (!categories.existsById(categoryId)) throw categoryNotFound()
-        val before = cursor?.let { FeedCursor.decode(it) }
         val page = PageRequest.ofSize(limit + 1)
-        val found =
-            if (before == null) {
-                posts.findByCategoryIdAndStatusOrderByIdDesc(categoryId, ContentStatus.ACTIVE, page)
-            } else {
-                posts.findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(categoryId, ContentStatus.ACTIVE, before, page)
-            }
+        val found = if (sort == "top") findTop(categoryId, period, cursor, page) else findNew(categoryId, cursor, page)
         val items = found.take(limit)
         val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
         val mine = myVotes(viewerSub, items)
         return FeedPage(
             items = items.map { it.toResponse(authors, mine[it.id] ?: 0).toSummary() },
-            nextCursor = if (found.size > limit) FeedCursor.encode(requireNotNull(items.last().id)) else null,
+            nextCursor = if (found.size > limit) nextCursor(sort, items.last()) else null,
         )
     }
+
+    private fun findNew(
+        categoryId: UUID,
+        cursor: String?,
+        page: Pageable,
+    ): List<Post> {
+        val before = cursor?.let { FeedCursor.decode(it) }
+        return if (before == null) {
+            posts.findByCategoryIdAndStatusOrderByIdDesc(categoryId, ContentStatus.ACTIVE, page)
+        } else {
+            posts.findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(categoryId, ContentStatus.ACTIVE, before, page)
+        }
+    }
+
+    /** Score descending, then newest first, inside the period (criterion 21); `month` is 30 days. */
+    private fun findTop(
+        categoryId: UUID,
+        period: String,
+        cursor: String?,
+        page: Pageable,
+    ): List<Post> {
+        val since = PERIOD_DAYS[period]?.let { Instant.now().minus(it, ChronoUnit.DAYS) } ?: Instant.EPOCH
+        val after = cursor?.let { FeedCursor.decodeTop(it) }
+        return if (after == null) {
+            posts.findTop(categoryId, ContentStatus.ACTIVE, since, page)
+        } else {
+            posts.findTopAfter(categoryId, ContentStatus.ACTIVE, since, after.first, after.second, page)
+        }
+    }
+
+    private fun nextCursor(
+        sort: String,
+        last: Post,
+    ): String = if (sort == "top") FeedCursor.encodeTop(last.score, requireNotNull(last.id)) else FeedCursor.encode(requireNotNull(last.id))
 
     @Transactional
     fun delete(
@@ -158,5 +184,6 @@ fun Post.toResponse(
 
 private const val MAX_LIMIT = 50
 private val PERIODS = setOf("day", "week", "month", "all")
+private val PERIOD_DAYS = mapOf("day" to 1L, "week" to 7L, "month" to 30L)
 
 private fun PostResponse.toSummary() = PostSummary(id, categoryId, title, author, score, myVote, status, createdAt, editedAt)
