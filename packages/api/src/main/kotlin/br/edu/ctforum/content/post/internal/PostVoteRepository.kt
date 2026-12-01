@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.internal
+package br.edu.ctforum.content.post.internal
 
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
@@ -7,58 +7,56 @@ import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 /** Every method that changes a vote or a score is one SQL statement; none reads a value to write it back. */
-interface CommentVoteRepository : JpaRepository<CommentVote, CommentVoteId> {
+interface PostVoteRepository : JpaRepository<PostVote, PostVoteId> {
     /** Returns 1 when the user had no vote, 0 when one exists (waits for a concurrent insert to commit first). */
     @Modifying
     @Query(
-        value =
-            "INSERT INTO comment_vote (user_sub, comment_id, value, created_at) " +
-                "VALUES (:user, :comment, :value, now()) ON CONFLICT DO NOTHING",
+        value = "INSERT INTO post_vote (user_sub, post_id, value, created_at) VALUES (:user, :post, :value, now()) ON CONFLICT DO NOTHING",
         nativeQuery = true,
     )
     fun insertIfAbsent(
         @Param("user") user: UUID,
-        @Param("comment") comment: UUID,
+        @Param("post") post: UUID,
         @Param("value") value: Int,
     ): Int
 
     /** Flips an existing vote; returns 0 when it already has [value]. Concurrent flips of one row serialize on its lock. */
     @Modifying
     @Query(
-        value = "UPDATE comment_vote SET value = :value WHERE user_sub = :user AND comment_id = :comment AND value <> :value",
+        value = "UPDATE post_vote SET value = :value WHERE user_sub = :user AND post_id = :post AND value <> :value",
         nativeQuery = true,
     )
     fun changeValue(
         @Param("user") user: UUID,
-        @Param("comment") comment: UUID,
+        @Param("post") post: UUID,
         @Param("value") value: Int,
     ): Int
 
     /** Deletes the vote and returns its value, or nothing when there was none. */
     @Query(
-        value = "DELETE FROM comment_vote WHERE user_sub = :user AND comment_id = :comment RETURNING value::int",
+        value = "DELETE FROM post_vote WHERE user_sub = :user AND post_id = :post RETURNING value::int",
         nativeQuery = true,
     )
     fun deleteReturningValue(
         @Param("user") user: UUID,
-        @Param("comment") comment: UUID,
+        @Param("post") post: UUID,
     ): Int?
 
     @Modifying
-    @Query(value = "UPDATE comment SET score = score + :delta WHERE id = :comment", nativeQuery = true)
+    @Query(value = "UPDATE post SET score = score + :delta WHERE id = :post", nativeQuery = true)
     fun addToScore(
-        @Param("comment") comment: UUID,
+        @Param("post") post: UUID,
         @Param("delta") delta: Int,
     ): Int
 
-    @Query(value = "SELECT score FROM comment WHERE id = :comment", nativeQuery = true)
+    @Query(value = "SELECT score FROM post WHERE id = :post", nativeQuery = true)
     fun scoreOf(
-        @Param("comment") comment: UUID,
+        @Param("post") post: UUID,
     ): Int
 
-    @Query("select v from CommentVote v where v.userSub = :user and v.commentId in :comments")
-    fun findByUserAndComments(
+    @Query("select v from PostVote v where v.userSub = :user and v.postId in :posts")
+    fun findByUserAndPosts(
         @Param("user") user: UUID,
-        @Param("comments") comments: Collection<UUID>,
-    ): List<CommentVote>
+        @Param("posts") posts: Collection<UUID>,
+    ): List<PostVote>
 }

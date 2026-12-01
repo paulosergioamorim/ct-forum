@@ -1,7 +1,9 @@
-package br.edu.ctforum.content
+package br.edu.ctforum.content.comment
 
-import br.edu.ctforum.content.internal.CommentRepository
-import br.edu.ctforum.content.internal.CommentVoteRepository
+import br.edu.ctforum.content.ContentPolicy
+import br.edu.ctforum.content.VoteResponse
+import br.edu.ctforum.content.comment.internal.CommentRepository
+import br.edu.ctforum.content.comment.internal.CommentVoteRepository
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service

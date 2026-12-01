@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.internal
+package br.edu.ctforum.content.post.internal
 
 import br.edu.ctforum.content.ContentStatus
 import org.springframework.data.domain.Pageable

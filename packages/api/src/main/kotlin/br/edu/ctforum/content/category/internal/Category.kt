@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.internal
+package br.edu.ctforum.content.category.internal
 
 import br.edu.ctforum.shared.UuidEntity
 import jakarta.persistence.Column

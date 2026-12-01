@@ -1,7 +1,7 @@
-package br.edu.ctforum.content
+package br.edu.ctforum.content.category
 
-import br.edu.ctforum.content.internal.Category
-import br.edu.ctforum.content.internal.CategoryRepository
+import br.edu.ctforum.content.category.internal.Category
+import br.edu.ctforum.content.category.internal.CategoryRepository
 import br.edu.ctforum.shared.ApiException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
@@ -14,6 +14,8 @@ class CategoryService(
     private val categories: CategoryRepository,
 ) {
     @Transactional(readOnly = true)
+    fun exists(id: UUID): Boolean = categories.existsById(id)
+
     fun list(): List<CategoryResponse> = categories.findAllOrdered().map { it.toResponse() }
 
     /** Name before slug when both are taken. The unique indexes still decide a race between two admins. */

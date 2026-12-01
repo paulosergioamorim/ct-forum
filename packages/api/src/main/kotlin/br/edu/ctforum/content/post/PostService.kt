@@ -1,9 +1,13 @@
-package br.edu.ctforum.content
+package br.edu.ctforum.content.post
 
-import br.edu.ctforum.content.internal.CategoryRepository
-import br.edu.ctforum.content.internal.Post
-import br.edu.ctforum.content.internal.PostRepository
-import br.edu.ctforum.content.internal.PostVoteRepository
+import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.ContentPolicy
+import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.category.CategoryService
+import br.edu.ctforum.content.category.categoryNotFound
+import br.edu.ctforum.content.post.internal.Post
+import br.edu.ctforum.content.post.internal.PostRepository
+import br.edu.ctforum.content.post.internal.PostVoteRepository
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
@@ -19,7 +23,7 @@ import java.util.UUID
 @Service
 class PostService(
     private val posts: PostRepository,
-    private val categories: CategoryRepository,
+    private val categories: CategoryService,
     private val profiles: ProfileService,
     private val votes: PostVoteRepository,
 ) {
@@ -30,10 +34,25 @@ class PostService(
         title: String,
         body: String,
     ): PostResponse {
-        if (!categories.existsById(categoryId)) throw categoryNotFound()
+        if (!categories.exists(categoryId)) throw categoryNotFound()
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val post = posts.saveAndFlush(Post(categoryId, authorSub, title, body, Instant.now().truncatedTo(ChronoUnit.MICROS)))
         return toResponse(post, authorSub)
+    }
+
+    /** For the other slices of the module: does the post exist, and in which state is it (404 `post_not_found` when absent). */
+    @Transactional(readOnly = true)
+    fun exists(id: UUID): Boolean = posts.existsById(id)
+
+    @Transactional(readOnly = true)
+    fun statusOf(id: UUID): ContentStatus = find(id).status
+
+    /** Moderator removal as one conditional UPDATE (AD-012): 404 when absent, 409 `content_removed` when it was not `ACTIVE`. */
+    @Transactional
+    fun removeByModerator(id: UUID) {
+        if (posts.markRemoved(id) == 1) return
+        if (!posts.existsById(id)) throw postNotFound()
+        throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
     }
 
     @Transactional(readOnly = true)
@@ -78,7 +97,7 @@ class PostService(
         if (limit !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
         if (sort != "new" && sort != "top") throw validation("sort must be `new` or `top`.")
         if (period !in PERIODS) throw validation("period must be one of ${PERIODS.joinToString()}.")
-        if (!categories.existsById(categoryId)) throw categoryNotFound()
+        if (!categories.exists(categoryId)) throw categoryNotFound()
         val page = PageRequest.ofSize(limit + 1)
         val found = if (sort == "top") findTop(categoryId, period, cursor, page) else findNew(categoryId, cursor, page)
         val items = found.take(limit)
@@ -136,10 +155,9 @@ class PostService(
 
     private fun validation(detail: String) = ApiException(HttpStatus.BAD_REQUEST, "validation_failed", detail)
 
-    private fun find(id: UUID): Post =
-        posts.findById(id).orElseThrow {
-            ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
-        }
+    private fun find(id: UUID): Post = posts.findById(id).orElseThrow { postNotFound() }
+
+    private fun postNotFound() = ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
 
     /** One batch lookup of the author (AD-008 section 3) and one of the viewer's vote. */
     private fun toResponse(

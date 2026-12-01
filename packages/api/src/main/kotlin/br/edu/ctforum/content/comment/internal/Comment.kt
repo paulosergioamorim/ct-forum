@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.internal
+package br.edu.ctforum.content.comment.internal
 
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.shared.UuidEntity

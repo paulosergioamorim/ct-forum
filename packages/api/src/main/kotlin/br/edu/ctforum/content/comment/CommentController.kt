@@ -1,5 +1,7 @@
-package br.edu.ctforum.content
+package br.edu.ctforum.content.comment
 
+import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.ContentStatus
 import com.fasterxml.jackson.annotation.JsonInclude
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid

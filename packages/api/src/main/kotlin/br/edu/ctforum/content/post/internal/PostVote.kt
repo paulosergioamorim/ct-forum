@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.internal
+package br.edu.ctforum.content.post.internal
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity

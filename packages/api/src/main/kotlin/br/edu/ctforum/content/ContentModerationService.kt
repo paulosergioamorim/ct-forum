@@ -1,36 +1,21 @@
 package br.edu.ctforum.content
 
-import br.edu.ctforum.content.internal.CommentRepository
-import br.edu.ctforum.content.internal.PostRepository
-import br.edu.ctforum.shared.ApiException
-import org.springframework.http.HttpStatus
+import br.edu.ctforum.content.comment.CommentService
+import br.edu.ctforum.content.post.PostService
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 /**
- * What the moderation module may do to content (AD-008 section 3). Removal is one conditional UPDATE, so two
- * moderators removing the same item at once change it once and the loser gets `content_removed` (AD-012).
- * Votes, replies and `score` stay as they were (criteria 37 and 46).
+ * What the moderation module may do to content (AD-008 section 3): the one public entry of the `content` module for
+ * removals. Each slice owns its removal (one conditional UPDATE, AD-012); votes, replies and `score` stay as they were
+ * (criteria 37 and 46).
  */
 @Service
 class ContentModerationService(
-    private val posts: PostRepository,
-    private val comments: CommentRepository,
+    private val posts: PostService,
+    private val comments: CommentService,
 ) {
-    @Transactional
-    fun removePost(id: UUID) {
-        if (posts.markRemoved(id) == 1) return
-        if (!posts.existsById(id)) throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
-        throw alreadyGone()
-    }
+    fun removePost(id: UUID) = posts.removeByModerator(id)
 
-    @Transactional
-    fun removeComment(id: UUID) {
-        if (comments.markRemoved(id) == 1) return
-        if (!comments.existsById(id)) throw ApiException(HttpStatus.NOT_FOUND, "comment_not_found", "Comment not found.")
-        throw alreadyGone()
-    }
-
-    private fun alreadyGone() = ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
+    fun removeComment(id: UUID) = comments.removeByModerator(id)
 }

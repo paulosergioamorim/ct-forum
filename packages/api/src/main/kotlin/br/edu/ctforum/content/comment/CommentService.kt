@@ -1,9 +1,12 @@
-package br.edu.ctforum.content
+package br.edu.ctforum.content.comment
 
-import br.edu.ctforum.content.internal.Comment
-import br.edu.ctforum.content.internal.CommentRepository
-import br.edu.ctforum.content.internal.CommentVoteRepository
-import br.edu.ctforum.content.internal.PostRepository
+import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.ContentPolicy
+import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.comment.internal.Comment
+import br.edu.ctforum.content.comment.internal.CommentRepository
+import br.edu.ctforum.content.comment.internal.CommentVoteRepository
+import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
@@ -19,7 +22,7 @@ import java.util.UUID
 @Service
 class CommentService(
     private val comments: CommentRepository,
-    private val posts: PostRepository,
+    private val posts: PostService,
     private val profiles: ProfileService,
     private val votes: CommentVoteRepository,
 ) {
@@ -30,8 +33,7 @@ class CommentService(
         body: String,
         parentId: UUID?,
     ): CommentResponse {
-        val post = posts.findById(postId).orElseThrow { ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.") }
-        ContentPolicy.requireActive(post.status)
+        ContentPolicy.requireActive(posts.statusOf(postId))
         val parent = parentId?.let { findInPost(it, postId) }
         parent?.let { ContentPolicy.requireActive(it.status) }
         val depth = ContentPolicy.childDepth(parent?.depth)
@@ -53,7 +55,7 @@ class CommentService(
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
         }
         val after = cursor?.let(::decode) ?: START
-        if (!posts.existsById(postId)) throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
+        if (!posts.exists(postId)) throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
 
         val fetched = comments.findByPostIdAndParentIdIsNullAndIdGreaterThanOrderById(postId, after, PageRequest.ofSize(size + 1))
         val roots = fetched.take(size)
@@ -67,6 +69,14 @@ class CommentService(
             comment.toResponse(authors, mine[comment.getId()] ?: 0, childrenOf[comment.getId()].orEmpty().map(::build))
 
         return CommentPageResponse(roots.map(::build), if (fetched.size > size) encode(roots.last().id) else null)
+    }
+
+    /** Moderator removal as one conditional UPDATE (AD-012): 404 when absent, 409 `content_removed` when it was not `ACTIVE`. */
+    @Transactional
+    fun removeByModerator(id: UUID) {
+        if (comments.markRemoved(id) == 1) return
+        if (!comments.existsById(id)) throw commentNotFound()
+        throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
     }
 
     @Transactional

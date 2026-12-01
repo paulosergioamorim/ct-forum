@@ -1,4 +1,4 @@
-package br.edu.ctforum.content
+package br.edu.ctforum.content.category
 
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid

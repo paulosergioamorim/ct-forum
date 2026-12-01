@@ -1,5 +1,7 @@
-package br.edu.ctforum.content
+package br.edu.ctforum.content.post
 
+import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.ContentStatus
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -19,12 +21,6 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
-
-/** Public author: `id` is the Keycloak `sub`. */
-data class AuthorResponse(
-    val id: UUID,
-    val nickname: String,
-)
 
 /** A post; `title`, `body` and `author` are null unless `status` is `ACTIVE`. */
 data class PostResponse(
