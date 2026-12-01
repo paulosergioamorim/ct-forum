@@ -71,7 +71,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
                 "s.score AS score, s.created_at AS createdAt, s.rank AS rank FROM (" +
                 "SELECT p.id, p.category_id, p.title, p.author_sub, p.score, p.created_at, " +
                 "CAST(ts_rank(p.search_vector, q.query) AS float8) AS rank " +
-                "FROM post p, websearch_to_tsquery('portuguese', :q) AS q(query) " +
+                "FROM post p, websearch_to_tsquery('portuguese_unaccent', :q) AS q(query) " +
                 "WHERE p.search_vector @@ q.query AND p.status = 'ACTIVE' " +
                 "AND (CAST(:category AS uuid) IS NULL OR p.category_id = CAST(:category AS uuid))) s " +
                 "WHERE s.rank < :rank OR (s.rank = :rank AND s.id < :id) " +

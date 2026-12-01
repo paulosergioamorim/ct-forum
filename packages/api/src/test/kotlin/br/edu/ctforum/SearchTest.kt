@@ -157,6 +157,18 @@ class SearchTest {
     }
 
     @Test
+    fun `criterion 7 - accents do not matter, in either direction`() {
+        val cat = category()
+        val word = token()
+        val accented = publish(cat, "Cálculo e avaliação $word")
+        val plain = publish(cat, "Calculo e avaliacao $word")
+        val both = setOf(accented, plain)
+        assertEquals(both, search("?q=calculo&categoryId=$cat").body().ids().toSet())
+        assertEquals(both, search("?q=cálculo&categoryId=$cat").body().ids().toSet())
+        assertEquals(both, search("?q=avaliacao&categoryId=$cat").body().ids().toSet())
+    }
+
+    @Test
     fun `criterion 8 - categoryId filters and an unknown category is 404`() {
         val one = category()
         val two = category()
