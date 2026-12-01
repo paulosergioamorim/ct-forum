@@ -1,0 +1,109 @@
+package br.edu.ctforum.content
+
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
+import org.springframework.http.HttpStatus
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import java.time.Instant
+import java.util.UUID
+
+/** Public author: `id` is the Keycloak `sub`. */
+data class AuthorResponse(
+    val id: UUID,
+    val nickname: String,
+)
+
+/** A post; `title`, `body` and `author` are null unless `status` is `ACTIVE`. */
+data class PostResponse(
+    val id: UUID,
+    val categoryId: UUID,
+    val title: String?,
+    val body: String?,
+    val author: AuthorResponse?,
+    val score: Int,
+    val myVote: Int,
+    val status: ContentStatus,
+    val createdAt: Instant,
+    val editedAt: Instant?,
+)
+
+/** Text is trimmed before the length rules apply. */
+class CreatePostRequest(
+    title: String?,
+    body: String?,
+) {
+    @field:NotNull
+    @field:Size(min = 3, max = 150)
+    val title: String? = title?.trim()
+
+    @field:Size(max = 10000)
+    val body: String? = body?.trim()
+}
+
+class UpdatePostRequest(
+    title: String?,
+    body: String?,
+) {
+    @field:Size(min = 3, max = 150)
+    val title: String? = title?.trim()
+
+    @field:Size(max = 10000)
+    val body: String? = body?.trim()
+}
+
+@RestController
+@RequestMapping("/api/v1")
+class PostController(
+    private val posts: PostService,
+) {
+    @PostMapping("/categories/{categoryId}/posts", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
+    @ApiResponse(responseCode = "404", description = "Unknown category (code `category_not_found`)")
+    fun create(
+        @PathVariable categoryId: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
+        @Valid @RequestBody request: CreatePostRequest,
+    ): PostResponse = posts.create(categoryId, sub(jwt), requireNotNull(request.title), request.body.orEmpty())
+
+    @GetMapping("/posts/{id}", produces = ["application/json"])
+    @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
+    fun get(
+        @PathVariable id: UUID,
+    ): PostResponse = posts.get(id)
+
+    @PatchMapping("/posts/{id}", produces = ["application/json"])
+    @ApiResponse(responseCode = "400", description = "Invalid body or neither title nor body sent (code `validation_failed`)")
+    @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
+    @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
+    @ApiResponse(responseCode = "409", description = "Post deleted or removed (code `content_removed`)")
+    fun edit(
+        @PathVariable id: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
+        @Valid @RequestBody request: UpdatePostRequest,
+    ): PostResponse = posts.edit(id, sub(jwt), request.title, request.body)
+
+    @DeleteMapping("/posts/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
+    @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
+    @ApiResponse(responseCode = "409", description = "Post deleted or removed (code `content_removed`)")
+    fun delete(
+        @PathVariable id: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
+    ) = posts.delete(id, sub(jwt))
+
+    private fun sub(jwt: Jwt) = UUID.fromString(requireNotNull(jwt.subject))
+}
