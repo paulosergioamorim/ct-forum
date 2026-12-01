@@ -9,27 +9,6 @@
     "url" : "http://localhost:8080"
   } ],
   "paths" : {
-    "/health" : {
-      "get" : {
-        "tags" : [ "health-controller" ],
-        "operationId" : "health",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "object",
-                  "additionalProperties" : {
-                    "type" : "string"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/me" : {
       "get" : {
         "tags" : [ "me-controller" ],
@@ -69,6 +48,76 @@
         "security" : [ {
           "keycloak" : [ ]
         } ]
+      },
+      "patch" : {
+        "tags" : [ "me-controller" ],
+        "operationId" : "changeNickname",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeNicknameRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
+    "/health" : {
+      "get" : {
+        "tags" : [ "health-controller" ],
+        "operationId" : "health",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/admin/ping" : {
@@ -128,6 +177,16 @@
   },
   "components" : {
     "schemas" : {
+      "ChangeNicknameRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nickname" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^[A-Za-z0-9_]{3,30}$"
+          }
+        },
+        "required" : [ "nickname" ]
+      },
       "MeResponse" : {
         "type" : "object",
         "properties" : {
@@ -143,9 +202,12 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "banned" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "nickname", "roles" ]
+        "required" : [ "banned", "id", "nickname", "roles" ]
       },
       "ProblemDetail" : {
         "type" : "object",

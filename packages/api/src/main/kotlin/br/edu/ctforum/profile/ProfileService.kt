@@ -2,6 +2,9 @@ package br.edu.ctforum.profile
 
 import br.edu.ctforum.profile.internal.UserProfileRepository
 import br.edu.ctforum.profile.internal.toDto
+import br.edu.ctforum.shared.ApiException
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -31,4 +34,22 @@ class ProfileService(
         }
         error("Could not allocate a nickname for $sub")
     }
+
+    /** The unique index on `lower(nickname)` decides; the user's own row never conflicts with itself. */
+    @Transactional
+    fun changeNickname(
+        sub: UUID,
+        nickname: String,
+    ): UserProfileDto {
+        val profile = repository.findById(sub).orElseThrow { userNotFound() }
+        profile.nickname = nickname
+        try {
+            repository.saveAndFlush(profile)
+        } catch (_: DataIntegrityViolationException) {
+            throw ApiException(HttpStatus.CONFLICT, "nickname_taken", "That nickname is already in use.")
+        }
+        return profile.toDto()
+    }
+
+    private fun userNotFound() = ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user.")
 }
