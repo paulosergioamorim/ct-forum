@@ -1,0 +1,142 @@
+package br.edu.ctforum.content
+
+import br.edu.ctforum.content.internal.Comment
+import br.edu.ctforum.content.internal.CommentRepository
+import br.edu.ctforum.content.internal.PostRepository
+import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.profile.UserProfileDto
+import br.edu.ctforum.shared.ApiException
+import org.springframework.data.domain.PageRequest
+import org.springframework.http.HttpStatus
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.Base64
+import java.util.UUID
+
+@Service
+class CommentService(
+    private val comments: CommentRepository,
+    private val posts: PostRepository,
+    private val profiles: ProfileService,
+) {
+    @Transactional
+    fun create(
+        postId: UUID,
+        authorSub: UUID,
+        body: String,
+        parentId: UUID?,
+    ): CommentResponse {
+        val post = posts.findById(postId).orElseThrow { ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.") }
+        ContentPolicy.requireActive(post.status)
+        val parent = parentId?.let { findInPost(it, postId) }
+        parent?.let { ContentPolicy.requireActive(it.status) }
+        val depth = ContentPolicy.childDepth(parent?.depth)
+        // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
+        val comment = Comment(postId, parent?.getId(), parent?.rootId, depth, authorSub, body, Instant.now().truncatedTo(ChronoUnit.MICROS))
+        return toResponse(comments.saveAndFlush(comment))
+    }
+
+    /** Roots after [cursor], oldest first, each with its whole subtree; the authors come from one batch lookup. */
+    @Transactional(readOnly = true)
+    fun list(
+        postId: UUID,
+        cursor: String?,
+        limit: Int?,
+    ): CommentPageResponse {
+        val size = limit ?: DEFAULT_LIMIT
+        if (size !in 1..MAX_LIMIT) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
+        }
+        val after = cursor?.let(::decode) ?: START
+        if (!posts.existsById(postId)) throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
+
+        val fetched = comments.findByPostIdAndParentIdIsNullAndIdGreaterThanOrderById(postId, after, PageRequest.ofSize(size + 1))
+        val roots = fetched.take(size)
+        val descendants =
+            if (roots.isEmpty()) emptyList() else comments.findByRootIdInAndParentIdIsNotNullOrderById(roots.map { it.getId() })
+        val authors = profiles.findDtos((roots + descendants).map { it.authorSub }.toSet())
+        val childrenOf = descendants.groupBy { it.parentId }
+
+        fun build(comment: Comment): CommentResponse = comment.toResponse(authors, childrenOf[comment.getId()].orEmpty().map(::build))
+
+        return CommentPageResponse(roots.map(::build), if (fetched.size > size) encode(roots.last().getId()) else null)
+    }
+
+    @Transactional
+    fun edit(
+        id: UUID,
+        actorSub: UUID,
+        body: String,
+    ): CommentResponse {
+        val comment = find(id)
+        ContentPolicy.requireAuthorOfActive(comment.authorSub, actorSub, comment.status)
+        comment.body = body
+        comment.editedAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        return toResponse(comment)
+    }
+
+    @Transactional
+    fun delete(
+        id: UUID,
+        actorSub: UUID,
+    ) {
+        val comment = find(id)
+        ContentPolicy.requireAuthorOfActive(comment.authorSub, actorSub, comment.status)
+        comment.status = ContentStatus.DELETED_BY_AUTHOR
+    }
+
+    private fun find(id: UUID): Comment = comments.findById(id).orElseThrow { commentNotFound() }
+
+    /** A parent of another post is as good as absent (criterion 26). */
+    private fun findInPost(
+        id: UUID,
+        postId: UUID,
+    ): Comment = find(id).takeIf { it.postId == postId } ?: throw commentNotFound()
+
+    private fun commentNotFound() = ApiException(HttpStatus.NOT_FOUND, "comment_not_found", "Comment not found.")
+
+    /** One batch lookup of the author (AD-008 section 3); `myVote` is 0 until the votes slice. */
+    private fun toResponse(comment: Comment): CommentResponse = comment.toResponse(profiles.findDtos(setOf(comment.authorSub)), null)
+
+    /** The cursor is the id of the last root of the page, as base64url (plan phase-1 door 6). */
+    private fun encode(id: UUID): String = Base64.getUrlEncoder().withoutPadding().encodeToString(id.toString().toByteArray())
+
+    private fun decode(cursor: String): UUID =
+        try {
+            UUID.fromString(String(Base64.getUrlDecoder().decode(cursor)))
+        } catch (_: IllegalArgumentException) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "invalid_cursor", "The cursor is not valid.")
+        }
+
+    private companion object {
+        const val DEFAULT_LIMIT = 20
+        const val MAX_LIMIT = 50
+
+        /** Sorts before every UUID v7, so "after START" is "from the first". */
+        val START: UUID = UUID(0, 0)
+    }
+}
+
+/** Placeholder rule: a comment that is not `ACTIVE` shows no body or author, but keeps its place, `score` and replies. */
+fun Comment.toResponse(
+    authors: Map<UUID, UserProfileDto>,
+    replies: List<CommentResponse>?,
+): CommentResponse {
+    val visible = ContentPolicy.isVisible(status)
+    return CommentResponse(
+        id = getId(),
+        postId = postId,
+        parentId = parentId,
+        depth = depth,
+        body = body.takeIf { visible },
+        author = authors[authorSub]?.takeIf { visible }?.let { AuthorResponse(it.sub, it.nickname) },
+        score = score,
+        myVote = 0,
+        status = status,
+        createdAt = createdAt,
+        editedAt = editedAt,
+        replies = replies,
+    )
+}
