@@ -35,8 +35,10 @@ class PostService(
         authorSub: UUID,
         title: String,
         body: String,
+        isStaff: Boolean,
     ): PostResponse {
         if (!categories.exists(categoryId)) throw categoryNotFound()
+        categories.requireCanContribute(categoryId, authorSub, isStaff)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val post = posts.saveAndFlush(Post(categoryId, authorSub, title, body, Instant.now().truncatedTo(ChronoUnit.MICROS)))
         return toResponse(post, authorSub)
@@ -45,6 +47,10 @@ class PostService(
     /** For the other slices of the module: does the post exist, and in which state is it (404 `post_not_found` when absent). */
     @Transactional(readOnly = true)
     fun exists(id: UUID): Boolean = posts.existsById(id)
+
+    /** The category of a post, for the course restriction on votes and comments (404 `post_not_found` when absent). */
+    @Transactional(readOnly = true)
+    fun categoryIdOf(id: UUID): UUID = find(id).categoryId
 
     @Transactional(readOnly = true)
     fun statusOf(id: UUID): ContentStatus = find(id).status

@@ -48,6 +48,22 @@ object ContentPolicy {
         }
     }
 
+    /**
+     * Course restriction on contributing (post, comment, vote; criteria 27-29): an empty [allowedCourseIds] is an open
+     * category, staff skip the check, anyone else needs a course in the list; no course or another course is 403
+     * `course_not_allowed`.
+     */
+    fun requireCourseAllowed(
+        allowedCourseIds: Set<UUID>,
+        actorCourseId: UUID?,
+        isStaff: Boolean,
+    ) {
+        if (allowedCourseIds.isEmpty() || isStaff) return
+        if (actorCourseId == null || actorCourseId !in allowedCourseIds) {
+            throw ApiException(HttpStatus.FORBIDDEN, "course_not_allowed", "This category is open only to some courses.")
+        }
+    }
+
     /** Replying to content that is not `ACTIVE` is refused (criterion 27). */
     fun requireActive(status: ContentStatus) {
         if (status != ContentStatus.ACTIVE) {

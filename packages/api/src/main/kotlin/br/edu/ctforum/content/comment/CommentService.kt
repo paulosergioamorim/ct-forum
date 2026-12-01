@@ -3,6 +3,7 @@ package br.edu.ctforum.content.comment
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.comment.internal.Comment
 import br.edu.ctforum.content.comment.internal.CommentRepository
 import br.edu.ctforum.content.comment.internal.CommentVoteRepository
@@ -24,6 +25,7 @@ import java.util.UUID
 class CommentService(
     private val comments: CommentRepository,
     private val posts: PostService,
+    private val categories: CategoryService,
     private val profiles: ProfileService,
     private val votes: CommentVoteRepository,
     private val clock: Clock,
@@ -34,8 +36,10 @@ class CommentService(
         authorSub: UUID,
         body: String,
         parentId: UUID?,
+        isStaff: Boolean,
     ): CommentResponse {
         ContentPolicy.requireActive(posts.statusOf(postId))
+        categories.requireCanContribute(posts.categoryIdOf(postId), authorSub, isStaff)
         val parent = parentId?.let { findInPost(it, postId) }
         parent?.let { ContentPolicy.requireActive(it.status) }
         val depth = ContentPolicy.childDepth(parent?.depth)
@@ -72,6 +76,10 @@ class CommentService(
 
         return CommentPageResponse(roots.map(::build), if (fetched.size > size) encode(roots.last().id) else null)
     }
+
+    /** The post of a comment, for the course restriction on votes (404 `comment_not_found` when absent). */
+    @Transactional(readOnly = true)
+    fun postIdOf(id: UUID): UUID = find(id).postId
 
     /** Moderator removal as one conditional UPDATE (AD-012): 404 when absent, 409 `content_removed` when it was not `ACTIVE`. */
     @Transactional

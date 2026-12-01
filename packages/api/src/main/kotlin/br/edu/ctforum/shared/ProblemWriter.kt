@@ -73,6 +73,7 @@ class ProblemWriter(
                 "edit_window_closed",
                 "course_not_found",
                 "course_name_taken",
+                "course_not_allowed",
                 "invalid_cursor",
                 "method_not_allowed",
                 "not_acceptable",
