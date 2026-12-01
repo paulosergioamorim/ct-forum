@@ -45,7 +45,8 @@ class CommentService(
         parent?.let { ContentPolicy.requireActive(it.status) }
         val depth = ContentPolicy.childDepth(parent?.depth)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
-        val comment = Comment(postId, parent?.getId(), parent?.rootId, depth, authorSub, body, Instant.now().truncatedTo(ChronoUnit.MICROS))
+        val comment =
+            Comment(postId, parent?.getId(), parent?.rootId, depth, authorSub, body, clock.instant().truncatedTo(ChronoUnit.MICROS))
         return toResponse(comments.saveAndFlush(comment), authorSub)
     }
 

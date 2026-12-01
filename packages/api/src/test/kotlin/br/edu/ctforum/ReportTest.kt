@@ -254,10 +254,23 @@ class ReportTest {
 
     @Test
     fun `criterion 40 - reporting does not look at the course, even in a restricted category`() {
-        // The reporter has no course and the author is anyone: the report never reads either.
-        val postId = publish()
+        // A category of its own, restricted to a course nobody has: only staff can post in it.
+        val restricted = createCategory()
+        val courseId = UUID.randomUUID()
+        jdbc.update("insert into course (id, name) values (?, ?)", courseId, "Curso restrito $courseId")
+        jdbc.update("insert into category_course (category_id, course_id) values (?, ?)", UUID.fromString(restricted), courseId)
+        val postId =
+            idOf(
+                mvc
+                    .post("/api/v1/categories/$restricted/posts") {
+                        header("Authorization", moderator)
+                        contentType = MediaType.APPLICATION_JSON
+                        content = json("title" to "Post restrito", "body" to "texto do post")
+                    }.andExpect { status { isCreated() } },
+            )
+        // Two students with no course: a course check on reports would answer 403 course_not_allowed.
         report("posts", postId, bearer("STUDENT")).andExpect { status { isNoContent() } }
-        report("posts", postId, moderator).andExpect { status { isNoContent() } }
+        report("posts", postId, bearer("STUDENT")).andExpect { status { isNoContent() } }
         assertEquals(2, reports(postId))
     }
 

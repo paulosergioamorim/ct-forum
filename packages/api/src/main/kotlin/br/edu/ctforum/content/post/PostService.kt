@@ -41,7 +41,7 @@ class PostService(
         if (!categories.exists(categoryId)) throw categoryNotFound()
         categories.requireCanContribute(categoryId, authorSub, isStaff)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
-        val post = posts.saveAndFlush(Post(categoryId, authorSub, title, body, Instant.now().truncatedTo(ChronoUnit.MICROS)))
+        val post = posts.saveAndFlush(Post(categoryId, authorSub, title, body, clock.instant().truncatedTo(ChronoUnit.MICROS)))
         return toResponse(post, authorSub)
     }
 

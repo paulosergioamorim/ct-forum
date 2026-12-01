@@ -412,6 +412,29 @@ class ReportQueueTest {
     }
 
     @Test
+    fun `criterion 51 - two simultaneous dismissals are accepted once`() {
+        repeat(5) {
+            val id = reportedPost("SPAM")
+            val case = caseOf(id)
+            val barrier = CyclicBarrier(2)
+            val pool = Executors.newFixedThreadPool(2)
+            try {
+                val statuses =
+                    List(2) { n ->
+                        pool.submit<Int> {
+                            barrier.await(10, TimeUnit.SECONDS)
+                            resolve(case, "DISMISSED", auth = if (n == 0) moderator else admin).andReturn().response.status
+                        }
+                    }.map { it.get(30, TimeUnit.SECONDS) }
+                // Dismissing touches no content, so only the case-level guard can refuse the second one.
+                assertEquals(listOf(204, 409), statuses.sorted())
+            } finally {
+                pool.shutdownNow()
+            }
+        }
+    }
+
+    @Test
     fun `criterion 52 - an unknown case is 404 report_not_found`() {
         resolve(UUID.randomUUID().toString(), "DISMISSED").isProblem(404, "report_not_found")
     }

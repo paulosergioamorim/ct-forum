@@ -149,6 +149,14 @@ class SearchTest {
     }
 
     @Test
+    fun `criterion 7 - a word only in the body finds the post`() {
+        val cat = category()
+        val word = token()
+        val id = publish(cat, "Título sem a palavra", "corpo com $word")
+        assertEquals(listOf(id), search("?q=$word&categoryId=$cat").body().ids())
+    }
+
+    @Test
     fun `criterion 8 - categoryId filters and an unknown category is 404`() {
         val one = category()
         val two = category()
