@@ -10,7 +10,7 @@ import kotlin.test.assertFailsWith
 
 /** Criterion 43, the rule itself: a banned profile does not write, any other does. */
 class ProfilePolicyTest {
-    private fun profile(banned: Boolean) = UserProfileDto(UUID.randomUUID(), "ana_lima", banned)
+    private fun profile(banned: Boolean) = UserProfileDto(UUID.randomUUID(), "ana_lima", banned, null)
 
     @Test
     fun `criterion 43 - a profile that is not banned may write`() {

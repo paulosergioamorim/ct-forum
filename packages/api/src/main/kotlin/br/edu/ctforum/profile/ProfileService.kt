@@ -1,5 +1,6 @@
 package br.edu.ctforum.profile
 
+import br.edu.ctforum.profile.internal.CourseRepository
 import br.edu.ctforum.profile.internal.UserProfileRepository
 import br.edu.ctforum.profile.internal.toDto
 import br.edu.ctforum.shared.ApiException
@@ -12,6 +13,7 @@ import java.util.UUID
 @Service
 class ProfileService(
     private val repository: UserProfileRepository,
+    private val courses: CourseRepository,
 ) {
     /** One query for many subs (AD-008 §3). Subs without a profile are absent from the map. */
     @Transactional(readOnly = true)
@@ -35,14 +37,23 @@ class ProfileService(
         error("Could not allocate a nickname for $sub")
     }
 
-    /** The unique index on `lower(nickname)` decides; the user's own row never conflicts with itself. */
+    /**
+     * `null` leaves a field as it is (AD-013); the caller guarantees one of them is set. An unknown [courseId] is 404
+     * `course_not_found` and changes nothing. The unique index on `lower(nickname)` decides a nickname clash; the
+     * user's own row never conflicts with itself.
+     */
     @Transactional
-    fun changeNickname(
+    fun updateMe(
         sub: UUID,
-        nickname: String,
+        nickname: String?,
+        courseId: UUID?,
     ): UserProfileDto {
         val profile = repository.findById(sub).orElseThrow { userNotFound() }
-        profile.nickname = nickname
+        if (courseId != null) {
+            if (!courses.existsById(courseId)) throw courseNotFound()
+            profile.courseId = courseId
+        }
+        if (nickname != null) profile.nickname = nickname
         try {
             repository.saveAndFlush(profile)
         } catch (_: DataIntegrityViolationException) {

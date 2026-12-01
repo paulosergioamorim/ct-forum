@@ -1,8 +1,10 @@
 package br.edu.ctforum.profile
 
+import br.edu.ctforum.shared.ApiException
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
-import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
+import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
@@ -17,12 +19,14 @@ data class MeResponse(
     val nickname: String,
     val roles: List<String>,
     val banned: Boolean,
+    val courseId: UUID?,
 )
 
-data class ChangeNicknameRequest(
-    @field:NotNull
+/** At least one field must be sent; an omitted or `null` field is left as it is (AD-013). */
+data class UpdateMeRequest(
     @field:Pattern(regexp = "^[A-Za-z0-9_]{3,30}$")
     val nickname: String?,
+    val courseId: UUID?,
 )
 
 @RestController
@@ -38,12 +42,19 @@ class MeController(
     }
 
     @PatchMapping("/me", consumes = ["application/json"], produces = ["application/json"])
-    fun changeNickname(
+    @ApiResponse(responseCode = "400", description = "Invalid body, or neither `nickname` nor `courseId` sent (code `validation_failed`)")
+    @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
+    @ApiResponse(responseCode = "404", description = "Unknown course (code `course_not_found`)")
+    @ApiResponse(responseCode = "409", description = "Nickname in use (code `nickname_taken`)")
+    fun update(
         authentication: Authentication,
-        @Valid @RequestBody request: ChangeNicknameRequest,
+        @Valid @RequestBody request: UpdateMeRequest,
     ): MeResponse {
+        if (request.nickname == null && request.courseId == null) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a nickname, a courseId, or both.")
+        }
         val jwt = authentication.principal as Jwt
-        val profile = profiles.changeNickname(UUID.fromString(requireNotNull(jwt.subject)), requireNotNull(request.nickname))
+        val profile = profiles.updateMe(UUID.fromString(requireNotNull(jwt.subject)), request.nickname, request.courseId)
         return response(profile, authentication)
     }
 
@@ -57,6 +68,6 @@ class MeController(
                 .filter { it.startsWith("ROLE_") } // Spring Security 7 also adds FACTOR_* authorities
                 .map { it.removePrefix("ROLE_") }
                 .sorted()
-        return MeResponse(profile.sub, profile.nickname, roles, profile.banned)
+        return MeResponse(profile.sub, profile.nickname, roles, profile.banned, profile.courseId)
     }
 }

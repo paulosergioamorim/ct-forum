@@ -71,6 +71,8 @@ class ProblemWriter(
                 "max_depth_exceeded",
                 "cannot_ban_self",
                 "edit_window_closed",
+                "course_not_found",
+                "course_name_taken",
                 "invalid_cursor",
                 "method_not_allowed",
                 "not_acceptable",
