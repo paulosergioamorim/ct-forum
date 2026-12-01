@@ -3,6 +3,7 @@ package br.edu.ctforum.profile
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
@@ -13,10 +14,11 @@ data class MeResponse(
 )
 
 @RestController
+@RequestMapping("/api/v1")
 class MeController(
     private val profiles: ProfileService,
 ) {
-    @GetMapping("/api/v1/me", produces = ["application/json"])
+    @GetMapping("/me", produces = ["application/json"])
     fun me(authentication: Authentication): MeResponse {
         val jwt = authentication.principal as Jwt
         val profile = profiles.ensureProfile(UUID.fromString(requireNotNull(jwt.subject)), jwt.getClaimAsString("preferred_username"))
