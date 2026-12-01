@@ -184,7 +184,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/BanRequest"
+                "$ref" : "#/components/schemas/ReasonRequest"
               }
             }
           },
@@ -598,6 +598,132 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/moderation/posts/{id}/removal" : {
+      "post" : {
+        "tags" : [ "moderation-controller" ],
+        "operationId" : "removePost",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/moderation/comments/{id}/removal" : {
+      "post" : {
+        "tags" : [ "moderation-controller" ],
+        "operationId" : "removeComment",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1530,7 +1656,7 @@
         },
         "required" : [ "myVote", "score" ]
       },
-      "BanRequest" : {
+      "ReasonRequest" : {
         "type" : "object",
         "properties" : {
           "reason" : {

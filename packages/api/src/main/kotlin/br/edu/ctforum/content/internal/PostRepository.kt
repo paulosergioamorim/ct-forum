@@ -3,6 +3,7 @@ package br.edu.ctforum.content.internal
 import br.edu.ctforum.content.ContentStatus
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import java.time.Instant
@@ -48,4 +49,14 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("id") id: UUID,
         page: Pageable,
     ): List<Post>
+
+    /** Moderator removal as one conditional UPDATE (AD-012): 1 when it changed an `ACTIVE` row, 0 otherwise. */
+    @Modifying
+    @Query(
+        value = "UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = :id AND status = 'ACTIVE'",
+        nativeQuery = true,
+    )
+    fun markRemoved(
+        @Param("id") id: UUID,
+    ): Int
 }

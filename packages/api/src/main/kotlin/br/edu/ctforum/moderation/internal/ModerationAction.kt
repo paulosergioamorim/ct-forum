@@ -10,9 +10,9 @@ import org.hibernate.annotations.UuidGenerator
 import java.time.Instant
 import java.util.UUID
 
-enum class ActionType { BAN, UNBAN }
+enum class ActionType { BAN, UNBAN, REMOVE_POST, REMOVE_COMMENT }
 
-enum class TargetType { USER }
+enum class TargetType { USER, POST, COMMENT }
 
 /** Audit row for a moderator decision. The reason lives only here and is never returned by the API (plan door 5). */
 @Entity
