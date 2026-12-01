@@ -17,4 +17,17 @@ interface UserProfileRepository : JpaRepository<UserProfile, UUID> {
         @Param("sub") sub: UUID,
         @Param("nickname") nickname: String,
     ): Int
+
+    /** Sets `banned_at` only when it is null, so concurrent bans change the row once. Returns the rows changed (0 or 1). */
+    @Modifying
+    @Query(value = "UPDATE user_profile SET banned_at = now() WHERE sub = :sub AND banned_at IS NULL", nativeQuery = true)
+    fun ban(
+        @Param("sub") sub: UUID,
+    ): Int
+
+    @Modifying
+    @Query(value = "UPDATE user_profile SET banned_at = NULL WHERE sub = :sub AND banned_at IS NOT NULL", nativeQuery = true)
+    fun unban(
+        @Param("sub") sub: UUID,
+    ): Int
 }

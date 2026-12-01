@@ -51,5 +51,19 @@ class ProfileService(
         return profile.toDto()
     }
 
+    /** Returns whether the state changed. No profile row means 404 `user_not_found`. */
+    @Transactional
+    fun ban(sub: UUID): Boolean = repository.ban(sub) == 1 || stateUnchanged(sub)
+
+    /** Returns whether the state changed. No profile row means 404 `user_not_found`. */
+    @Transactional
+    fun unban(sub: UUID): Boolean = repository.unban(sub) == 1 || stateUnchanged(sub)
+
+    /** The conditional update touched no row: the user is already in the wanted state, or does not exist. */
+    private fun stateUnchanged(sub: UUID): Boolean {
+        if (!repository.existsById(sub)) throw userNotFound()
+        return false
+    }
+
     private fun userNotFound() = ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user.")
 }

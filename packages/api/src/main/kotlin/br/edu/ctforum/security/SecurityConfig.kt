@@ -23,6 +23,7 @@ class SecurityConfig(
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
                 authorize("/api/v1/admin/**", hasRole("ADMIN"))
+                authorize("/api/v1/moderation/**", hasAnyRole("MODERATOR", "ADMIN"))
                 authorize("/api/v1/**", authenticated)
                 authorize(anyRequest, permitAll)
             }
