@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
@@ -37,6 +38,25 @@ data class PostResponse(
     val status: ContentStatus,
     val createdAt: Instant,
     val editedAt: Instant?,
+)
+
+/** A post in a list: the `Post` without `body`. */
+data class PostSummary(
+    val id: UUID,
+    val categoryId: UUID,
+    val title: String?,
+    val author: AuthorResponse?,
+    val score: Int,
+    val myVote: Int,
+    val status: ContentStatus,
+    val createdAt: Instant,
+    val editedAt: Instant?,
+)
+
+/** [nextCursor] is null on the last page. */
+data class FeedPage(
+    val items: List<PostSummary>,
+    val nextCursor: String?,
 )
 
 /** Text is trimmed before the length rules apply. */
@@ -78,11 +98,27 @@ class PostController(
         @Valid @RequestBody request: CreatePostRequest,
     ): PostResponse = posts.create(categoryId, sub(jwt), requireNotNull(request.title), request.body.orEmpty())
 
+    @GetMapping("/categories/{categoryId}/posts", produces = ["application/json"])
+    @ApiResponse(
+        responseCode = "400",
+        description = "Bad `limit`, `sort` or `period` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
+    )
+    @ApiResponse(responseCode = "404", description = "Unknown category (code `category_not_found`)")
+    fun feed(
+        @PathVariable categoryId: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestParam(required = false) sort: String?,
+        @RequestParam(required = false) period: String?,
+        @RequestParam(required = false) cursor: String?,
+        @RequestParam(required = false) limit: Int?,
+    ): FeedPage = posts.feed(categoryId, sub(jwt), sort ?: "new", period ?: "week", cursor, limit ?: 20)
+
     @GetMapping("/posts/{id}", produces = ["application/json"])
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
     fun get(
         @PathVariable id: UUID,
-    ): PostResponse = posts.get(id)
+        @AuthenticationPrincipal jwt: Jwt,
+    ): PostResponse = posts.get(id, sub(jwt))
 
     @PatchMapping("/posts/{id}", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "Invalid body or neither title nor body sent (code `validation_failed`)")
