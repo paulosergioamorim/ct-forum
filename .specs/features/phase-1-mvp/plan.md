@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-01 - user: "Aprovado, pode começar"
 **Settled mid-build:** ids: "Por que não padronizar para isto" (id atribuído na entidade, `private val id: UUID = UuidVersion7Strategy.INSTANCE.generateUuid(null)`), feito como `UuidEntity` (AD-018)
-**Review:** pending
+**Review:** sent at 396dc58 (base 5d135f6)
 **Fix pass:** pending
 
 ## Problem
