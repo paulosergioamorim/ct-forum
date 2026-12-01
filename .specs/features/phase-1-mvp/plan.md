@@ -1,7 +1,7 @@
 # Phase 1 - MVP
 
 **Approved**: 2026-12-01 - user: "Aprovado, pode começar"
-**Settled mid-build:** none
+**Settled mid-build:** ids: "Por que não padronizar para isto" (id atribuído na entidade, `private val id: UUID = UuidVersion7Strategy.INSTANCE.generateUuid(null)`), feito como `UuidEntity` (AD-018)
 **Review:** pending
 **Fix pass:** pending
 
@@ -108,7 +108,7 @@ Prefixo `/api/v1` na classe (convenção do `CLAUDE.md`). `Who` abaixo diz quem 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | 1. Módulos e migrations | `content` e `moderation` novos (AD-008). Migrations reservadas: `V2__user_profile_ban.sql` (`banned_at`), `V3__moderation_action.sql`, `V4__category.sql`, `V5__post.sql`, `V6__comment.sql`, `V7__post_vote.sql`, `V8__comment_vote.sql`. Cada fatia usa só o seu número | numerar na hora do merge: duas worktrees criariam o mesmo `V2` e um banco de dev que já aplicou a migration "de cima" recusaria a "de baixo" |
-| 2. Ids | UUID v7 gerado pelo Hibernate (`@UuidGenerator(style = VERSION_7)`), `uuid` no banco. A ordem de `id` é a ordem de criação e o cursor de `new` depende dela | UUID v4: perde a ordem temporal e obrigaria a um índice extra em `created_at`; biblioteca externa de UUID v7: dependência nova sem necessidade. Se o Hibernate 7 não gerar v7, o builder registra um AD e escolhe a biblioteca |
+| 2. Ids | UUID v7 atribuído na construção da entidade, por `shared.UuidEntity` (`UuidVersion7Strategy` do Hibernate, AD-018), `uuid` no banco. A ordem de `id` é a ordem de criação e o cursor de `new` depende dela | UUID v4: perde a ordem temporal e obrigaria a um índice extra em `created_at`; biblioteca externa de UUID v7: dependência nova sem necessidade. Se o Hibernate 7 não gerar v7, o builder registra um AD e escolhe a biblioteca |
 | 3. Árvore de comentários | `comment(id, post_id, parent_id null, root_id, depth smallint CHECK (depth BETWEEN 1 AND 6), ...)`. Raiz tem `parent_id` nulo e `root_id = id`. A listagem pagina as raízes por `id` e carrega as subárvores com `WHERE root_id IN (:ids) ORDER BY id`, montando a árvore em memória | `ltree`: exige `CREATE EXTENSION`, tipo customizado no Hibernate e só ajuda em consulta de subárvore, que a Fase 1 não tem; CTE recursiva: `root_id` evita a recursão. Comentário nunca muda de pai, então o custo de mover não existe |
 | 4. Votos | duas tabelas, `post_vote(user_sub, post_id, value smallint CHECK (value IN (-1, 1)), created_at, PRIMARY KEY (user_sub, post_id), FOREIGN KEY (post_id))` e `comment_vote` igual. `post.score` e `comment.score` são `int NOT NULL DEFAULT 0` alterados por `UPDATE ... SET score = score + :delta` na mesma transação do voto | tabela única com `target_type` e `target_id`: sem FK, aceita voto em alvo que não existe; ler e gravar o score pela entidade: perde atualização sob concorrência sem `@Version` |
 | 5. Estado e moderação | `status text CHECK (status IN ('ACTIVE','DELETED_BY_AUTHOR','REMOVED_BY_MODERATOR'))` em `post` e `comment`. `user_profile.banned_at timestamptz null`. `moderation_action(id, actor_sub, action, target_type, target_id, reason, created_at)` guarda ban, desbanimento e remoção; o motivo só existe aqui | motivo na própria linha do post: vazaria para a resposta pública; apagar a linha: quebra a árvore e perde os votos |
