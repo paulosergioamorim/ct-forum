@@ -1,0 +1,19 @@
+package br.edu.ctforum.content
+
+import java.util.UUID
+
+/**
+ * What the moderation module may know about a post or a comment (AD-009): who wrote it, its state and, only while it
+ * is `ACTIVE`, a short preview (a post: title, then the first [PREVIEW_LENGTH] characters of the body; a comment: the
+ * first [PREVIEW_LENGTH] characters). The preview is null for deleted or removed content.
+ */
+data class ContentTargetDto(
+    val id: UUID,
+    val authorSub: UUID,
+    val status: ContentStatus,
+    val preview: String?,
+) {
+    companion object {
+        const val PREVIEW_LENGTH = 200
+    }
+}

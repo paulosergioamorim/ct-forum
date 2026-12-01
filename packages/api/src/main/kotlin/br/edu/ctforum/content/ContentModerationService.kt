@@ -18,4 +18,10 @@ class ContentModerationService(
     fun removePost(id: UUID) = posts.removeByModerator(id)
 
     fun removeComment(id: UUID) = comments.removeByModerator(id)
+
+    /** Author, state and preview of many posts with one query; ids that do not exist are absent from the map. */
+    fun postTargets(ids: Collection<UUID>): Map<UUID, ContentTargetDto> = posts.targets(ids)
+
+    /** Author, state and preview of many comments with one query; ids that do not exist are absent from the map. */
+    fun commentTargets(ids: Collection<UUID>): Map<UUID, ContentTargetDto> = comments.targets(ids)
 }

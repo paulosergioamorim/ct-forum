@@ -3,6 +3,7 @@ package br.edu.ctforum.content.comment
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.comment.internal.Comment
 import br.edu.ctforum.content.comment.internal.CommentRepository
@@ -80,6 +81,19 @@ class CommentService(
     /** The post of a comment, for the course restriction on votes (404 `comment_not_found` when absent). */
     @Transactional(readOnly = true)
     fun postIdOf(id: UUID): UUID = find(id).postId
+
+    /** For the moderation module (through `ContentModerationService`): author, state and preview of many comments, one query. */
+    @Transactional(readOnly = true)
+    fun targets(ids: Collection<UUID>): Map<UUID, ContentTargetDto> =
+        if (ids.isEmpty()) {
+            emptyMap()
+        } else {
+            comments.findAllById(ids).associate {
+                val preview = it.body.take(ContentTargetDto.PREVIEW_LENGTH)
+                it.getId() to
+                    ContentTargetDto(it.getId(), it.authorSub, it.status, preview.takeIf { _ -> ContentPolicy.isVisible(it.status) })
+            }
+        }
 
     /** Moderator removal as one conditional UPDATE (AD-012): 404 when absent, 409 `content_removed` when it was not `ACTIVE`. */
     @Transactional
