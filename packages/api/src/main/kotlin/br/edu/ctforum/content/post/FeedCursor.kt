@@ -14,6 +14,8 @@ object FeedCursor {
     private val newShape = Regex("^$UUID_PATTERN$")
     private val topShape = Regex("^(-?[0-9]{1,10}):($UUID_PATTERN)$")
 
+    private val searchShape = Regex("^([0-9]+(?:\\.[0-9]+)?(?:E-?[0-9]+)?):($UUID_PATTERN)$")
+
     fun encode(id: UUID): String = base64(id.toString())
 
     fun decode(cursor: String): UUID {
@@ -31,6 +33,18 @@ object FeedCursor {
         val match = topShape.matchEntire(text(cursor)) ?: throw invalid()
         val score = match.groupValues[1].toIntOrNull() ?: throw invalid()
         return score to UUID.fromString(match.groupValues[2])
+    }
+
+    /** Search cursor `rank:id` (phase 2 door 1): the `ts_rank` of the last item as a double, then its id. */
+    fun encodeSearch(
+        rank: Double,
+        id: UUID,
+    ): String = base64("$rank:$id")
+
+    fun decodeSearch(cursor: String): Pair<Double, UUID> {
+        val match = searchShape.matchEntire(text(cursor)) ?: throw invalid()
+        val rank = match.groupValues[1].toDoubleOrNull()?.takeIf { it.isFinite() } ?: throw invalid()
+        return rank to UUID.fromString(match.groupValues[2])
     }
 
     private fun base64(text: String) = Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray())

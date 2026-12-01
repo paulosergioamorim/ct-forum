@@ -1648,6 +1648,88 @@
           }
         }
       }
+    },
+    "/api/v1/posts/search" : {
+      "get" : {
+        "tags" : [ "post-controller" ],
+        "operationId" : "search",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "categoryId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "400" : {
+            "description" : "Bad `q` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown `categoryId` (code `category_not_found`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchPage"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
     }
   },
   "components" : {
@@ -1964,6 +2046,53 @@
           }
         },
         "required" : [ "items" ]
+      },
+      "SearchPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SearchResult"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "SearchResult" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "author" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AuthorResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "categoryId", "createdAt", "id", "score", "title" ]
       },
       "FeedPage" : {
         "type" : "object",

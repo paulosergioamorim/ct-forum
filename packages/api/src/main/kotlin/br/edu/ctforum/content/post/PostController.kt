@@ -55,6 +55,22 @@ data class FeedPage(
     val nextCursor: String?,
 )
 
+/** A search hit; only `ACTIVE` posts are searched, so `author` is always present. */
+data class SearchResult(
+    val id: UUID,
+    val title: String,
+    val categoryId: UUID,
+    val author: AuthorResponse?,
+    val score: Int,
+    val createdAt: Instant,
+)
+
+/** [nextCursor] is null on the last page. */
+data class SearchPage(
+    val items: List<SearchResult>,
+    val nextCursor: String?,
+)
+
 /** Text is trimmed before the length rules apply. */
 class CreatePostRequest(
     title: String?,
@@ -108,6 +124,16 @@ class PostController(
         @RequestParam(required = false) cursor: String?,
         @RequestParam(required = false) limit: Int?,
     ): FeedPage = posts.feed(categoryId, sub(jwt), sort ?: "new", period ?: "week", cursor, limit ?: 20)
+
+    @GetMapping("/posts/search", produces = ["application/json"])
+    @ApiResponse(responseCode = "400", description = "Bad `q` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
+    @ApiResponse(responseCode = "404", description = "Unknown `categoryId` (code `category_not_found`)")
+    fun search(
+        @RequestParam(required = false) q: String?,
+        @RequestParam(required = false) categoryId: UUID?,
+        @RequestParam(required = false) cursor: String?,
+        @RequestParam(required = false) limit: Int?,
+    ): SearchPage = posts.search(q, categoryId, cursor, limit)
 
     @GetMapping("/posts/{id}", produces = ["application/json"])
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")

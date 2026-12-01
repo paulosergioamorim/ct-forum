@@ -145,6 +145,44 @@ class PostService(
         last: Post,
     ): String = if (sort == "top") FeedCursor.encodeTop(last.score, last.getId()) else FeedCursor.encode(last.getId())
 
+    /**
+     * Search (criteria 7-14): validates `q` and `limit`, one search statement, one batch of authors. The category
+     * check is the only other read, and only when a filter is given.
+     */
+    @Transactional(readOnly = true)
+    fun search(
+        q: String?,
+        categoryId: UUID?,
+        cursor: String?,
+        limit: Int?,
+    ): SearchPage {
+        val text = q?.trim().orEmpty()
+        if (text.length !in MIN_QUERY..MAX_QUERY) throw validation("q must have $MIN_QUERY to $MAX_QUERY characters.")
+        val size = limit ?: DEFAULT_LIMIT
+        if (size !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
+        val after = cursor?.let { FeedCursor.decodeSearch(it) }
+        if (categoryId != null && !categories.exists(categoryId)) throw categoryNotFound()
+        val found = posts.search(text, categoryId, after?.first ?: Double.MAX_VALUE, after?.second ?: UUID(0, 0), size + 1)
+        val items = found.take(size)
+        val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
+        return SearchPage(
+            items =
+                items.map {
+                    SearchResult(
+                        it.id,
+                        it.title,
+                        it.categoryId,
+                        authors[it.authorSub]?.let { a ->
+                            AuthorResponse(a.sub, a.nickname)
+                        },
+                        it.score,
+                        it.createdAt,
+                    )
+                },
+            nextCursor = if (found.size > size) FeedCursor.encodeSearch(items.last().rank, items.last().id) else null,
+        )
+    }
+
     @Transactional
     fun delete(
         id: UUID,
@@ -203,6 +241,9 @@ fun Post.toResponse(
 }
 
 private const val MAX_LIMIT = 50
+private const val DEFAULT_LIMIT = 20
+private const val MIN_QUERY = 2
+private const val MAX_QUERY = 100
 private val PERIODS = setOf("day", "week", "month", "all")
 private val PERIOD_DAYS = mapOf("day" to 1L, "week" to 7L, "month" to 30L)
 
