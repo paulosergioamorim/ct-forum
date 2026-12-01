@@ -1,7 +1,7 @@
 # Phase 0 - Foundation
 
 **Approved**: 2026-11-30 - user: "Sim, utilize as versões mais recentes possíveis do spring boot + kotlin"
-**Settled mid-build:** versões: "utilize as versões mais recentes possíveis do spring boot + kotlin"
+**Settled mid-build:** versões: "utilize as versões mais recentes possíveis do spring boot + kotlin"; imagem do Postgres: "utilize a versão alpine da imagem do postgres"
 **Review:** pending
 **Fix pass:** pending
 
