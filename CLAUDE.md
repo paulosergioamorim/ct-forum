@@ -12,7 +12,7 @@ Monorepo for a student forum (Reddit-like) for a university. Three parts:
 
 ## Workflow (tlc-spec-lean)
 
-Feature work follows the `tlc-spec-lean` skill (Plan → Build slice by slice → Review by a fresh sub-agent). Invoke it for any feature; do not skip the approved plan unless the change is under ~3 files with no one-way door.
+Feature work follows the `tlc-spec-lean` skill (Plan → Build slice by slice → Review by a fresh sub-agent). The skill is vendored in `.claude/skills/tlc-spec-lean/` (scripts run from there). Invoke it for any feature; do not skip the approved plan unless the change is under ~3 files with no one-way door.
 
 - Artifacts live in `.specs/`: `STATE.md` (decision log, `AD-NNN`) and `features/<feature>/` (`request.md`, `plan.md`, `review.md`, `captures/`).
 - Every `active` decision in `.specs/STATE.md` constrains new work: conform, or append a superseding entry.
