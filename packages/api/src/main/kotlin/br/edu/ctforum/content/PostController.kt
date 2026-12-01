@@ -82,7 +82,8 @@ class PostController(
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
     fun get(
         @PathVariable id: UUID,
-    ): PostResponse = posts.get(id)
+        @AuthenticationPrincipal jwt: Jwt,
+    ): PostResponse = posts.get(id, sub(jwt))
 
     @PatchMapping("/posts/{id}", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "Invalid body or neither title nor body sent (code `validation_failed`)")

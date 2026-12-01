@@ -3,6 +3,7 @@ package br.edu.ctforum.content
 import br.edu.ctforum.content.internal.CategoryRepository
 import br.edu.ctforum.content.internal.Post
 import br.edu.ctforum.content.internal.PostRepository
+import br.edu.ctforum.content.internal.PostVoteRepository
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
@@ -18,6 +19,7 @@ class PostService(
     private val posts: PostRepository,
     private val categories: CategoryRepository,
     private val profiles: ProfileService,
+    private val votes: PostVoteRepository,
 ) {
     @Transactional
     fun create(
@@ -29,11 +31,14 @@ class PostService(
         if (!categories.existsById(categoryId)) throw categoryNotFound()
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val post = posts.saveAndFlush(Post(categoryId, authorSub, title, body, Instant.now().truncatedTo(ChronoUnit.MICROS)))
-        return toResponse(post)
+        return toResponse(post, authorSub)
     }
 
     @Transactional(readOnly = true)
-    fun get(id: UUID): PostResponse = toResponse(find(id))
+    fun get(
+        id: UUID,
+        viewerSub: UUID,
+    ): PostResponse = toResponse(find(id), viewerSub)
 
     /** At least one of [title] and [body] must be present. */
     @Transactional
@@ -51,7 +56,7 @@ class PostService(
         title?.let { post.title = it }
         body?.let { post.body = it }
         post.editedAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
-        return toResponse(post)
+        return toResponse(post, actorSub)
     }
 
     @Transactional
@@ -69,15 +74,32 @@ class PostService(
             ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
         }
 
-    /** One batch lookup of the author (AD-008 section 3); `myVote` is 0 until the votes slice. */
-    private fun toResponse(post: Post): PostResponse {
+    /** One batch lookup of the author (AD-008 section 3) and one of the viewer's vote. */
+    private fun toResponse(
+        post: Post,
+        viewerSub: UUID,
+    ): PostResponse {
         val authors = profiles.findDtos(setOf(post.authorSub))
-        return post.toResponse(authors)
+        return post.toResponse(authors, myVotes(viewerSub, listOf(post))[post.id] ?: 0)
     }
+
+    /** The viewer's vote on many posts with one query; posts they did not vote on are absent. */
+    private fun myVotes(
+        viewerSub: UUID,
+        posts: Collection<Post>,
+    ): Map<UUID, Int> =
+        if (posts.isEmpty()) {
+            emptyMap()
+        } else {
+            votes.findByUserAndPosts(viewerSub, posts.map { requireNotNull(it.id) }).associate { it.postId to it.value.toInt() }
+        }
 }
 
 /** Placeholder rule: a post that is not `ACTIVE` shows no title, body or author (plan Surface). */
-fun Post.toResponse(authors: Map<UUID, UserProfileDto>): PostResponse {
+fun Post.toResponse(
+    authors: Map<UUID, UserProfileDto>,
+    myVote: Int,
+): PostResponse {
     val visible = ContentPolicy.isVisible(status)
     return PostResponse(
         id = requireNotNull(id),
@@ -86,7 +108,7 @@ fun Post.toResponse(authors: Map<UUID, UserProfileDto>): PostResponse {
         body = body.takeIf { visible },
         author = authors[authorSub]?.takeIf { visible }?.let { AuthorResponse(it.sub, it.nickname) },
         score = score,
-        myVote = 0,
+        myVote = myVote,
         status = status,
         createdAt = createdAt,
         editedAt = editedAt,

@@ -9,6 +9,164 @@
     "url" : "http://localhost:8080"
   } ],
   "paths" : {
+    "/api/v1/posts/{id}/vote" : {
+      "put" : {
+        "tags" : [ "post-vote-controller" ],
+        "operationId" : "vote",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "`value` is not 1 or -1 (code `validation_failed`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoteResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown post (code `post_not_found`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoteResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Post deleted or removed (code `content_removed`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoteResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      },
+      "delete" : {
+        "tags" : [ "post-vote-controller" ],
+        "operationId" : "unvote",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "403" : {
+            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown post (code `post_not_found`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoteResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Post deleted or removed (code `content_removed`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VoteResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
     "/api/v1/moderation/users/{sub}/ban" : {
       "put" : {
         "tags" : [ "moderation-controller" ],
@@ -759,6 +917,30 @@
   },
   "components" : {
     "schemas" : {
+      "VoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "value" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          }
+        },
+        "required" : [ "value" ]
+      },
+      "VoteResponse" : {
+        "type" : "object",
+        "properties" : {
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "myVote" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "myVote", "score" ]
+      },
       "BanRequest" : {
         "type" : "object",
         "properties" : {
