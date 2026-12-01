@@ -66,7 +66,7 @@ class CommentService(
         fun build(comment: Comment): CommentResponse =
             comment.toResponse(authors, mine[comment.getId()] ?: 0, childrenOf[comment.getId()].orEmpty().map(::build))
 
-        return CommentPageResponse(roots.map(::build), if (fetched.size > size) encode(roots.last().getId()) else null)
+        return CommentPageResponse(roots.map(::build), if (fetched.size > size) encode(roots.last().id) else null)
     }
 
     @Transactional

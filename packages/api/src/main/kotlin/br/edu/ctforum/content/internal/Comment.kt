@@ -1,23 +1,18 @@
 package br.edu.ctforum.content.internal
 
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.shared.UuidEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
-import jakarta.persistence.Id
-import jakarta.persistence.PostLoad
-import jakarta.persistence.PostPersist
 import jakarta.persistence.Table
-import jakarta.persistence.Transient
-import org.hibernate.id.uuid.UuidVersion7Strategy
-import org.springframework.data.domain.Persistable
 import java.time.Instant
 import java.util.UUID
 
 /**
- * A comment of a post. The id is assigned here (UUID v7, the generator behind `@UuidGenerator`) because a root needs
- * `rootId = id` in the same INSERT (plan phase-1 door 3).
+ * A comment of a post. The id comes from [UuidEntity] and exists before the INSERT, because a root needs
+ * `rootId = id` in the same statement (plan phase-1 door 3).
  */
 @Entity
 @Table(name = "comment")
@@ -36,11 +31,7 @@ class Comment(
     var body: String,
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: Instant,
-) : Persistable<UUID> {
-    @Id
-    @Column(name = "id")
-    private val id: UUID = UuidVersion7Strategy.INSTANCE.generateUuid(null)
-
+) : UuidEntity() {
     @Column(name = "root_id", nullable = false, updatable = false)
     val rootId: UUID = rootId ?: id
 
@@ -60,17 +51,4 @@ class Comment(
 
     @Column(name = "edited_at")
     var editedAt: Instant? = null
-
-    @Transient
-    private var fresh: Boolean = true
-
-    override fun getId(): UUID = id
-
-    override fun isNew(): Boolean = fresh
-
-    @PostPersist
-    @PostLoad
-    fun markNotNew() {
-        fresh = false
-    }
 }

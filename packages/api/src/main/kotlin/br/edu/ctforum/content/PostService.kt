@@ -122,7 +122,7 @@ class PostService(
     private fun nextCursor(
         sort: String,
         last: Post,
-    ): String = if (sort == "top") FeedCursor.encodeTop(last.score, requireNotNull(last.id)) else FeedCursor.encode(requireNotNull(last.id))
+    ): String = if (sort == "top") FeedCursor.encodeTop(last.score, last.getId()) else FeedCursor.encode(last.getId())
 
     @Transactional
     fun delete(
@@ -158,7 +158,7 @@ class PostService(
         if (posts.isEmpty()) {
             emptyMap()
         } else {
-            votes.findByUserAndPosts(viewerSub, posts.map { requireNotNull(it.id) }).associate { it.postId to it.value.toInt() }
+            votes.findByUserAndPosts(viewerSub, posts.map { it.getId() }).associate { it.postId to it.value.toInt() }
         }
 }
 

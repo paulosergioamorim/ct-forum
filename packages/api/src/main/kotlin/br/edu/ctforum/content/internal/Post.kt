@@ -1,13 +1,12 @@
 package br.edu.ctforum.content.internal
 
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.shared.UuidEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
-import jakarta.persistence.Id
 import jakarta.persistence.Table
-import org.hibernate.annotations.UuidGenerator
 import java.time.Instant
 import java.util.UUID
 
@@ -25,12 +24,7 @@ class Post(
     var body: String,
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: Instant,
-) {
-    @Id
-    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
-    @Column(name = "id")
-    var id: UUID? = null
-
+) : UuidEntity() {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     var status: ContentStatus = ContentStatus.ACTIVE
