@@ -20,40 +20,14 @@ Feature work follows the `tlc-spec-lean` skill (Plan â†’ Build slice by slice â†
 - Each slice is committed before the next. `git push` and deploys need an explicit go-ahead.
 - Layout: projects live under `packages/` (AD-001).
 
-## Layout and commands
+## Layout and local stack
 
-- `packages/api` - Spring Boot 4 + Kotlin (Gradle KTS, Java 26 toolchain per AD-007), package `br.edu.ctforum`, one package per domain module.
+- `packages/api` - the API. Commands, conventions and gotchas are in `packages/api/CLAUDE.md`.
 - `packages/infra` - `docker-compose.yml` (Postgres 18-alpine with databases `forum` and `keycloak`, Keycloak 26.8, Mailpit) and `keycloak/forum-realm.json` (realm `forum`).
-- `README.md` has the user-facing quick start; this section is what you need to work in the repo.
-
-Run from `packages/api`:
-
-| Task | Command |
-| --- | --- |
-| Run the API (needs the compose stack) | `./gradlew bootRun` |
-| Build + all tests + lint + OpenAPI check | `./gradlew build` |
-| All tests / one test | `./gradlew test` / `./gradlew test --tests '*MeTest'` |
-| Lint / autofix | `./gradlew ktlintCheck` / `./gradlew ktlintFormat` |
-| Regenerate `openapi.json` after changing routes or docs | `./gradlew updateOpenApi` (commit the result; `test` fails when it is stale) |
-
-Tests use Testcontainers (Postgres, and Keycloak in `KeycloakLoginTest`), so Docker must be running; they do not need the compose stack.
+- `README.md` has the user-facing quick start; this file and `packages/api/CLAUDE.md` are what you need to work in the repo.
 
 Local stack: `docker compose -f packages/infra/docker-compose.yml up -d`. Keycloak is at http://localhost:8180 (admin/admin), realm `forum` is imported from `packages/infra/keycloak/forum-realm.json` only when it does not exist yet. Keycloak stores its data in the `keycloak` database of the same Postgres instance (created by `packages/infra/postgres/init-keycloak.sql`, which only runs on an empty data volume), so it survives container recreation; to re-import after editing the realm file run `docker compose -f packages/infra/docker-compose.yml down -v` (wipes the Postgres volume, API data included) or change the realm in the admin console. Clients: `forum-web` (public, PKCE S256, used by the SPA and the Scalar page), `forum-api` (bearer-only), `forum-e2e` (dev-only, direct access grants for tests). Dev users `student`, `moderator`, `admin` (password = username). Registration requires an `@uni.edu.br` email (declarative user profile `pattern` validator).
 
-Docs: Scalar at http://localhost:8080/docs, spec at `/v3/api-docs`.
-
-API environment: `KEYCLOAK_ISSUER_URI` (default `http://localhost:8180/realms/forum`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (defaults point at the compose stack), `SERVER_PORT`.
-
-Gotchas: Kotlin 2.4 does not support a Java 27 target yet (AD-007); ktlint 1.8.0 needs `kotlin-compiler-embeddable` pinned to 2.2.21 in `build.gradle.kts`; Spring Security 7 adds `FACTOR_*` authorities, so only `ROLE_*` authorities are roles.
-
-## Conventions
-
-- Controllers: put the version prefix at class level, `@RestController @RequestMapping("/api/v1")`, and keep only the rest of the path on the handler (`@GetMapping("/me")`). Never repeat `/api/v1` in a method mapping. `/health`, `/docs` and `/v3/api-docs` stay outside the prefix (plan phase-0 door 4).
-
-- Modules and entity relationships follow AD-008 in `.specs/STATE.md`: coarse modules (`profile`, `content`, `moderation`), cross-module references by id only, entities never cross a module boundary, batch lookup for another module's data.
-  `ModularityTest` (Spring Modulith `verify()`) enforces the boundaries and `internal` subpackages; cross-module types are `<Entity>Dto` (AD-009).
-
 ## Architecture notes (intended)
 
-- The API must trust Keycloak as the issuer (`issuer-uri` / JWT validation); authorization decisions should be derived from token claims/roles, not from a local user-credential store.
 - The SPA is a public client (Authorization Code + PKCE); never embed client secrets in it.

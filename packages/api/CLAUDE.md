@@ -1,0 +1,35 @@
+# CLAUDE.md (packages/api)
+
+API-only guidance: Spring Boot 4 + Kotlin (Gradle KTS, Java 26 toolchain per AD-007), package `br.edu.ctforum`, one package per domain module. The monorepo context, the workflow and the local stack (Postgres, Keycloak, Mailpit) are in the root `CLAUDE.md`.
+
+## Commands
+
+Run from `packages/api`:
+
+| Task | Command |
+| --- | --- |
+| Run the API (needs the compose stack) | `./gradlew bootRun` |
+| Build + all tests + lint + OpenAPI check | `./gradlew build` |
+| All tests / one test | `./gradlew test` / `./gradlew test --tests '*MeTest'` |
+| Lint / autofix | `./gradlew ktlintCheck` / `./gradlew ktlintFormat` |
+| Regenerate `openapi.json` after changing routes or docs | `./gradlew updateOpenApi` (commit the result; `test` fails when it is stale) |
+
+Tests use Testcontainers (Postgres, and Keycloak in `KeycloakLoginTest`), so Docker must be running; they do not need the compose stack.
+
+Docs: Scalar at http://localhost:8080/docs, spec at `/v3/api-docs`.
+
+Environment: `KEYCLOAK_ISSUER_URI` (default `http://localhost:8180/realms/forum`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (defaults point at the compose stack), `SERVER_PORT`.
+
+Gotchas: Kotlin 2.4 does not support a Java 27 target yet (AD-007); ktlint 1.8.0 needs `kotlin-compiler-embeddable` pinned to 2.2.21 in `build.gradle.kts`; Spring Security 7 adds `FACTOR_*` authorities, so only `ROLE_*` authorities are roles.
+
+## Conventions
+
+- Controllers: put the version prefix at class level, `@RestController @RequestMapping("/api/v1")`, and keep only the rest of the path on the handler (`@GetMapping("/me")`). Never repeat `/api/v1` in a method mapping. `/health`, `/docs` and `/v3/api-docs` stay outside the prefix (plan phase-0 door 4).
+
+- Modules and entity relationships follow AD-021 in `.specs/STATE.md` (it restates AD-008): coarse modules (`profile`, `content`, `moderation`), cross-module references by id only, entities never cross a module boundary, batch lookup for another module's data. `content` is split into slices, each with its own `internal` subpackage: `content.category`, `content.post` (posts, feed, post votes) and `content.comment` (comments, comment votes); a slice reaches another through its public service, never through its repository. What the other modules may use (`ContentPolicy`, `ContentStatus`, `ContentModerationService`, the shared response types) stays in the `content` root.
+- **No Hibernate associations.** Do not use `@OneToMany`, `@ManyToOne`, `@OneToOne`, `@ManyToMany` or `@ElementCollection`; reference other aggregates by id and load related data with batch/bulk repository queries (`IN (:ids)`, projections, one query per tree level) so a page costs a fixed number of statements, never one per row. An exception needs a justification in the plan or an AD (what it saves, why a batch loader does not, `LAZY`, statements counted by a test). `EntityAssociationTest` fails on any association not in its allow-list; the N+1 guards are the statement-count tests (`FeedNewTest`, `FeedTopTest`).
+  `ModularityTest` (Spring Modulith `verify()`) enforces the boundaries and `internal` subpackages; cross-module types are `<Entity>Dto` (AD-009).
+
+## Architecture notes (intended)
+
+- The API must trust Keycloak as the issuer (`issuer-uri` / JWT validation); authorization decisions should be derived from token claims/roles, not from a local user-credential store.
