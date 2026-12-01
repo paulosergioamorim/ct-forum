@@ -42,6 +42,13 @@ class ApiExceptionHandler(
     @ExceptionHandler(AccessDeniedException::class)
     fun accessDenied(ex: AccessDeniedException): Nothing = throw ex
 
+    @ExceptionHandler(ApiException::class)
+    fun domainError(ex: ApiException): ResponseEntity<ProblemDetail> =
+        ResponseEntity
+            .status(ex.status)
+            .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+            .body(problems.problem(ex.status, ex.status.reasonPhrase, ex.detail, ex.code))
+
     @ExceptionHandler(Exception::class)
     fun unexpected(ex: Exception): ResponseEntity<ProblemDetail> {
         log.error("Unhandled exception", ex)

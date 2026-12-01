@@ -6,4 +6,5 @@ import java.util.UUID
 data class UserProfileDto(
     val sub: UUID,
     val nickname: String,
+    val banned: Boolean,
 )

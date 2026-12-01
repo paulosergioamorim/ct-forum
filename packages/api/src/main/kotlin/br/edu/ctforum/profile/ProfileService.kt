@@ -10,6 +10,11 @@ import java.util.UUID
 class ProfileService(
     private val repository: UserProfileRepository,
 ) {
+    /** One query for many subs (AD-008 §3). Subs without a profile are absent from the map. */
+    @Transactional(readOnly = true)
+    fun findDtos(subs: Set<UUID>): Map<UUID, UserProfileDto> =
+        if (subs.isEmpty()) emptyMap() else repository.findAllById(subs).map { it.toDto() }.associateBy { it.sub }
+
     /** Idempotent and safe under concurrency: the PK on `sub` and `ON CONFLICT DO NOTHING` leave exactly one row. */
     @Transactional
     fun ensureProfile(

@@ -18,6 +18,8 @@ class UserProfile(
     var nickname: String,
     @Column(name = "created_at", nullable = false)
     var createdAt: Instant,
+    @Column(name = "banned_at")
+    var bannedAt: Instant? = null,
 )
 
-fun UserProfile.toDto() = UserProfileDto(sub = sub, nickname = nickname)
+fun UserProfile.toDto() = UserProfileDto(sub = sub, nickname = nickname, banned = bannedAt != null)
