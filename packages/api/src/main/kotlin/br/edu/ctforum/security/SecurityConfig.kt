@@ -3,6 +3,7 @@ package br.edu.ctforum.security
 import br.edu.ctforum.shared.ProblemWriter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import org.springframework.security.config.Customizer
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -22,7 +23,8 @@ class SecurityConfig(
             csrf { disable() }
             sessionManagement { sessionCreationPolicy = SessionCreationPolicy.STATELESS }
             authorizeHttpRequests {
-                authorize("/api/v1/admin/**", hasRole("ADMIN"))
+                authorize(HttpMethod.POST, "/api/v1/categories", hasRole("ADMIN"))
+                authorize(HttpMethod.PATCH, "/api/v1/categories/*", hasRole("ADMIN"))
                 authorize("/api/v1/**", authenticated)
                 authorize(anyRequest, permitAll)
             }

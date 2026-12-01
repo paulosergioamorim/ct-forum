@@ -59,10 +59,21 @@ class OpenApiConfig {
                 item.readOperations().forEach { op ->
                     op.addSecurityItem(SecurityRequirement().addList(OIDC))
                     op.responses.addApiResponse("401", problem("Missing, expired or invalid token (code `unauthenticated`)"))
-                    if (path.startsWith("/api/v1/admin")) {
-                        op.responses.addApiResponse("403", problem("Caller lacks the required role (code `forbidden`)"))
+                    if (path.startsWith("/api/v1/admin") || item.get != op) {
+                        op.responses.addApiResponse(
+                            "403",
+                            problem("Caller lacks the required role (`forbidden`) or is banned (`user_banned`)"),
+                        )
                     }
                     op.responses.addApiResponse("500", problem("Unexpected error (code `internal_error`)"))
+                    // Responses declared with @ApiResponse and no body are problem+json too.
+                    op.responses.forEach { (status, response) ->
+                        if (status.startsWith("4") && response.content == null &&
+                            response.`$ref` == null
+                        ) {
+                            response.content = problem("").content
+                        }
+                    }
                 }
             }
         }

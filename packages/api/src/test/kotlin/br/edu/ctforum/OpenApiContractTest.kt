@@ -28,14 +28,15 @@ class OpenApiContractTest {
     fun `docs describe the routes, the keycloak PKCE scheme and the shared error schema`() {
         val spec = mapper.readTree(generated())
         val paths = spec["paths"]
-        assertTrue(paths.has("/health") && paths.has("/api/v1/me") && paths.has("/api/v1/admin/ping"))
+        assertTrue(paths.has("/health") && paths.has("/api/v1/me") && paths.has("/api/v1/categories"))
+        assertTrue(!paths.has("/api/v1/admin/ping"))
         val flow = spec["components"]["securitySchemes"]["keycloak"]["flows"]["authorizationCode"]
         assertEquals("SHA-256", flow["x-usePkce"].asString())
         assertEquals("forum-web", flow["x-scalar-client-id"].asString())
         assertTrue(flow["authorizationUrl"].asString().endsWith("/protocol/openid-connect/auth"))
         assertTrue(spec["components"]["schemas"]["ProblemDetail"]["properties"].has("code"))
-        val ping = paths["/api/v1/admin/ping"]["get"]["responses"]
-        listOf("401", "403", "500").forEach { assertTrue(ping.has(it), "ping documents $it") }
+        val create = paths["/api/v1/categories"]["post"]["responses"]
+        listOf("201", "400", "401", "403", "409", "500").forEach { assertTrue(create.has(it), "POST /categories documents $it") }
         assertTrue(!paths["/health"]["get"]["responses"].has("401"))
     }
 
