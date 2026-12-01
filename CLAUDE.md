@@ -20,13 +20,31 @@ Feature work follows the `tlc-spec-lean` skill (Plan â†’ Build slice by slice â†
 - Each slice is committed before the next. `git push` and deploys need an explicit go-ahead.
 - Layout: projects live under `packages/` (AD-001).
 
-## Status
+## Layout and commands
 
-The repository was empty when this file was generated (no code, no commits, no README). Directory layout, build commands and test commands are not yet defined. Once the scaffolding exists, update this file with:
+- `packages/api` - Spring Boot 4 + Kotlin (Gradle KTS, Java 26 toolchain per AD-007), package `br.edu.ctforum`, one package per domain module.
+- `packages/infra` - `docker-compose.yml` (Postgres 18-alpine, Keycloak 26.8, Mailpit) and `keycloak/forum-realm.json` (realm `forum`).
+- `README.md` has the user-facing quick start; this section is what you need to work in the repo.
 
-- the real directory names for the API and the SPA
-- build / run / lint / single-test commands for each
-- how to start Keycloak locally (realm name, clients, imported realm file) and the env vars/properties the API and SPA need to point at it
+Run from `packages/api`:
+
+| Task | Command |
+| --- | --- |
+| Run the API (needs the compose stack) | `./gradlew bootRun` |
+| Build + all tests + lint + OpenAPI check | `./gradlew build` |
+| All tests / one test | `./gradlew test` / `./gradlew test --tests '*MeTest'` |
+| Lint / autofix | `./gradlew ktlintCheck` / `./gradlew ktlintFormat` |
+| Regenerate `openapi.json` after changing routes or docs | `./gradlew updateOpenApi` (commit the result; `test` fails when it is stale) |
+
+Tests use Testcontainers (Postgres, and Keycloak in `KeycloakLoginTest`), so Docker must be running; they do not need the compose stack.
+
+Local stack: `docker compose -f packages/infra/docker-compose.yml up -d`. Keycloak is at http://localhost:8180 (admin/admin), realm `forum` is imported from `packages/infra/keycloak/forum-realm.json` on first start only (recreate the container volume or use the admin console to apply later changes). Clients: `forum-web` (public, PKCE S256, used by the SPA and the Scalar page), `forum-api` (bearer-only), `forum-e2e` (dev-only, direct access grants for tests). Dev users `student`, `moderator`, `admin` (password = username). Registration requires an `@uni.edu.br` email (declarative user profile `pattern` validator).
+
+Docs: Scalar at http://localhost:8080/docs, spec at `/v3/api-docs`.
+
+API environment: `KEYCLOAK_ISSUER_URI` (default `http://localhost:8180/realms/forum`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (defaults point at the compose stack), `SERVER_PORT`.
+
+Gotchas: Kotlin 2.4 does not support a Java 27 target yet (AD-007); ktlint 1.8.0 needs `kotlin-compiler-embeddable` pinned to 2.2.21 in `build.gradle.kts`; Spring Security 7 adds `FACTOR_*` authorities, so only `ROLE_*` authorities are roles.
 
 ## Architecture notes (intended)
 

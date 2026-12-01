@@ -8,18 +8,18 @@ import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
-import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
-import java.security.interfaces.RSAPublicKey
-import java.security.spec.X509EncodedKeySpec
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import java.security.KeyFactory
 import java.security.interfaces.RSAPrivateKey
+import java.security.interfaces.RSAPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import java.util.Date
 
@@ -91,8 +91,7 @@ class SecurityTest {
     @Autowired
     lateinit var mvc: MockMvc
 
-    private fun ping(token: String? = null) =
-        mvc.get("/api/v1/admin/ping") { token?.let { header("Authorization", "Bearer $it") } }
+    private fun ping(token: String? = null) = mvc.get("/api/v1/admin/ping") { token?.let { header("Authorization", "Bearer $it") } }
 
     @Test
     fun `no token returns 401 unauthenticated with Bearer challenge`() {

@@ -4,6 +4,7 @@ plugins {
     kotlin("plugin.jpa") version "2.4.21"
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
+    id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
 }
 
 group = "br.edu.ctforum"
@@ -47,7 +48,12 @@ kotlin {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    systemProperty("openapi.file", layout.projectDirectory.file("openapi.json").asFile.absolutePath)
+    systemProperty(
+        "openapi.file",
+        layout.projectDirectory
+            .file("openapi.json")
+            .asFile.absolutePath,
+    )
 }
 
 // Regenerates openapi.json from the running application context (see OpenApiContractTest).
@@ -59,5 +65,23 @@ tasks.register<Test>("updateOpenApi") {
     useJUnitPlatform()
     filter { includeTestsMatching("br.edu.ctforum.OpenApiContractTest") }
     systemProperty("openapi.update", "true")
-    systemProperty("openapi.file", layout.projectDirectory.file("openapi.json").asFile.absolutePath)
+    systemProperty(
+        "openapi.file",
+        layout.projectDirectory
+            .file("openapi.json")
+            .asFile.absolutePath,
+    )
+}
+
+ktlint {
+    version = "1.8.0"
+}
+
+// ktlint 1.8.0 is built against Kotlin 2.2.x; keep its compiler off the project's Kotlin 2.4 alignment.
+configurations.matching { it.name == "ktlint" }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-compiler-embeddable") {
+            useVersion("2.2.21")
+        }
+    }
 }

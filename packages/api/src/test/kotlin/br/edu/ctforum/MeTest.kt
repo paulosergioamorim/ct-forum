@@ -89,7 +89,11 @@ class MeTest {
 
     @Test
     fun `flyway applied V1 and the schema matches the entity`() {
-        val version = jdbc.queryForObject("select version from flyway_schema_history where success order by installed_rank desc limit 1", String::class.java)
+        val version =
+            jdbc.queryForObject(
+                "select version from flyway_schema_history where success order by installed_rank desc limit 1",
+                String::class.java,
+            )
         assertEquals("1", version)
     }
 

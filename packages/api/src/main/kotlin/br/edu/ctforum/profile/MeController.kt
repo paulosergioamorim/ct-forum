@@ -20,7 +20,8 @@ class MeController(
     fun me(authentication: Authentication): MeResponse {
         val jwt = authentication.principal as Jwt
         val profile = profiles.ensureProfile(UUID.fromString(requireNotNull(jwt.subject)), jwt.getClaimAsString("preferred_username"))
-        val roles = authentication.authorities
+        val roles =
+            authentication.authorities
                 .mapNotNull { it.authority }
                 .filter { it.startsWith("ROLE_") } // Spring Security 7 also adds FACTOR_* authorities
                 .map { it.removePrefix("ROLE_") }

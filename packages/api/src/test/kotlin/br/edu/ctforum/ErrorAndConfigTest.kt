@@ -4,10 +4,10 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.context.annotation.Bean
 import org.springframework.web.servlet.function.RouterFunction
 import org.springframework.web.servlet.function.RouterFunctions
 import org.springframework.web.servlet.function.ServerResponse
@@ -17,8 +17,7 @@ import kotlin.test.assertEquals
 @TestConfiguration
 class BoomConfig {
     @Bean
-    fun boomRoute(): RouterFunction<ServerResponse> =
-        RouterFunctions.route().GET("/test-boom") { error("secret internal detail") }.build()
+    fun boomRoute(): RouterFunction<ServerResponse> = RouterFunctions.route().GET("/test-boom") { error("secret internal detail") }.build()
 }
 
 @IntegrationTest

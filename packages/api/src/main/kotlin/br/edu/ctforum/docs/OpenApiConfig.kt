@@ -85,7 +85,8 @@ class OpenApiConfig {
             .addProperty("status", Schema<Int>().type("integer"))
             .addProperty("detail", StringSchema())
             .addProperty("instance", StringSchema())
-            .addProperty("code", StringSchema()._enum(listOf("unauthenticated", "forbidden", "not_found", "validation_failed", "internal_error")))
-            .required(listOf("status", "title", "code"))
+            .addProperty(
+                "code",
+                StringSchema()._enum(listOf("unauthenticated", "forbidden", "not_found", "validation_failed", "internal_error")),
+            ).required(listOf("status", "title", "code"))
 }
-

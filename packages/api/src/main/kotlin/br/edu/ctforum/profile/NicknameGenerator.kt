@@ -12,7 +12,12 @@ object NicknameGenerator {
         preferredUsername: String?,
         sub: UUID,
     ): String {
-        val cleaned = preferredUsername?.trim()?.lowercase()?.replace(invalid, "_").orEmpty()
+        val cleaned =
+            preferredUsername
+                ?.trim()
+                ?.lowercase()
+                ?.replace(invalid, "_")
+                .orEmpty()
         return if (cleaned.isEmpty()) "user_${sub.toString().take(8)}" else cleaned.take(MAX_LENGTH)
     }
 
