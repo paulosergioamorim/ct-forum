@@ -7,6 +7,7 @@ import br.edu.ctforum.content.internal.PostVoteRepository
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
+import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -59,6 +60,44 @@ class PostService(
         return toResponse(post, actorSub)
     }
 
+    /**
+     * One page of a category feed (criteria 18-23). `new` pages by `id DESC` with the last id as cursor, so a post
+     * created between two calls cannot shift the next page. Reads: category, posts, then one batch of authors and
+     * one batch of the viewer's votes, whatever the page size.
+     */
+    @Transactional(readOnly = true)
+    fun feed(
+        categoryId: UUID,
+        viewerSub: UUID,
+        sort: String,
+        period: String,
+        cursor: String?,
+        limit: Int,
+    ): FeedPage {
+        if (limit !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
+        if (sort != "new" && sort != "top") throw validation("sort must be `new` or `top`.")
+        if (period !in PERIODS) throw validation("period must be one of ${PERIODS.joinToString()}.")
+        // TODO(phase-1 integration step): `top` orders by score then id inside `period` (criterion 21) and needs the
+        //  score cursor `(score, id)`; it builds on the votes of S6. Until then it is refused.
+        if (sort == "top") throw validation("sort=top is not available yet.")
+        if (!categories.existsById(categoryId)) throw categoryNotFound()
+        val before = cursor?.let { FeedCursor.decode(it) }
+        val page = PageRequest.ofSize(limit + 1)
+        val found =
+            if (before == null) {
+                posts.findByCategoryIdAndStatusOrderByIdDesc(categoryId, ContentStatus.ACTIVE, page)
+            } else {
+                posts.findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(categoryId, ContentStatus.ACTIVE, before, page)
+            }
+        val items = found.take(limit)
+        val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
+        val mine = myVotes(viewerSub, items)
+        return FeedPage(
+            items = items.map { it.toResponse(authors, mine[it.id] ?: 0).toSummary() },
+            nextCursor = if (found.size > limit) FeedCursor.encode(requireNotNull(items.last().id)) else null,
+        )
+    }
+
     @Transactional
     fun delete(
         id: UUID,
@@ -68,6 +107,8 @@ class PostService(
         ContentPolicy.requireAuthorOfActive(post.authorSub, actorSub, post.status)
         post.status = ContentStatus.DELETED_BY_AUTHOR
     }
+
+    private fun validation(detail: String) = ApiException(HttpStatus.BAD_REQUEST, "validation_failed", detail)
 
     private fun find(id: UUID): Post =
         posts.findById(id).orElseThrow {
@@ -114,3 +155,8 @@ fun Post.toResponse(
         editedAt = editedAt,
     )
 }
+
+private const val MAX_LIMIT = 50
+private val PERIODS = setOf("day", "week", "month", "all")
+
+private fun PostResponse.toSummary() = PostSummary(id, categoryId, title, author, score, myVote, status, createdAt, editedAt)
