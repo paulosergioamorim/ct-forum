@@ -11,10 +11,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
+import org.springframework.http.MediaType
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
 import java.security.KeyFactory
 import java.security.interfaces.RSAPrivateKey
 import java.security.interfaces.RSAPublicKey
@@ -22,6 +23,7 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import java.util.Date
+import java.util.UUID
 
 const val TEST_ISSUER = "http://test-issuer/realms/forum"
 
@@ -91,7 +93,14 @@ class SecurityTest {
     @Autowired
     lateinit var mvc: MockMvc
 
-    private fun ping(token: String? = null) = mvc.get("/api/v1/admin/ping") { token?.let { header("Authorization", "Bearer $it") } }
+    // RBAC proof (moved from the Phase 0 /admin/ping): POST /categories is ADMIN-only. The body is valid, so a 2xx
+    // answer means the role chain let the caller through, and 403 means it stopped before the controller.
+    private fun ping(token: String? = null) =
+        mvc.post("/api/v1/categories") {
+            token?.let { header("Authorization", "Bearer $it") }
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Security ${UUID.randomUUID()}","slug":"sec-${UUID.randomUUID().toString().take(8)}"}"""
+        }
 
     @Test
     fun `no token returns 401 unauthenticated with Bearer challenge`() {
@@ -125,10 +134,9 @@ class SecurityTest {
     }
 
     @Test
-    fun `admin role is granted and ping answers 200`() {
+    fun `admin role is granted and the category is created`() {
         ping(TestTokens.token(roles = listOf("STUDENT", "ADMIN"))).andExpect {
-            status { isOk() }
-            jsonPath("$.pong") { value(true) }
+            status { isCreated() }
         }
     }
 

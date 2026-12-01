@@ -28,6 +28,7 @@ class SchemaValidationTest {
                         )
                 }
             val reasons = generateSequence<Throwable>(failure) { it.cause }.mapNotNull { it.message }.joinToString(" | ")
+            // Hibernate names whichever entity table it checks first, so the test no longer pins `user_profile`.
             assertTrue(
                 "Schema validation: missing table" in reasons,
                 "startup must fail on the missing table, not for another reason: $reasons",
