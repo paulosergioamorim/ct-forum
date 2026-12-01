@@ -83,3 +83,7 @@ Se mudar a porta da API, o login pelo `/docs` só funciona depois de incluir `ht
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8180/realms/forum` |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/forum` |
 | `DB_USERNAME` / `DB_PASSWORD` | `forum` / `forum` |
+
+## Licença
+
+[MIT](LICENSE).
