@@ -2,7 +2,7 @@
 
 **Approved**: 2026-11-30 - user: "Sim, utilize as versões mais recentes possíveis do spring boot + kotlin"
 **Settled mid-build:** versões: "utilize as versões mais recentes possíveis do spring boot + kotlin"; imagem do Postgres: "utilize a versão alpine da imagem do postgres"
-**Review:** pending
+**Review:** sent at 9850248 (base a4467c3)
 **Fix pass:** pending
 
 ## Problem
