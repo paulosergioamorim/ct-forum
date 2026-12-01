@@ -3,6 +3,7 @@ package br.edu.ctforum.content.comment
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.comment.internal.Comment
 import br.edu.ctforum.content.comment.internal.CommentRepository
 import br.edu.ctforum.content.comment.internal.CommentVoteRepository
@@ -70,6 +71,19 @@ class CommentService(
 
         return CommentPageResponse(roots.map(::build), if (fetched.size > size) encode(roots.last().id) else null)
     }
+
+    /** For the moderation module (through `ContentModerationService`): author, state and preview of many comments, one query. */
+    @Transactional(readOnly = true)
+    fun targets(ids: Collection<UUID>): Map<UUID, ContentTargetDto> =
+        if (ids.isEmpty()) {
+            emptyMap()
+        } else {
+            comments.findAllById(ids).associate {
+                val preview = it.body.take(ContentTargetDto.PREVIEW_LENGTH)
+                it.getId() to
+                    ContentTargetDto(it.getId(), it.authorSub, it.status, preview.takeIf { _ -> ContentPolicy.isVisible(it.status) })
+            }
+        }
 
     /** Moderator removal as one conditional UPDATE (AD-012): 404 when absent, 409 `content_removed` when it was not `ACTIVE`. */
     @Transactional

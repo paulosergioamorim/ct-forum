@@ -3,6 +3,7 @@ package br.edu.ctforum.content.post
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.category.categoryNotFound
 import br.edu.ctforum.content.post.internal.Post
@@ -46,6 +47,19 @@ class PostService(
 
     @Transactional(readOnly = true)
     fun statusOf(id: UUID): ContentStatus = find(id).status
+
+    /** For the moderation module (through `ContentModerationService`): author, state and preview of many posts, one query. */
+    @Transactional(readOnly = true)
+    fun targets(ids: Collection<UUID>): Map<UUID, ContentTargetDto> =
+        if (ids.isEmpty()) {
+            emptyMap()
+        } else {
+            posts.findAllById(ids).associate {
+                val preview = "${it.title}\n${it.body.take(ContentTargetDto.PREVIEW_LENGTH)}"
+                it.getId() to
+                    ContentTargetDto(it.getId(), it.authorSub, it.status, preview.takeIf { _ -> ContentPolicy.isVisible(it.status) })
+            }
+        }
 
     /** Moderator removal as one conditional UPDATE (AD-012): 404 when absent, 409 `content_removed` when it was not `ACTIVE`. */
     @Transactional
