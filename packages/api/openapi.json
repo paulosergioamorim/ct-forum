@@ -715,6 +715,99 @@
         } ]
       }
     },
+    "/api/v1/moderation/reports/{id}/resolution" : {
+      "post" : {
+        "tags" : [ "report-queue-controller" ],
+        "operationId" : "resolve",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResolutionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "Missing or unknown `outcome`, or `ACTIONED` without a valid `reason` (`validation_failed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown report (code `report_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Already resolved (`report_already_resolved`) or the target is no longer active (`content_removed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
     "/api/v1/moderation/posts/{id}/removal" : {
       "post" : {
         "tags" : [ "moderation-controller" ],
@@ -1814,6 +1907,70 @@
           }
         }
       }
+    },
+    "/api/v1/moderation/reports" : {
+      "get" : {
+        "tags" : [ "report-queue-controller" ],
+        "operationId" : "list_2",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "400" : {
+            "description" : "Bad `status` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportQueuePage"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
     }
   },
   "components" : {
@@ -1953,6 +2110,19 @@
           }
         },
         "required" : [ "reason" ]
+      },
+      "ResolutionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "outcome" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "DISMISSED", "ACTIONED" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "outcome" ]
       },
       "CreateCategoryRequest" : {
         "type" : "object",
@@ -2138,6 +2308,77 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/CommentResponse"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "ReportCaseResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetType" : {
+            "type" : "string",
+            "enum" : [ "USER", "POST", "COMMENT" ]
+          },
+          "targetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetStatus" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "DELETED_BY_AUTHOR", "REMOVED_BY_MODERATOR" ]
+          },
+          "preview" : {
+            "type" : [ "string", "null" ]
+          },
+          "reportCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reasons" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "firstReportedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastReportedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "RESOLVED" ]
+          },
+          "resolution" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "DISMISSED", "ACTIONED" ]
+          },
+          "resolvedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "firstReportedAt", "id", "lastReportedAt", "reasons", "reportCount", "status", "targetId", "targetStatus", "targetType" ]
+      },
+      "ReportQueuePage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportCaseResponse"
             }
           },
           "nextCursor" : {

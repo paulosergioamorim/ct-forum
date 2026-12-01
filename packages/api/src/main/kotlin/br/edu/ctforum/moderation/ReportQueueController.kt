@@ -1,0 +1,61 @@
+package br.edu.ctforum.moderation
+
+import com.fasterxml.jackson.annotation.JsonProperty
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotNull
+import org.springframework.http.HttpStatus
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
+
+/** `reason` is trimmed (AD-013); it is required, 3-300 characters, only for `ACTIONED` and ignored for `DISMISSED`. */
+class ResolutionRequest(
+    @JsonProperty("outcome") outcome: ReportOutcome?,
+    @JsonProperty("reason") reason: String?,
+) {
+    @field:NotNull
+    val outcome: ReportOutcome? = outcome
+
+    val reason: String? = reason?.trim()
+}
+
+@RestController
+@RequestMapping("/api/v1")
+class ReportQueueController(
+    private val queue: ReportQueueService,
+) {
+    @GetMapping("/moderation/reports", produces = ["application/json"])
+    @ApiResponse(responseCode = "400", description = "Bad `status` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
+    fun list(
+        @RequestParam(required = false) status: String?,
+        @RequestParam(required = false) cursor: String?,
+        @RequestParam(required = false) limit: Int?,
+    ): ReportQueuePage = queue.list(status, cursor, limit)
+
+    @PostMapping("/moderation/reports/{id}/resolution", consumes = ["application/json"])
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(
+        responseCode = "400",
+        description = "Missing or unknown `outcome`, or `ACTIONED` without a valid `reason` (`validation_failed`)",
+    )
+    @ApiResponse(responseCode = "403", description = "Not a moderator (`forbidden`) or banned (`user_banned`)")
+    @ApiResponse(responseCode = "404", description = "Unknown report (code `report_not_found`)")
+    @ApiResponse(
+        responseCode = "409",
+        description = "Already resolved (`report_already_resolved`) or the target is no longer active (`content_removed`)",
+    )
+    fun resolve(
+        @PathVariable id: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
+        @Valid @RequestBody request: ResolutionRequest,
+    ) = queue.resolve(UUID.fromString(requireNotNull(jwt.subject)), id, requireNotNull(request.outcome), request.reason)
+}

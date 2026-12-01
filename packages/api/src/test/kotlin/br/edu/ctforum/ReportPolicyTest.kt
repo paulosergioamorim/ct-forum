@@ -1,7 +1,9 @@
 package br.edu.ctforum
 
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.moderation.ReportOutcome
 import br.edu.ctforum.moderation.ReportPolicy
+import br.edu.ctforum.moderation.internal.CaseStatus
 import br.edu.ctforum.shared.ApiException
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
@@ -39,6 +41,34 @@ class ReportPolicyTest {
             assertEquals(HttpStatus.CONFLICT, e.status)
             assertEquals("content_removed", e.code)
         }
+    }
+
+    @Test
+    fun `criterion 49 and 50 - ACTIONED needs a reason of 3 to 300 characters, DISMISSED ignores it`() {
+        ReportPolicy.requireValidResolution(ReportOutcome.ACTIONED, "abc")
+        ReportPolicy.requireValidResolution(ReportOutcome.ACTIONED, "x".repeat(300))
+        ReportPolicy.requireValidResolution(ReportOutcome.DISMISSED, null)
+        ReportPolicy.requireValidResolution(ReportOutcome.DISMISSED, "x")
+        for (bad in listOf(null, "", "ab", "x".repeat(301))) {
+            val e = assertFailsWith<ApiException> { ReportPolicy.requireValidResolution(ReportOutcome.ACTIONED, bad) }
+            assertEquals(HttpStatus.BAD_REQUEST, e.status)
+            assertEquals("validation_failed", e.code)
+        }
+    }
+
+    @Test
+    fun `criterion 51 - only an OPEN case can be resolved`() {
+        ReportPolicy.requireOpen(CaseStatus.OPEN)
+        val e = assertFailsWith<ApiException> { ReportPolicy.requireOpen(CaseStatus.RESOLVED) }
+        assertEquals(HttpStatus.CONFLICT, e.status)
+        assertEquals("report_already_resolved", e.code)
+    }
+
+    @Test
+    fun `criterion 52 - an unknown case is 404 report_not_found`() {
+        val e = ReportPolicy.notFound()
+        assertEquals(HttpStatus.NOT_FOUND, e.status)
+        assertEquals("report_not_found", e.code)
     }
 
     @Test

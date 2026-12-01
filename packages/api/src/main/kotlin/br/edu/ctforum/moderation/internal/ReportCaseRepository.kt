@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import java.time.Instant
 import java.util.UUID
 
 interface ReportCaseRepository : JpaRepository<ReportCase, UUID> {
@@ -42,4 +43,82 @@ interface ReportCaseRepository : JpaRepository<ReportCase, UUID> {
         @Param("reason") reason: String,
         @Param("details") details: String?,
     ): Int
+
+    /** Closes an OPEN case once (AD-012): 1 when this call closed it, 0 when it was already resolved (criterion 51). */
+    @Modifying
+    @Query(
+        value =
+            "UPDATE report_case SET status = 'RESOLVED', resolution = :resolution, resolved_by = :actor, resolved_at = now() " +
+                "WHERE id = :id AND status = 'OPEN'",
+        nativeQuery = true,
+    )
+    fun resolve(
+        @Param("id") id: UUID,
+        @Param("resolution") resolution: String,
+        @Param("actor") actor: UUID,
+    ): Int
+
+    /** OPEN cases, most reported first then id descending, after the keyset `(count, id)` (criterion 44). One statement. */
+    @Query(
+        value =
+            "SELECT c.id AS \"id\", c.target_type AS \"targetType\", c.target_id AS \"targetId\", c.status AS \"status\", " +
+                "c.resolution AS \"resolution\", c.resolved_at AS \"resolvedAt\", count(r.id) AS \"reportCount\", " +
+                "min(r.created_at) AS \"firstReportedAt\", max(r.created_at) AS \"lastReportedAt\" " +
+                "FROM report_case c JOIN report r ON r.case_id = c.id WHERE c.status = 'OPEN' GROUP BY c.id " +
+                "HAVING count(r.id) < :count OR (count(r.id) = :count AND c.id < :id) " +
+                "ORDER BY count(r.id) DESC, c.id DESC LIMIT :limit",
+        nativeQuery = true,
+    )
+    fun pageOpen(
+        @Param("count") count: Long,
+        @Param("id") id: UUID,
+        @Param("limit") limit: Int,
+    ): List<CaseRow>
+
+    /** RESOLVED cases, newest resolution first, after the keyset `(resolved_at, id)` (criterion 46). One statement. */
+    @Query(
+        value =
+            "SELECT c.id AS \"id\", c.target_type AS \"targetType\", c.target_id AS \"targetId\", c.status AS \"status\", " +
+                "c.resolution AS \"resolution\", c.resolved_at AS \"resolvedAt\", count(r.id) AS \"reportCount\", " +
+                "min(r.created_at) AS \"firstReportedAt\", max(r.created_at) AS \"lastReportedAt\" " +
+                "FROM report_case c JOIN report r ON r.case_id = c.id " +
+                "WHERE c.status = 'RESOLVED' AND (c.resolved_at < :at OR (c.resolved_at = :at AND c.id < :id)) GROUP BY c.id " +
+                "ORDER BY c.resolved_at DESC, c.id DESC LIMIT :limit",
+        nativeQuery = true,
+    )
+    fun pageResolved(
+        @Param("at") at: Instant,
+        @Param("id") id: UUID,
+        @Param("limit") limit: Int,
+    ): List<CaseRow>
+
+    /** Reports per case and reason for a whole page, one statement. */
+    @Query(
+        value =
+            "SELECT case_id AS \"caseId\", reason AS \"reason\", count(*) AS \"total\" FROM report " +
+                "WHERE case_id IN (:ids) GROUP BY case_id, reason",
+        nativeQuery = true,
+    )
+    fun reasonCounts(
+        @Param("ids") ids: Collection<UUID>,
+    ): List<ReasonCountRow>
+}
+
+/** A case with its report aggregates, as the queue reads it. */
+interface CaseRow {
+    val id: UUID
+    val targetType: String
+    val targetId: UUID
+    val status: String
+    val resolution: String?
+    val resolvedAt: Instant?
+    val reportCount: Long
+    val firstReportedAt: Instant
+    val lastReportedAt: Instant
+}
+
+interface ReasonCountRow {
+    val caseId: UUID
+    val reason: String
+    val total: Long
 }
