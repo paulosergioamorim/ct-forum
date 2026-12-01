@@ -16,9 +16,10 @@ import java.util.UUID
 import kotlin.test.assertTrue
 
 /**
- * Plan phase-1 criterion 43 (AD-010): every non-GET mapping under the `/api/v1` prefix, called by a banned user who also
- * holds ADMIN and MODERATOR, answers 403 `user_banned`. The routes are discovered, so a future write route is
- * covered without anyone adding it here.
+ * Plan phase-1 criterion 43 (AD-010): every non-GET mapping under the `/api/v1` prefix, called by a banned user who holds
+ * only STUDENT, answers 403 `user_banned`. A STUDENT would get `forbidden` from the role check on the admin and
+ * moderation routes, so this also proves the ban check runs first. The routes are discovered, so a future write route
+ * is covered without anyone adding it here.
  */
 @IntegrationTest
 @Import(TestJwtConfig::class, GateProbeController::class)
@@ -62,14 +63,14 @@ class WriteGateCoverageTest {
     }
 
     @Test
-    fun `criterion 43 - a banned ADMIN and MODERATOR gets 403 user_banned on every non-GET route`() {
+    fun `criterion 43 - a banned STUDENT gets 403 user_banned on every non-GET route, admin and moderation ones included`() {
         val sub = UUID.randomUUID()
         jdbc.update(
             "insert into user_profile (sub, nickname, created_at, banned_at) values (?, ?, now(), now())",
             sub,
             "banned_${sub.toString().take(8)}",
         )
-        val token = TestTokens.token(sub = sub.toString(), username = "banned_user", roles = listOf("ADMIN", "MODERATOR"))
+        val token = TestTokens.token(sub = sub.toString(), username = "banned_user", roles = listOf("STUDENT"))
 
         val failures = mutableListOf<String>()
         for (route in writeRoutes()) {

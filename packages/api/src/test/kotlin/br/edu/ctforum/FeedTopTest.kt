@@ -1,5 +1,7 @@
 package br.edu.ctforum
 
+import jakarta.persistence.EntityManagerFactory
+import org.hibernate.SessionFactory
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
@@ -28,6 +30,9 @@ class FeedTopTest {
 
     @Autowired
     lateinit var mapper: JsonMapper
+
+    @Autowired
+    lateinit var entityManagerFactory: EntityManagerFactory
 
     private val admin = bearer("ADMIN")
     private val reader = bearer("STUDENT")
@@ -196,5 +201,25 @@ class FeedTopTest {
             status { isBadRequest() }
             jsonPath("$.code") { value("invalid_cursor") }
         }
+    }
+
+    @Test
+    fun `criterion 23 - a top page of 20 posts by 20 authors costs the same statements as a page of 1`() {
+        val stats = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
+        stats.isStatisticsEnabled = true
+        post("Primeiro", score = 1)
+        stats.clear()
+        top("&limit=1").andExpect { status { isOk() } }
+        val onePost = stats.prepareStatementCount
+
+        repeat(19) { post("Autor distinto $it", score = it) }
+        stats.clear()
+        val page = top("&limit=20").andExpect { status { isOk() } }.body()
+        val twentyPosts = stats.prepareStatementCount
+
+        assertEquals(20, page["items"].size())
+        // category exists + posts + authors (one batch) + the reader's votes (one batch)
+        assertEquals(4, onePost)
+        assertEquals(onePost, twentyPosts)
     }
 }

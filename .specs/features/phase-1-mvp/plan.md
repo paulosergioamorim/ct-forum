@@ -3,7 +3,7 @@
 **Approved**: 2026-12-01 - user: "Aprovado, pode começar"
 **Settled mid-build:** ids: "Por que não padronizar para isto" (id atribuído na entidade, `private val id: UUID = UuidVersion7Strategy.INSTANCE.generateUuid(null)`), feito como `UuidEntity` (AD-018)
 **Review:** sent at 396dc58 (base 5d135f6)
-**Fix pass:** pending
+**Fix pass:** done - criterion 43 now holds for real: the ban check is a security filter before authorization (`WriteGateFilter`, rule in the pure `ProfilePolicy` with unit tests), so a banned student gets `user_banned` on admin and moderation routes too; the coverage test uses a STUDENT-only token; added the statement-count test for `top` (criterion 23); documented that F1-S7 is S7 and S8. Not changed: `top` pages are a keyset on a mutable score (accepted, AD-020); the comment-versus-concurrent-removal race (a comment can land under content removed a moment before, harmless to reads); the width of the comment list (plan trade-off); a non-author sending an empty PATCH gets 403 before 400 (criterion 14 speaks of the author)
 
 ## Problem
 
@@ -16,7 +16,7 @@ Quando isto for entregue: um estudante logado troca o apelido, lê as categorias
 Reutiliza a Fase 0 (Resource Server, `ProblemWriter`, `ProfileService`/`UserProfileDto`, Testcontainers, `ModularityTest`) e a regra AD-008: dois módulos novos, `content` e `moderation`, ligados ao `profile` só por DTO e por id. As regras que mudam resultado rodam onde os testes alcançam: `ContentPolicy` (autoria, estado, profundidade) e `ModerationPolicy` são funções puras com teste unitário; filtro por período, ordenação, cursor e `score` são SQL cobertos por Testcontainers com Postgres real; o bloqueio de banido é uma única checagem síncrona (AD-008 §5).
 
 1. request com JWT -> `security` (exists) - 401 sem token, 403 por papel (`ADMIN` em categorias, `MODERATOR`/`ADMIN` em `/moderation/**`); entrega ao controller
-2. `content` controllers (door 1) -> `profile` (exists) - `WriteGate` (um `HandlerInterceptor` em `/api/v1/**`, AD-010) chama `ProfileService.ensureProfile` em todo método que não é `GET`; se o `UserProfileDto` vem com `banned`, a escrita falha com 403 `user_banned` antes da validação do corpo e de qualquer outra checagem; também cria o perfil de quem nunca chamou `/me`
+2. `content` controllers (door 1) -> `profile` (exists) - `WriteGateFilter` (filtro de segurança depois do token e antes da autorização, AD-010) chama `ProfileService.ensureProfile` em todo método que não é `GET`; se o `UserProfileDto` vem com `banned`, a escrita falha com 403 `user_banned` antes da validação do corpo e de qualquer outra checagem; também cria o perfil de quem nunca chamou `/me`
 3. `content` (door 1) - `ContentPolicy` decide autoria, estado e profundidade; persiste `Category`, `Post`, `Comment`, `PostVote`, `CommentVote` (doors 2 a 5); o voto troca o valor e ajusta `score` na mesma transação
 4. leituras de `content` -> `profile` (exists) - um lookup em lote `findDtos(subs)` resolve o apelido dos autores de toda a página (door 7)
 5. `moderation` (door 1) controllers -> `content` (exists após S3) `ContentModerationService.remove*` e `profile` (exists) `ProfileService.ban/unban`; grava `ModerationAction` com o motivo
@@ -41,7 +41,7 @@ flowchart LR
 
 | Front | What changes |
 | --- | --- |
-| domain | `UserProfileDto` e `MeResponse` ganham `banned`; o `WriteGate` passa a ser a porta de toda escrita (chama `ProfileService.ensureProfile`). Quem lê hoje: só `MeController` |
+| domain | `UserProfileDto` e `MeResponse` ganham `banned`; o `WriteGateFilter` passa a ser a porta de toda escrita (chama `ProfileService.ensureProfile`). Quem lê hoje: só `MeController` |
 | stored data | `user_profile.banned_at` nullable (linhas existentes ficam `NULL`, sem backfill); seis tabelas novas (doors 1 a 5) |
 | code | `GET /api/v1/admin/ping` e `AdminController` saem (a Fase 0 os marcou como provisórios); a prova de RBAC passa para `POST /categories` com `student` e `moderator` recebendo 403 |
 | readers | a SPA da Fase 4 e a página `/docs` (Scalar), que lê o `openapi.json` |
@@ -123,7 +123,7 @@ Uma worktree por agent, no máximo 2 ao mesmo tempo. Cada agent segue o `tlc-spe
 
 | Passo | Quem | Escopo |
 | --- | --- | --- |
-| 0 (serial) | principal | congela as interfaces: `V2` (`banned_at`), `UserProfileDto.banned` (sempre `false` até o S7), `ProfileService.findDtos(subs)`, `ApiException` e a lista de códigos (door 7), e o `WriteGate` (AD-010) com o teste dele. `ContentPolicy` e `ModerationPolicy` nascem nas fatias que as usam. Commit antes de abrir as worktrees |
+| 0 (serial) | principal | congela as interfaces: `V2` (`banned_at`), `UserProfileDto.banned` (sempre `false` até o S7), `ProfileService.findDtos(subs)`, `ApiException` e a lista de códigos (door 7), e o `WriteGate` (AD-010, depois movido para o filtro `WriteGateFilter`) com o teste dele. `ContentPolicy` e `ModerationPolicy` nascem nas fatias que as usam. Commit antes de abrir as worktrees |
 | A | agent 1 | **S1**, depois **S7** (`profile` e `moderation`) |
 | A | agent 2 | **S2**, depois **S3** (`content`) |
 | integração | principal | merge de A; `./gradlew build` |
@@ -131,7 +131,7 @@ Uma worktree por agent, no máximo 2 ao mesmo tempo. Cada agent segue o `tlc-spe
 | B | agent 2 | **S6** votos em post; **S4** feed `new` |
 | integração | principal | merge de B; **S4** `top` (precisa do score do S6); **S6** votos em comentário (precisa do S5, `V8`); **S8** remoção; revisão |
 
-A `ltree` e o spike previsto antes saem: com `root_id` e `depth` (door 3) a Fase 1 não precisa dela. Fica uma vaga livre de agent, e não vale ocupá-la: cada fatia restante depende de outra.
+O F1-S7 do ROADMAP (moderação) está dividido em dois aqui: **S7** é o banimento e **S8** é a remoção. A `ltree` e o spike previsto antes saem: com `root_id` e `depth` (door 3) a Fase 1 não precisa dela. Fica uma vaga livre de agent, e não vale ocupá-la: cada fatia restante depende de outra.
 
 ## Criteria
 
@@ -240,7 +240,7 @@ O moderador ou admin bane e desbane um usuário; o banido lê, mas não escreve 
 41. IF o usuário já está banido THEN the system SHALL responder `204` sem criar outra `ModerationAction`
 42. WHEN `DELETE /moderation/users/{sub}/ban` THEN the system SHALL responder `204`, `banned:false` e uma `ModerationAction` `UNBAN`; usuário não banido SHALL dar `204` sem ação nova
 43. WHILE um usuário está banido the system SHALL responder `403 user_banned` em toda rota de escrita (`PATCH /me`, criar, editar e apagar post e comentário, `PUT` e `DELETE` de voto, criar e editar categoria, ban, desbanimento e remoção), antes de qualquer outra checagem, e SHALL continuar respondendo as leituras
-    - o `WriteGate` (passo 0) cobre toda rota não `GET` de `/api/v1/**`, inclusive as futuras; o S7 acrescenta um teste que enumera os mapeamentos não `GET` e falha se algum, chamado por um banido com papéis `ADMIN` e `MODERATOR`, não responder `403 user_banned`
+    - o `WriteGateFilter` cobre toda rota não `GET` de `/api/v1/**`, inclusive as futuras; o S7 acrescenta um teste que enumera os mapeamentos não `GET` e falha se algum, chamado por um banido que só tem `STUDENT`, não responder `403 user_banned`
 44. WHEN o moderador desbane o usuário THEN the system SHALL voltar a aceitar as escritas dele na requisição seguinte
 
 ### S8: Remoção por moderação (P1)

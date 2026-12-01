@@ -43,11 +43,12 @@ class ProblemWriter(
         status: HttpStatus,
         title: String,
         detail: String,
+        code: String = codeFor(status.value()),
     ) {
         response.status = status.value()
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
         response.characterEncoding = "UTF-8"
-        response.writer.write(mapper.writeValueAsString(problem(status, title, detail)))
+        response.writer.write(mapper.writeValueAsString(problem(status, title, detail, code)))
     }
 
     companion object {

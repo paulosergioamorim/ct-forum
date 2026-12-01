@@ -1,5 +1,7 @@
 package br.edu.ctforum.security
 
+import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.profile.WriteGateFilter
 import br.edu.ctforum.shared.ProblemWriter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -9,6 +11,7 @@ import org.springframework.security.config.Customizer
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.invoke
 import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter
 import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.access.AccessDeniedHandler
@@ -16,6 +19,7 @@ import org.springframework.security.web.access.AccessDeniedHandler
 @Configuration
 class SecurityConfig(
     private val problemWriter: ProblemWriter,
+    private val profiles: ProfileService,
 ) {
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -34,6 +38,8 @@ class SecurityConfig(
                 authenticationEntryPoint = unauthenticated()
                 accessDeniedHandler = forbidden()
             }
+            // After the token is read, before authorization: a banned user is refused ahead of the role check (criterion 43).
+            addFilterAfter<BearerTokenAuthenticationFilter>(WriteGateFilter(profiles, problemWriter))
             exceptionHandling {
                 authenticationEntryPoint = unauthenticated()
                 accessDeniedHandler = forbidden()
