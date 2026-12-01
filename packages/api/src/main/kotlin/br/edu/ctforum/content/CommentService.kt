@@ -2,6 +2,7 @@ package br.edu.ctforum.content
 
 import br.edu.ctforum.content.internal.Comment
 import br.edu.ctforum.content.internal.CommentRepository
+import br.edu.ctforum.content.internal.CommentVoteRepository
 import br.edu.ctforum.content.internal.PostRepository
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
@@ -20,6 +21,7 @@ class CommentService(
     private val comments: CommentRepository,
     private val posts: PostRepository,
     private val profiles: ProfileService,
+    private val votes: CommentVoteRepository,
 ) {
     @Transactional
     fun create(
@@ -35,13 +37,14 @@ class CommentService(
         val depth = ContentPolicy.childDepth(parent?.depth)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val comment = Comment(postId, parent?.getId(), parent?.rootId, depth, authorSub, body, Instant.now().truncatedTo(ChronoUnit.MICROS))
-        return toResponse(comments.saveAndFlush(comment))
+        return toResponse(comments.saveAndFlush(comment), authorSub)
     }
 
     /** Roots after [cursor], oldest first, each with its whole subtree; the authors come from one batch lookup. */
     @Transactional(readOnly = true)
     fun list(
         postId: UUID,
+        viewerSub: UUID,
         cursor: String?,
         limit: Int?,
     ): CommentPageResponse {
@@ -58,8 +61,10 @@ class CommentService(
             if (roots.isEmpty()) emptyList() else comments.findByRootIdInAndParentIdIsNotNullOrderById(roots.map { it.getId() })
         val authors = profiles.findDtos((roots + descendants).map { it.authorSub }.toSet())
         val childrenOf = descendants.groupBy { it.parentId }
+        val mine = myVotes(viewerSub, roots + descendants)
 
-        fun build(comment: Comment): CommentResponse = comment.toResponse(authors, childrenOf[comment.getId()].orEmpty().map(::build))
+        fun build(comment: Comment): CommentResponse =
+            comment.toResponse(authors, mine[comment.getId()] ?: 0, childrenOf[comment.getId()].orEmpty().map(::build))
 
         return CommentPageResponse(roots.map(::build), if (fetched.size > size) encode(roots.last().getId()) else null)
     }
@@ -74,7 +79,7 @@ class CommentService(
         ContentPolicy.requireAuthorOfActive(comment.authorSub, actorSub, comment.status)
         comment.body = body
         comment.editedAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
-        return toResponse(comment)
+        return toResponse(comment, actorSub)
     }
 
     @Transactional
@@ -97,8 +102,27 @@ class CommentService(
 
     private fun commentNotFound() = ApiException(HttpStatus.NOT_FOUND, "comment_not_found", "Comment not found.")
 
-    /** One batch lookup of the author (AD-008 section 3); `myVote` is 0 until the votes slice. */
-    private fun toResponse(comment: Comment): CommentResponse = comment.toResponse(profiles.findDtos(setOf(comment.authorSub)), null)
+    /** One batch lookup of the author (AD-008 section 3) and one of the viewer's vote. */
+    private fun toResponse(
+        comment: Comment,
+        viewerSub: UUID,
+    ): CommentResponse =
+        comment.toResponse(
+            profiles.findDtos(setOf(comment.authorSub)),
+            myVotes(viewerSub, listOf(comment))[comment.getId()] ?: 0,
+            null,
+        )
+
+    /** The viewer's vote on many comments with one query; comments they did not vote on are absent. */
+    private fun myVotes(
+        viewerSub: UUID,
+        found: Collection<Comment>,
+    ): Map<UUID, Int> =
+        if (found.isEmpty()) {
+            emptyMap()
+        } else {
+            votes.findByUserAndComments(viewerSub, found.map { it.getId() }).associate { it.commentId to it.value.toInt() }
+        }
 
     /** The cursor is the id of the last root of the page, as base64url (plan phase-1 door 6). */
     private fun encode(id: UUID): String = Base64.getUrlEncoder().withoutPadding().encodeToString(id.toString().toByteArray())
@@ -122,6 +146,7 @@ class CommentService(
 /** Placeholder rule: a comment that is not `ACTIVE` shows no body or author, but keeps its place, `score` and replies. */
 fun Comment.toResponse(
     authors: Map<UUID, UserProfileDto>,
+    myVote: Int,
     replies: List<CommentResponse>?,
 ): CommentResponse {
     val visible = ContentPolicy.isVisible(status)
@@ -133,7 +158,7 @@ fun Comment.toResponse(
         body = body.takeIf { visible },
         author = authors[authorSub]?.takeIf { visible }?.let { AuthorResponse(it.sub, it.nickname) },
         score = score,
-        myVote = 0,
+        myVote = myVote,
         status = status,
         createdAt = createdAt,
         editedAt = editedAt,

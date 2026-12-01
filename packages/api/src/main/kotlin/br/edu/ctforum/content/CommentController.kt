@@ -88,9 +88,10 @@ class CommentController(
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
     fun list(
         @PathVariable postId: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
         @RequestParam(required = false) cursor: String?,
         @RequestParam(required = false) limit: Int?,
-    ): CommentPageResponse = comments.list(postId, cursor, limit)
+    ): CommentPageResponse = comments.list(postId, sub(jwt), cursor, limit)
 
     @PatchMapping("/comments/{id}", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
