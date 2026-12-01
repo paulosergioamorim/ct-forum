@@ -16,7 +16,7 @@ data class MeResponse(
 class MeController(
     private val profiles: ProfileService,
 ) {
-    @GetMapping("/api/v1/me")
+    @GetMapping("/api/v1/me", produces = ["application/json"])
     fun me(authentication: Authentication): MeResponse {
         val jwt = authentication.principal as Jwt
         val profile = profiles.ensureProfile(UUID.fromString(requireNotNull(jwt.subject)), jwt.getClaimAsString("preferred_username"))

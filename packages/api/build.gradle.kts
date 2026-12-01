@@ -27,6 +27,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-scalar:3.2.1")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
@@ -46,4 +47,17 @@ kotlin {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    systemProperty("openapi.file", layout.projectDirectory.file("openapi.json").asFile.absolutePath)
+}
+
+// Regenerates openapi.json from the running application context (see OpenApiContractTest).
+tasks.register<Test>("updateOpenApi") {
+    description = "Regenerates packages/api/openapi.json"
+    group = "documentation"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching("br.edu.ctforum.OpenApiContractTest") }
+    systemProperty("openapi.update", "true")
+    systemProperty("openapi.file", layout.projectDirectory.file("openapi.json").asFile.absolutePath)
 }

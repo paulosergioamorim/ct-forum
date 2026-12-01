@@ -1,0 +1,83 @@
+# CT Forum
+
+Fórum universitário (estilo Reddit). API em Spring Boot + Kotlin como Resource Server OAuth2; autenticação no Keycloak (OIDC); SPA React + Vite (Fase 4). Plano completo em [ROADMAP.md](ROADMAP.md).
+
+## Estrutura
+
+```
+packages/
+├── api/     # Spring Boot + Kotlin (Gradle KTS), Resource Server
+└── infra/   # docker-compose (Postgres, Keycloak, Mailpit) e realm do Keycloak
+.specs/      # decisões (STATE.md) e planos por feature
+ROADMAP.md
+```
+
+## Pré-requisitos
+
+Docker com Compose e um JDK para rodar o Gradle (o toolchain Java 26 é baixado automaticamente).
+
+## Comandos principais
+
+Subir a infraestrutura local (Postgres, Keycloak em `:8180`, Mailpit em `:8025`):
+
+```bash
+docker compose -f packages/infra/docker-compose.yml up -d
+```
+
+Na pasta `packages/api`:
+
+```bash
+./gradlew bootRun            # sobe a API em http://localhost:8080
+./gradlew build              # compila, roda testes (Testcontainers) e lint
+./gradlew test               # só os testes
+./gradlew test --tests '*MeTest'   # um teste
+./gradlew ktlintFormat       # corrige o estilo
+./gradlew updateOpenApi      # regenera openapi.json (commitar o resultado)
+```
+
+## Endereços locais
+
+| O quê | URL |
+| --- | --- |
+| Documentação (Scalar) | http://localhost:8080/docs |
+| OpenAPI JSON | http://localhost:8080/v3/api-docs |
+| Health | http://localhost:8080/health |
+| Keycloak | http://localhost:8180 (admin / admin) |
+| Mailpit (e-mails de dev) | http://localhost:8025 |
+
+Usuários de desenvolvimento do realm `forum` (somente dev; login e senha iguais): `student`, `moderator`, `admin`.
+
+## Trocar portas
+
+Cada porta tem um padrão e pode ser sobrescrita por variável de ambiente.
+
+Infraestrutura (variáveis lidas pelo `docker compose`):
+
+| Variável | Padrão |
+| --- | --- |
+| `POSTGRES_PORT` | `5432` |
+| `KEYCLOAK_PORT` | `8180` |
+| `MAILPIT_UI_PORT` / `MAILPIT_SMTP_PORT` | `8025` / `1025` |
+
+```bash
+KEYCLOAK_PORT=9180 POSTGRES_PORT=5433 docker compose -f packages/infra/docker-compose.yml up -d
+```
+
+API: use `SERVER_PORT` (e aponte a API para as portas novas):
+
+```bash
+SERVER_PORT=9090 \
+KEYCLOAK_ISSUER_URI=http://localhost:9180/realms/forum \
+DB_URL=jdbc:postgresql://localhost:5433/forum \
+./gradlew bootRun
+```
+
+Se mudar a porta da API, o login pelo `/docs` só funciona depois de incluir `http://localhost:9090/*` em `redirectUris` e `webOrigins` do client `forum-web` (em `packages/infra/keycloak/forum-realm.json`; o realm só é importado na primeira vez, então recrie o volume ou ajuste no admin do Keycloak). O servidor mostrado no Scalar vem do `openapi.json` e continua `http://localhost:8080`: troque-o no campo "Server" da página.
+
+## Configuração da API
+
+| Variável | Padrão |
+| --- | --- |
+| `KEYCLOAK_ISSUER_URI` | `http://localhost:8180/realms/forum` |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/forum` |
+| `DB_USERNAME` / `DB_PASSWORD` | `forum` / `forum` |

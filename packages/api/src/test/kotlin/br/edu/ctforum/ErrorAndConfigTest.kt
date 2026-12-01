@@ -7,19 +7,19 @@ import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Import
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.context.annotation.Bean
+import org.springframework.web.servlet.function.RouterFunction
+import org.springframework.web.servlet.function.RouterFunctions
+import org.springframework.web.servlet.function.ServerResponse
 import kotlin.test.assertEquals
 
-@RestController
-class BoomController {
-    @GetMapping("/test-boom")
-    fun boom(): Nothing = error("secret internal detail")
-}
-
+/** Functional route: not picked up by component scan, so it never leaks into the OpenAPI spec. */
 @TestConfiguration
-@Import(BoomController::class)
-class BoomConfig
+class BoomConfig {
+    @Bean
+    fun boomRoute(): RouterFunction<ServerResponse> =
+        RouterFunctions.route().GET("/test-boom") { error("secret internal detail") }.build()
+}
 
 @IntegrationTest
 @Import(BoomConfig::class)
