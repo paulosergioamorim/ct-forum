@@ -1,5 +1,7 @@
 package br.edu.ctforum.profile
 
+import br.edu.ctforum.profile.internal.UserProfileRepository
+import br.edu.ctforum.profile.internal.toDto
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -13,14 +15,14 @@ class ProfileService(
     fun ensureProfile(
         sub: UUID,
         preferredUsername: String?,
-    ): UserProfile {
-        repository.findById(sub).orElse(null)?.let { return it }
+    ): UserProfileDto {
+        repository.findById(sub).orElse(null)?.let { return it.toDto() }
         val base = NicknameGenerator.base(preferredUsername, sub)
         val candidates = listOf(base, NicknameGenerator.withSuffix(base, sub), "user_${sub.toString().replace("-", "").take(24)}")
         for (nickname in candidates) {
             repository.insertIfAbsent(sub, nickname)
             // Either we inserted, or a concurrent request for the same sub did; otherwise the nickname was taken.
-            repository.findById(sub).orElse(null)?.let { return it }
+            repository.findById(sub).orElse(null)?.let { return it.toDto() }
         }
         error("Could not allocate a nickname for $sub")
     }

@@ -1,5 +1,6 @@
-package br.edu.ctforum.profile
+package br.edu.ctforum.profile.internal
 
+import br.edu.ctforum.profile.UserProfileDto
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
@@ -18,3 +19,5 @@ class UserProfile(
     @Column(name = "created_at", nullable = false)
     var createdAt: Instant,
 )
+
+fun UserProfile.toDto() = UserProfileDto(sub = sub, nickname = nickname)

@@ -1,4 +1,4 @@
-package br.edu.ctforum.profile
+package br.edu.ctforum.profile.internal
 
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
