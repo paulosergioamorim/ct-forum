@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-01 - user: "implemente em 2 subagents em worktrees diferentes. Resolva a ordem de precedência"
 **Settled mid-build:** build in two worktrees (user: "implemente em 2 subagents em worktrees diferentes. Resolva a ordem de precedência"). Track A (branch `phase2-a`): S1, S2, S3, S4 in this order, Flyway versions V9 to V19. Track B (branch `phase2-b`): S5, S6 in this order, Flyway versions V20 and up. Merge order: A first, then B rebased on main; on a conflict A wins and B adapts; `ProblemWriter.CODES` and `openapi.json` are merged by hand and regenerated (`./gradlew updateOpenApi`) after the merge
-**Review:** <written when the review is sent>
+**Review:** sent at 9536777 (base b4813bf)
 **Fix pass:** <written when the fix pass is made>
 
 ## Problem
