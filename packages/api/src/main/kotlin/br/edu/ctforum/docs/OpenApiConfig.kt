@@ -87,6 +87,6 @@ class OpenApiConfig {
             .addProperty("instance", StringSchema())
             .addProperty(
                 "code",
-                StringSchema()._enum(listOf("unauthenticated", "forbidden", "not_found", "validation_failed", "internal_error")),
-            ).required(listOf("status", "title", "code"))
+                StringSchema()._enum(br.edu.ctforum.shared.ProblemWriter.CODES),
+            ).required(listOf("status", "title", "detail", "code"))
 }

@@ -17,3 +17,4 @@ spring:
 
 scalar:
   path: /docs
+  telemetry: false

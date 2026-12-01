@@ -166,10 +166,10 @@
           },
           "code" : {
             "type" : "string",
-            "enum" : [ "unauthenticated", "forbidden", "not_found", "validation_failed", "internal_error" ]
+            "enum" : [ "validation_failed", "unauthenticated", "forbidden", "not_found", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
           }
         },
-        "required" : [ "code", "status", "title" ]
+        "required" : [ "code", "detail", "status", "title" ]
       }
     },
     "securitySchemes" : {

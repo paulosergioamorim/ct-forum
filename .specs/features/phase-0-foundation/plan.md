@@ -3,7 +3,7 @@
 **Approved**: 2026-11-30 - user: "Sim, utilize as versões mais recentes possíveis do spring boot + kotlin"
 **Settled mid-build:** versões: "utilize as versões mais recentes possíveis do spring boot + kotlin"; imagem do Postgres: "utilize a versão alpine da imagem do postgres"
 **Review:** sent at 9850248 (base a4467c3)
-**Fix pass:** pending
+**Fix pass:** done - framework 4xx now keep their status with stable codes (405 `method_not_allowed`, 406 `not_acceptable`, 415, 400 `validation_failed`) via ResponseEntityExceptionHandler; error bodies carry `title`, `detail` and `code` (`type` omitted = `about:blank` per RFC 9457); concurrency rule (AC 19) now has a deterministic test verified by mutation; AC 20 has a startup test verified by mutation; removed the Flyway-version test (framework behaviour, would break on V2); Scalar telemetry off. Not changed: users are not marked dev-only individually (realm displayName and the `Dev` last name only: the declarative profile rejects unknown attributes); CI stays unverified until a push
 
 ## Problem
 
@@ -73,7 +73,7 @@ New: `user_profile` (sem relações ainda; posts e comentários da Fase 1 aponta
 | --- | --- | --- |
 | 1. tabela `user_profile` | `sub uuid primary key`, `nickname varchar(30) not null`, `created_at timestamptz not null`, índice `unique (lower(nickname))`; migration `V1__user_profile.sql` | chave substituta UUID v7 + coluna `sub` única: exige um join e uma coluna a mais em toda tabela da Fase 1, sem ganho enquanto o Keycloak for o único IdP |
 | 2. nomes no realm e no JWT | realm `forum`; papéis de realm `STUDENT`, `MODERATOR`, `ADMIN`; clients `forum-web` (público, PKCE `S256`) e `forum-api`; a API lê `realm_access.roles` | papéis por client (`resource_access`): amarra o papel ao client da SPA e quebra quando houver um segundo client |
-| 3. contrato de erro | `application/problem+json` com `type`, `title`, `status`, `detail` e a propriedade `code` (`unauthenticated`, `forbidden`, `not_found`, `validation_failed`, `internal_error`) | corpo de erro próprio sem RFC 9457: o front teria de tratar dois formatos |
+| 3. contrato de erro | `application/problem+json` com `type`, `title`, `status`, `detail` e a propriedade `code` (`unauthenticated`, `forbidden`, `not_found`, `validation_failed`, `internal_error`; fix pass added `method_not_allowed`, `not_acceptable`, `unsupported_media_type`, `client_error`) | corpo de erro próprio sem RFC 9457: o front teria de tratar dois formatos |
 | 4. prefixo de rota | negócio em `/api/v1/...`; `/health`, `/docs` e `/v3/api-docs` fora do prefixo | sem versão no caminho: quebra de contrato exigiria novo domínio |
 | 5. dependências novas | Spring Boot (última 4.x estável), Kotlin, springdoc com módulo Scalar, Flyway, Testcontainers, ktlint (plugin Gradle) | detekt agora: análise estática extra sem demanda (Q25) |
 

@@ -42,11 +42,11 @@ class SecurityConfig(
     private fun unauthenticated() =
         AuthenticationEntryPoint { _, response, _ ->
             response.setHeader("WWW-Authenticate", "Bearer")
-            problemWriter.write(response, HttpStatus.UNAUTHORIZED, "unauthenticated", "Authentication required")
+            problemWriter.write(response, HttpStatus.UNAUTHORIZED, "Authentication required", "A valid bearer token is required.")
         }
 
     private fun forbidden() =
         AccessDeniedHandler { _, response, _ ->
-            problemWriter.write(response, HttpStatus.FORBIDDEN, "forbidden", "Access denied")
+            problemWriter.write(response, HttpStatus.FORBIDDEN, "Access denied", "You do not have the role required for this route.")
         }
 }

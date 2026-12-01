@@ -7,31 +7,75 @@ import org.springframework.http.ProblemDetail
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
 
-/** Single place that builds the RFC 9457 error body with the stable `code` (plan door 3). */
+/**
+ * Single place that builds the RFC 9457 error body with the stable `code` (plan door 3).
+ * `type` is omitted: RFC 9457 defines an absent `type` as `about:blank`.
+ */
 @Component
 class ProblemWriter(
     private val mapper: JsonMapper,
 ) {
     fun problem(
         status: HttpStatus,
-        code: String,
         title: String,
+        detail: String,
+        code: String = codeFor(status.value()),
     ): ProblemDetail =
-        ProblemDetail.forStatus(status).also {
+        ProblemDetail.forStatusAndDetail(status, detail).also {
             it.title = title
             it.setProperty("code", code)
         }
+
+    /** Completes a body Spring built for a framework exception (405, 406, 415, 400...) with `title`, `detail` and `code`. */
+    fun enrich(
+        body: ProblemDetail,
+        status: HttpStatus,
+    ): ProblemDetail {
+        if (body.title == null) body.title = status.reasonPhrase
+        if (body.detail == null) body.detail = status.reasonPhrase
+        body.setProperty("code", codeFor(status.value()))
+        return body
+    }
 
     /** For code that runs outside MVC (security filters), where @RestControllerAdvice does not apply. */
     fun write(
         response: HttpServletResponse,
         status: HttpStatus,
-        code: String,
         title: String,
+        detail: String,
     ) {
         response.status = status.value()
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
         response.characterEncoding = "UTF-8"
-        response.writer.write(mapper.writeValueAsString(problem(status, code, title)))
+        response.writer.write(mapper.writeValueAsString(problem(status, title, detail)))
+    }
+
+    companion object {
+        val CODES =
+            listOf(
+                "validation_failed",
+                "unauthenticated",
+                "forbidden",
+                "not_found",
+                "method_not_allowed",
+                "not_acceptable",
+                "unsupported_media_type",
+                "client_error",
+                "internal_error",
+            )
+
+        fun codeFor(status: Int): String =
+            when (status) {
+                400 -> "validation_failed"
+                401 -> "unauthenticated"
+                403 -> "forbidden"
+                404 -> "not_found"
+                405 -> "method_not_allowed"
+                406 -> "not_acceptable"
+                415 -> "unsupported_media_type"
+                500 -> "internal_error"
+                in 400..499 -> "client_error"
+                else -> "internal_error"
+            }
     }
 }
