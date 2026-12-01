@@ -23,7 +23,7 @@ Feature work follows the `tlc-spec-lean` skill (Plan â†’ Build slice by slice â†
 ## Layout and commands
 
 - `packages/api` - Spring Boot 4 + Kotlin (Gradle KTS, Java 26 toolchain per AD-007), package `br.edu.ctforum`, one package per domain module.
-- `packages/infra` - `docker-compose.yml` (Postgres 18-alpine, Keycloak 26.8, Mailpit) and `keycloak/forum-realm.json` (realm `forum`).
+- `packages/infra` - `docker-compose.yml` (Postgres 18-alpine with databases `forum` and `keycloak`, Keycloak 26.8, Mailpit) and `keycloak/forum-realm.json` (realm `forum`).
 - `README.md` has the user-facing quick start; this section is what you need to work in the repo.
 
 Run from `packages/api`:
@@ -38,7 +38,7 @@ Run from `packages/api`:
 
 Tests use Testcontainers (Postgres, and Keycloak in `KeycloakLoginTest`), so Docker must be running; they do not need the compose stack.
 
-Local stack: `docker compose -f packages/infra/docker-compose.yml up -d`. Keycloak is at http://localhost:8180 (admin/admin), realm `forum` is imported from `packages/infra/keycloak/forum-realm.json` on first start only (recreate the container volume or use the admin console to apply later changes). Clients: `forum-web` (public, PKCE S256, used by the SPA and the Scalar page), `forum-api` (bearer-only), `forum-e2e` (dev-only, direct access grants for tests). Dev users `student`, `moderator`, `admin` (password = username). Registration requires an `@uni.edu.br` email (declarative user profile `pattern` validator).
+Local stack: `docker compose -f packages/infra/docker-compose.yml up -d`. Keycloak is at http://localhost:8180 (admin/admin), realm `forum` is imported from `packages/infra/keycloak/forum-realm.json` only when it does not exist yet. Keycloak stores its data in the `keycloak` database of the same Postgres instance (created by `packages/infra/postgres/init-keycloak.sql`, which only runs on an empty data volume), so it survives container recreation; to re-import after editing the realm file run `docker compose -f packages/infra/docker-compose.yml down -v` (wipes the Postgres volume, API data included) or change the realm in the admin console. Clients: `forum-web` (public, PKCE S256, used by the SPA and the Scalar page), `forum-api` (bearer-only), `forum-e2e` (dev-only, direct access grants for tests). Dev users `student`, `moderator`, `admin` (password = username). Registration requires an `@uni.edu.br` email (declarative user profile `pattern` validator).
 
 Docs: Scalar at http://localhost:8080/docs, spec at `/v3/api-docs`.
 

@@ -45,6 +45,8 @@ Na pasta `packages/api`:
 | Keycloak | http://localhost:8180 (admin / admin) |
 | Mailpit (e-mails de dev) | http://localhost:8025 |
 
+O Keycloak guarda seus dados no banco `keycloak` do mesmo Postgres (o banco da API é o `forum`), então o estado sobrevive à recriação dos containers; `down -v` apaga tudo.
+
 Usuários de desenvolvimento do realm `forum` (somente dev; login e senha iguais): `student`, `moderator`, `admin`.
 
 ## Trocar portas
@@ -72,7 +74,7 @@ DB_URL=jdbc:postgresql://localhost:5433/forum \
 ./gradlew bootRun
 ```
 
-Se mudar a porta da API, o login pelo `/docs` só funciona depois de incluir `http://localhost:9090/*` em `redirectUris` e `webOrigins` do client `forum-web` (em `packages/infra/keycloak/forum-realm.json`; o realm só é importado na primeira vez, então recrie o volume ou ajuste no admin do Keycloak). O servidor mostrado no Scalar vem do `openapi.json` e continua `http://localhost:8080`: troque-o no campo "Server" da página.
+Se mudar a porta da API, o login pelo `/docs` só funciona depois de incluir `http://localhost:9090/*` em `redirectUris` e `webOrigins` do client `forum-web` (em `packages/infra/keycloak/forum-realm.json`; o realm só é importado quando ainda não existe: ajuste no admin do Keycloak, ou rode `docker compose -f packages/infra/docker-compose.yml down -v` para apagar o volume do Postgres e reimportar). O servidor mostrado no Scalar vem do `openapi.json` e continua `http://localhost:8080`: troque-o no campo "Server" da página.
 
 ## Configuração da API
 
