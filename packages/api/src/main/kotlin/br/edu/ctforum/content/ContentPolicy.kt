@@ -2,11 +2,16 @@ package br.edu.ctforum.content
 
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
+import java.time.Duration
+import java.time.Instant
 import java.util.UUID
 
 /** Pure ABAC rules of the content module (AD-003): who may change a piece of content and in which state. No I/O. */
 object ContentPolicy {
     const val MAX_DEPTH = 6
+
+    /** How long after `createdAt` the author may still edit (criteria 1-3); deleting is not bound by it. */
+    val EDIT_WINDOW: Duration = Duration.ofMinutes(15)
 
     /**
      * Editing or deleting is for the author only, moderators and admins included (criteria 15 and 30); it is also
@@ -19,6 +24,28 @@ object ContentPolicy {
     ) {
         if (authorSub != actorSub) throw ApiException(HttpStatus.FORBIDDEN, "not_author", "Only the author can change this content.")
         requireActive(status)
+    }
+
+    /**
+     * Editing: the author-and-state rules of [requireAuthorOfActive] first (criterion 5), then the window, counted
+     * from [createdAt] only, so an earlier edit does not extend it (criteria 1-3): exactly [EDIT_WINDOW] is still
+     * accepted, one second more is 422 `edit_window_closed`.
+     */
+    fun requireEditable(
+        authorSub: UUID,
+        actorSub: UUID,
+        status: ContentStatus,
+        createdAt: Instant,
+        now: Instant,
+    ) {
+        requireAuthorOfActive(authorSub, actorSub, status)
+        if (Duration.between(createdAt, now) > EDIT_WINDOW) {
+            throw ApiException(
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                "edit_window_closed",
+                "Content can only be edited in the first ${EDIT_WINDOW.toMinutes()} minutes.",
+            )
+        }
     }
 
     /** Replying to content that is not `ACTIVE` is refused (criterion 27). */

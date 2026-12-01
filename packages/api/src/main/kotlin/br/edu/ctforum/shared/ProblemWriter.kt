@@ -70,6 +70,7 @@ class ProblemWriter(
                 "content_removed",
                 "max_depth_exceeded",
                 "cannot_ban_self",
+                "edit_window_closed",
                 "invalid_cursor",
                 "method_not_allowed",
                 "not_acceptable",

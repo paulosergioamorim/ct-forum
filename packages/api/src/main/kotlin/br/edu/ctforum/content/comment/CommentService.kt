@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.Base64
@@ -25,6 +26,7 @@ class CommentService(
     private val posts: PostService,
     private val profiles: ProfileService,
     private val votes: CommentVoteRepository,
+    private val clock: Clock,
 ) {
     @Transactional
     fun create(
@@ -86,9 +88,9 @@ class CommentService(
         body: String,
     ): CommentResponse {
         val comment = find(id)
-        ContentPolicy.requireAuthorOfActive(comment.authorSub, actorSub, comment.status)
+        ContentPolicy.requireEditable(comment.authorSub, actorSub, comment.status, comment.createdAt, clock.instant())
         comment.body = body
-        comment.editedAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        comment.editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         return toResponse(comment, actorSub)
     }
 

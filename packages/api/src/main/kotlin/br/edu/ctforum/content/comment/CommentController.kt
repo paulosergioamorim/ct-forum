@@ -100,6 +100,7 @@ class CommentController(
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown comment (code `comment_not_found`)")
     @ApiResponse(responseCode = "409", description = "Comment deleted or removed (code `content_removed`)")
+    @ApiResponse(responseCode = "422", description = "More than 15 minutes after creation (code `edit_window_closed`)")
     fun edit(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,

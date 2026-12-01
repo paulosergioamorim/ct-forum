@@ -1231,6 +1231,16 @@
               }
             }
           },
+          "422" : {
+            "description" : "More than 15 minutes after creation (code `edit_window_closed`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
           "401" : {
             "description" : "Missing, expired or invalid token (code `unauthenticated`)",
             "content" : {
@@ -1484,6 +1494,16 @@
           },
           "409" : {
             "description" : "Comment deleted or removed (code `content_removed`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommentResponse"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "More than 15 minutes after creation (code `edit_window_closed`)",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2023,7 +2043,7 @@
           },
           "code" : {
             "type" : "string",
-            "enum" : [ "validation_failed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "invalid_cursor", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
+            "enum" : [ "validation_failed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "invalid_cursor", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
           }
         },
         "required" : [ "code", "detail", "status", "title" ]

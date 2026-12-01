@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -26,6 +27,7 @@ class PostService(
     private val categories: CategoryService,
     private val profiles: ProfileService,
     private val votes: PostVoteRepository,
+    private val clock: Clock,
 ) {
     @Transactional
     fun create(
@@ -70,13 +72,13 @@ class PostService(
         body: String?,
     ): PostResponse {
         val post = find(id)
-        ContentPolicy.requireAuthorOfActive(post.authorSub, actorSub, post.status)
+        ContentPolicy.requireEditable(post.authorSub, actorSub, post.status, post.createdAt, clock.instant())
         if (title == null && body == null) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a title, a body, or both.")
         }
         title?.let { post.title = it }
         body?.let { post.body = it }
-        post.editedAt = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        post.editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         return toResponse(post, actorSub)
     }
 
