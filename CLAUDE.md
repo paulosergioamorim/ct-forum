@@ -51,6 +51,7 @@ Gotchas: Kotlin 2.4 does not support a Java 27 target yet (AD-007); ktlint 1.8.0
 - Controllers: put the version prefix at class level, `@RestController @RequestMapping("/api/v1")`, and keep only the rest of the path on the handler (`@GetMapping("/me")`). Never repeat `/api/v1` in a method mapping. `/health`, `/docs` and `/v3/api-docs` stay outside the prefix (plan phase-0 door 4).
 
 - Modules and entity relationships follow AD-008 in `.specs/STATE.md`: coarse modules (`profile`, `content`, `moderation`), cross-module references by id only, entities never cross a module boundary, batch lookup for another module's data.
+  `ModularityTest` (Spring Modulith `verify()`) enforces the boundaries and `internal` subpackages; cross-module types are `<Entity>Dto` (AD-009).
 
 ## Architecture notes (intended)
 
