@@ -8,8 +8,6 @@ import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.boot.test.context.TestConfiguration
@@ -87,8 +85,7 @@ class TestJwtConfig {
     }
 }
 
-@SpringBootTest
-@AutoConfigureMockMvc
+@IntegrationTest
 @Import(TestJwtConfig::class)
 class SecurityTest {
     @Autowired
