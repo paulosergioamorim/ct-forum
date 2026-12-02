@@ -3,7 +3,7 @@
 **Approved**: 2026-12-02 - user: "aprovado"
 **Settled mid-build:** none
 **Review:** sent at 094f2e8 (base 25ba11f)
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - added `RateLimitConfigTest` so a broken binding of `application.yaml` (refill periods included) fails; no other change. Not changed: the `@Scheduled` wiring of `evictIdle` is not tested (the method is, criterion 18); two `KeycloakLoginTest` failures in the reviewer's copy were the Keycloak container exiting on that machine, the full build passes here
 
 ## Problem
 
