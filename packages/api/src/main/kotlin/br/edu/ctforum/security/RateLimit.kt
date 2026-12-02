@@ -41,6 +41,11 @@ object RateLimitRoutes {
     private val counted: List<Triple<String, Regex, RateLimitAction>> =
         listOf(
             Triple("POST", Regex("^/api/v1/categories/[^/]+/posts$"), RateLimitAction.POST),
+            Triple("POST", Regex("^/api/v1/posts/[^/]+/comments$"), RateLimitAction.COMMENT),
+            Triple("PUT", Regex("^/api/v1/posts/[^/]+/vote$"), RateLimitAction.VOTE),
+            Triple("PUT", Regex("^/api/v1/comments/[^/]+/vote$"), RateLimitAction.VOTE),
+            Triple("POST", Regex("^/api/v1/posts/[^/]+/reports$"), RateLimitAction.REPORT),
+            Triple("POST", Regex("^/api/v1/comments/[^/]+/reports$"), RateLimitAction.REPORT),
         )
 
     fun actionFor(

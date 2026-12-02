@@ -81,4 +81,45 @@ class RateLimiterTest {
         assertNull(RateLimitRoutes.actionFor("POST", "/api/v1/categories"))
         assertNull(RateLimitRoutes.actionFor("PATCH", "/api/v1/posts/${UUID.randomUUID()}"))
     }
+
+    @Test
+    fun `criteria 8 to 10 - comment, vote and report buckets take their own burst and refill`() {
+        val limiter = limiter()
+
+        fun burst(
+            action: RateLimitAction,
+            size: Int,
+            refill: Duration,
+        ) {
+            repeat(size) { assertEquals(RateDecision.Allowed, limiter.tryAcquire(user, action), "$action ${it + 1}") }
+            assertTrue(limiter.tryAcquire(user, action) is RateDecision.Limited, "$action ${size + 1}")
+            clock.advance(refill.minusMillis(1))
+            assertTrue(limiter.tryAcquire(user, action) is RateDecision.Limited, "$action just before the refill")
+            clock.advance(Duration.ofMillis(1))
+            assertEquals(RateDecision.Allowed, limiter.tryAcquire(user, action), "$action after the refill")
+        }
+        burst(RateLimitAction.COMMENT, 10, Duration.ofSeconds(30))
+        burst(RateLimitAction.VOTE, 60, Duration.ofSeconds(1))
+        burst(RateLimitAction.REPORT, 5, Duration.ofMinutes(2))
+    }
+
+    @Test
+    fun `criteria 8 to 10 - both targets of a vote and of a report land on one action`() {
+        val id = UUID.randomUUID()
+        assertEquals(RateLimitAction.COMMENT, RateLimitRoutes.actionFor("POST", "/api/v1/posts/$id/comments"))
+        assertEquals(RateLimitAction.VOTE, RateLimitRoutes.actionFor("PUT", "/api/v1/posts/$id/vote"))
+        assertEquals(RateLimitAction.VOTE, RateLimitRoutes.actionFor("PUT", "/api/v1/comments/$id/vote"))
+        assertEquals(RateLimitAction.REPORT, RateLimitRoutes.actionFor("POST", "/api/v1/posts/$id/reports"))
+        assertEquals(RateLimitAction.REPORT, RateLimitRoutes.actionFor("POST", "/api/v1/comments/$id/reports"))
+    }
+
+    @Test
+    fun `criterion 11 - removing a vote, editing and deleting are not counted`() {
+        val id = UUID.randomUUID()
+        assertNull(RateLimitRoutes.actionFor("DELETE", "/api/v1/posts/$id/vote"))
+        assertNull(RateLimitRoutes.actionFor("DELETE", "/api/v1/comments/$id/vote"))
+        assertNull(RateLimitRoutes.actionFor("PATCH", "/api/v1/comments/$id"))
+        assertNull(RateLimitRoutes.actionFor("DELETE", "/api/v1/posts/$id"))
+        assertNull(RateLimitRoutes.actionFor("POST", "/api/v1/moderation/posts/$id/removal"))
+    }
 }
