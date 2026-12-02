@@ -18,3 +18,10 @@ spring:
 scalar:
   path: /docs
   telemetry: false
+
+forum:
+  rate-limit:
+    post: { capacity: 3, refill-period: PT5M }
+    comment: { capacity: 10, refill-period: PT30S }
+    vote: { capacity: 60, refill-period: PT1S }
+    report: { capacity: 5, refill-period: PT2M }

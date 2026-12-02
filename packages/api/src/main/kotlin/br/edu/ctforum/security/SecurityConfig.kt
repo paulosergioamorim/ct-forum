@@ -20,6 +20,7 @@ import org.springframework.security.web.access.AccessDeniedHandler
 class SecurityConfig(
     private val problemWriter: ProblemWriter,
     private val profiles: ProfileService,
+    private val rateLimiter: RateLimiter,
 ) {
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -42,6 +43,8 @@ class SecurityConfig(
             }
             // After the token is read, before authorization: a banned user is refused ahead of the role check (criterion 43).
             addFilterAfter<BearerTokenAuthenticationFilter>(WriteGateFilter(profiles, problemWriter))
+            // After the ban check: user_banned wins over rate_limited (plan phase-3 criterion 16).
+            addFilterAfter<WriteGateFilter>(RateLimitFilter(rateLimiter, problemWriter))
             exceptionHandling {
                 authenticationEntryPoint = unauthenticated()
                 accessDeniedHandler = forbidden()
