@@ -45,7 +45,8 @@ class CategoryService(
     ) {
         val allowedIds = allowed.findByCategoryIdIn(listOf(categoryId)).map { it.courseId }.toSet()
         if (allowedIds.isEmpty() || isStaff) return
-        ContentPolicy.requireCourseAllowed(allowedIds, profiles.findDtos(setOf(actorSub))[actorSub]?.courseId, isStaff)
+        // Staff returned above, so the policy always judges a non-staff actor here.
+        ContentPolicy.requireCourseAllowed(allowedIds, profiles.findDtos(setOf(actorSub))[actorSub]?.courseId, isStaff = false)
     }
 
     /** Name before slug when both are taken. The unique indexes still decide a race between two admins. */
