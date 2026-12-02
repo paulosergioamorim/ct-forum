@@ -1,9 +1,12 @@
 package br.edu.ctforum.docs
 
+import br.edu.ctforum.security.RateLimitRoutes
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
+import io.swagger.v3.oas.models.headers.Header
 import io.swagger.v3.oas.models.info.Info
 import io.swagger.v3.oas.models.media.Content
+import io.swagger.v3.oas.models.media.IntegerSchema
 import io.swagger.v3.oas.models.media.MediaType
 import io.swagger.v3.oas.models.media.ObjectSchema
 import io.swagger.v3.oas.models.media.Schema
@@ -56,7 +59,7 @@ class OpenApiConfig {
             api.components.addSchemas(PROBLEM, problemSchema())
             api.paths.orEmpty().forEach { (path, item) ->
                 if (!path.startsWith("/api/v1")) return@forEach
-                item.readOperations().forEach { op ->
+                item.readOperationsMap().forEach { (httpMethod, op) ->
                     op.addSecurityItem(SecurityRequirement().addList(OIDC))
                     op.responses.addApiResponse("401", problem("Missing, expired or invalid token (code `unauthenticated`)"))
                     if (path.startsWith("/api/v1/admin") || item.get != op) {
@@ -66,6 +69,16 @@ class OpenApiConfig {
                         )
                     }
                     op.responses.addApiResponse("500", problem("Unexpected error (code `internal_error`)"))
+                    if (RateLimitRoutes.actionFor(httpMethod.name, path.replace(Regex("\\{[^}]+}"), "x")) != null) {
+                        op.responses.addApiResponse(
+                            "429",
+                            problem("Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds")
+                                .addHeaderObject(
+                                    "Retry-After",
+                                    Header().description("Seconds until the next attempt").schema(IntegerSchema()),
+                                ),
+                        )
+                    }
                     // Responses declared with @ApiResponse and no body are problem+json too.
                     op.responses.forEach { (status, response) ->
                         if (status.startsWith("4") && response.content == null &&

@@ -55,4 +55,35 @@ class OpenApiContractTest {
             "openapi.json is out of date - run ./gradlew updateOpenApi and commit the result",
         )
     }
+
+    @Test
+    fun `criterion 20 - the six counted routes document 429 rate_limited with Retry-After and no other route does`() {
+        val spec = mapper.readTree(generated())
+        val counted =
+            setOf(
+                "post /api/v1/categories/{categoryId}/posts",
+                "post /api/v1/posts/{postId}/comments",
+                "put /api/v1/posts/{id}/vote",
+                "put /api/v1/comments/{id}/vote",
+                "post /api/v1/posts/{id}/reports",
+                "post /api/v1/comments/{id}/reports",
+            )
+        val documented = mutableSetOf<String>()
+        spec["paths"].properties().forEach { (path, item) ->
+            item.properties().forEach { (method, op) ->
+                if (op["responses"]?.has("429") == true) {
+                    documented += "$method $path"
+                    val response = op["responses"]["429"]
+                    assertTrue(response["headers"].has("Retry-After"), "$method $path documents Retry-After")
+                    assertEquals(
+                        "#/components/schemas/ProblemDetail",
+                        response["content"]["application/problem+json"]["schema"]["\$ref"].asString(),
+                    )
+                }
+            }
+        }
+        assertEquals(counted, documented)
+        val codes = spec["components"]["schemas"]["ProblemDetail"]["properties"]["code"]["enum"]
+        assertTrue((0 until codes.size()).any { codes[it].asString() == "rate_limited" })
+    }
 }

@@ -40,7 +40,7 @@ sequenceDiagram
 | Front | What changes |
 | --- | --- |
 | domain | nenhum termo existente muda de sentido; "ação limitada" é novo e só `RateLimitFilter` ramifica nele |
-| stored data | nothing to migrate: contadores em memória (AD novo, door 1) |
+| stored data | nothing to migrate: contadores em memória (AD-033) |
 | readers | `openapi.json` ganha a resposta 429 nas seis operações; clientes (a SPA da Fase 4) leem `Retry-After` |
 
 ```mermaid

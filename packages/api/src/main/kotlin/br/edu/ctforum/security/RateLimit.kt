@@ -4,6 +4,9 @@ import io.github.bucket4j.Bandwidth
 import io.github.bucket4j.Bucket
 import io.github.bucket4j.TimeMeter
 import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.context.annotation.Configuration
+import org.springframework.scheduling.annotation.EnableScheduling
+import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.Duration
@@ -35,6 +38,11 @@ data class RateLimitProperties(
             RateLimitAction.REPORT -> report
         }
 }
+
+/** Turns on `@Scheduled` for the idle-bucket sweep of [RateLimiter]. */
+@Configuration(proxyBeanMethods = false)
+@EnableScheduling
+class RateLimitSchedulingConfig
 
 /** Which request counts as which action. The one list of counted routes (plan phase-3 criterion 13). */
 object RateLimitRoutes {
@@ -89,9 +97,34 @@ class RateLimiter(
         sub: UUID,
         action: RateLimitAction,
     ): RateDecision {
-        val bucket = buckets.computeIfAbsent(Key(sub, action)) { newBucket(action) }
-        val probe = bucket.tryConsumeAndReturnRemaining(1)
-        return if (probe.isConsumed) RateDecision.Allowed else RateDecision.Limited(retryAfterSeconds(probe.nanosToWaitForRefill))
+        var decision: RateDecision = RateDecision.Allowed
+        // One atomic step per key, so the eviction below cannot drop a bucket between the lookup and the spend.
+        buckets.compute(Key(sub, action)) { _, existing ->
+            val bucket = existing ?: newBucket(action)
+            val probe = bucket.tryConsumeAndReturnRemaining(1)
+            if (!probe.isConsumed) decision = RateDecision.Limited(retryAfterSeconds(probe.nanosToWaitForRefill))
+            bucket
+        }
+        return decision
+    }
+
+    /** How many buckets the map holds right now. */
+    fun activeBuckets(): Int = buckets.size
+
+    /** Drops the buckets that are full again: a user with a full bucket behaves like one who never acted (plan criterion 18). */
+    @Scheduled(fixedDelayString = "PT1M")
+    fun evictIdle() {
+        buckets.keys.forEach { key ->
+            buckets.computeIfPresent(key) { _, bucket ->
+                if (bucket.availableTokens >=
+                    properties.of(key.action).capacity
+                ) {
+                    null
+                } else {
+                    bucket
+                }
+            }
+        }
     }
 
     private fun newBucket(action: RateLimitAction): Bucket {

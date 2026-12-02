@@ -92,6 +92,25 @@
                 }
               }
             }
+          },
+          "429" : {
+            "description" : "Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds until the next attempt",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         },
         "security" : [ {
@@ -364,6 +383,25 @@
                 }
               }
             }
+          },
+          "429" : {
+            "description" : "Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds until the next attempt",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         },
         "security" : [ {
@@ -615,6 +653,25 @@
                 }
               }
             }
+          },
+          "429" : {
+            "description" : "Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds until the next attempt",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         },
         "security" : [ {
@@ -701,6 +758,25 @@
           },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds until the next attempt",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1143,6 +1219,25 @@
                 }
               }
             }
+          },
+          "429" : {
+            "description" : "Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds until the next attempt",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
           }
         },
         "security" : [ {
@@ -1446,6 +1541,25 @@
           },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds until the next attempt",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
             "content" : {
               "application/problem+json" : {
                 "schema" : {

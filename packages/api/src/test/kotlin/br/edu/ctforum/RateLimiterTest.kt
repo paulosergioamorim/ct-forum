@@ -122,4 +122,36 @@ class RateLimiterTest {
         assertNull(RateLimitRoutes.actionFor("DELETE", "/api/v1/posts/$id"))
         assertNull(RateLimitRoutes.actionFor("POST", "/api/v1/moderation/posts/$id/removal"))
     }
+
+    @Test
+    fun `criterion 18 - a bucket that is full again is dropped, a partly full one stays`() {
+        val limiter = limiter()
+        limiter.post()
+        limiter.evictIdle()
+        assertEquals(1, limiter.activeBuckets(), "one token spent")
+        clock.advance(Duration.ofMinutes(5))
+        limiter.evictIdle()
+        assertEquals(0, limiter.activeBuckets(), "refilled")
+        assertEquals(RateDecision.Allowed, limiter.post(), "a dropped bucket starts full")
+    }
+
+    @Test
+    fun `criterion 19 - two threads racing for the last token get exactly one`() {
+        val limiter = limiter(RateLimitProperties(post = RateLimitProperties.Limit(1, Duration.ofHours(1))))
+        val threads = 16
+        val barrier = java.util.concurrent.CyclicBarrier(threads)
+        val pool =
+            java.util.concurrent.Executors
+                .newFixedThreadPool(threads)
+        try {
+            val results =
+                (1..threads)
+                    .map { pool.submit<RateDecision> { barrier.await().let { limiter.post() } } }
+                    .map { it.get() }
+            assertEquals(1, results.count { it == RateDecision.Allowed })
+            assertEquals(threads - 1, results.count { it is RateDecision.Limited })
+        } finally {
+            pool.shutdown()
+        }
+    }
 }
