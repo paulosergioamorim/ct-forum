@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-02 - user: "aprovado"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
+**Review:** sent at 094f2e8 (base 25ba11f)
 **Fix pass:** <written when the fix pass is made>
 
 ## Problem
