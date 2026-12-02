@@ -1,6 +1,7 @@
 package br.edu.ctforum.security
 
 import br.edu.ctforum.shared.ProblemWriter
+import br.edu.ctforum.shared.subjectId
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -35,7 +36,7 @@ class RateLimitFilter(
         val action = RateLimitRoutes.actionFor(request.method, request.requestURI)
         // Moderators and admins are not limited and never get a bucket (plan phase-3 criterion 14).
         if (jwt != null && action != null && !authentication.isStaffMember()) {
-            val decision = limiter.tryAcquire(UUID.fromString(requireNotNull(jwt.subject)), action)
+            val decision = limiter.tryAcquire(jwt.subjectId, action)
             if (decision is RateDecision.Limited) {
                 response.setHeader("Retry-After", decision.retryAfterSeconds.toString())
                 problems.write(

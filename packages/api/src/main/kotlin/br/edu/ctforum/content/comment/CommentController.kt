@@ -3,6 +3,7 @@ package br.edu.ctforum.content.comment
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.isStaff
+import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
@@ -89,7 +90,7 @@ class CommentController(
         @AuthenticationPrincipal jwt: Jwt,
         authentication: Authentication,
         @Valid @RequestBody request: CreateCommentRequest,
-    ): CommentResponse = comments.create(postId, sub(jwt), requireNotNull(request.body), request.parentId, authentication.isStaff())
+    ): CommentResponse = comments.create(postId, jwt.subjectId, requireNotNull(request.body), request.parentId, authentication.isStaff())
 
     @GetMapping("/posts/{postId}/comments", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "`limit` outside 1-50 (`validation_failed`) or a bad `cursor` (`invalid_cursor`)")
@@ -99,7 +100,7 @@ class CommentController(
         @AuthenticationPrincipal jwt: Jwt,
         @RequestParam(required = false) cursor: String?,
         @RequestParam(required = false) limit: Int?,
-    ): CommentPageResponse = comments.list(postId, sub(jwt), cursor, limit)
+    ): CommentPageResponse = comments.list(postId, jwt.subjectId, cursor, limit)
 
     @PatchMapping("/comments/{id}", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
@@ -111,7 +112,7 @@ class CommentController(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
         @Valid @RequestBody request: UpdateCommentRequest,
-    ): CommentResponse = comments.edit(id, sub(jwt), requireNotNull(request.body))
+    ): CommentResponse = comments.edit(id, jwt.subjectId, requireNotNull(request.body))
 
     @DeleteMapping("/comments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -121,7 +122,5 @@ class CommentController(
     fun delete(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
-    ) = comments.delete(id, sub(jwt))
-
-    private fun sub(jwt: Jwt) = UUID.fromString(requireNotNull(jwt.subject))
+    ) = comments.delete(id, jwt.subjectId)
 }

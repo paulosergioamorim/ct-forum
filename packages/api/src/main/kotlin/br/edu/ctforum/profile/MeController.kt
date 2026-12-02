@@ -1,6 +1,7 @@
 package br.edu.ctforum.profile
 
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Pattern
@@ -37,7 +38,7 @@ class MeController(
     @GetMapping("/me", produces = ["application/json"])
     fun me(authentication: Authentication): MeResponse {
         val jwt = authentication.principal as Jwt
-        val profile = profiles.ensureProfile(UUID.fromString(requireNotNull(jwt.subject)), jwt.getClaimAsString("preferred_username"))
+        val profile = profiles.ensureProfile(jwt.subjectId, jwt.getClaimAsString("preferred_username"))
         return response(profile, authentication)
     }
 
@@ -54,7 +55,7 @@ class MeController(
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a nickname, a courseId, or both.")
         }
         val jwt = authentication.principal as Jwt
-        val profile = profiles.updateMe(UUID.fromString(requireNotNull(jwt.subject)), request.nickname, request.courseId)
+        val profile = profiles.updateMe(jwt.subjectId, request.nickname, request.courseId)
         return response(profile, authentication)
     }
 

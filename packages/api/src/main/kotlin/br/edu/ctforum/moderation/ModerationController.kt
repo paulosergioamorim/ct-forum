@@ -1,5 +1,6 @@
 package br.edu.ctforum.moderation
 
+import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -62,5 +63,5 @@ class ModerationController(
         @Valid @RequestBody request: ReasonRequest,
     ) = moderation.removeComment(actor(authentication), id, requireNotNull(request.reason))
 
-    private fun actor(authentication: Authentication) = UUID.fromString(requireNotNull((authentication.principal as Jwt).subject))
+    private fun actor(authentication: Authentication) = (authentication.principal as Jwt).subjectId
 }

@@ -1,5 +1,6 @@
 package br.edu.ctforum.moderation
 
+import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
@@ -46,7 +47,7 @@ class ReportController(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
         @Valid @RequestBody request: ReportRequest,
-    ) = reports.reportPost(sub(jwt), id, requireNotNull(request.reason), request.details)
+    ) = reports.reportPost(jwt.subjectId, id, requireNotNull(request.reason), request.details)
 
     @PostMapping("/comments/{id}/reports", consumes = ["application/json"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -61,7 +62,5 @@ class ReportController(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
         @Valid @RequestBody request: ReportRequest,
-    ) = reports.reportComment(sub(jwt), id, requireNotNull(request.reason), request.details)
-
-    private fun sub(jwt: Jwt) = UUID.fromString(requireNotNull(jwt.subject))
+    ) = reports.reportComment(jwt.subjectId, id, requireNotNull(request.reason), request.details)
 }

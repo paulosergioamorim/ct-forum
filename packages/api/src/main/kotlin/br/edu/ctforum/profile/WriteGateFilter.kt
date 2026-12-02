@@ -2,6 +2,7 @@ package br.edu.ctforum.profile
 
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.ProblemWriter
+import br.edu.ctforum.shared.subjectId
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -31,7 +32,7 @@ class WriteGateFilter(
     ) {
         val jwt = SecurityContextHolder.getContext().authentication?.principal as? Jwt
         if (jwt != null) {
-            val profile = profiles.ensureProfile(UUID.fromString(requireNotNull(jwt.subject)), jwt.getClaimAsString("preferred_username"))
+            val profile = profiles.ensureProfile(jwt.subjectId, jwt.getClaimAsString("preferred_username"))
             try {
                 ProfilePolicy.requireCanWrite(profile)
             } catch (e: ApiException) {

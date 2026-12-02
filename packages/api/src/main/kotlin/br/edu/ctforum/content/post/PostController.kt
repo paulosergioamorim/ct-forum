@@ -3,6 +3,7 @@ package br.edu.ctforum.content.post
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.isStaff
+import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -115,7 +116,8 @@ class PostController(
         @AuthenticationPrincipal jwt: Jwt,
         authentication: Authentication,
         @Valid @RequestBody request: CreatePostRequest,
-    ): PostResponse = posts.create(categoryId, sub(jwt), requireNotNull(request.title), request.body.orEmpty(), authentication.isStaff())
+    ): PostResponse =
+        posts.create(categoryId, jwt.subjectId, requireNotNull(request.title), request.body.orEmpty(), authentication.isStaff())
 
     @GetMapping("/categories/{categoryId}/posts", produces = ["application/json"])
     @ApiResponse(
@@ -130,7 +132,7 @@ class PostController(
         @RequestParam(required = false) period: String?,
         @RequestParam(required = false) cursor: String?,
         @RequestParam(required = false) limit: Int?,
-    ): FeedPage = posts.feed(categoryId, sub(jwt), sort ?: "new", period ?: "week", cursor, limit ?: 20)
+    ): FeedPage = posts.feed(categoryId, jwt.subjectId, sort ?: "new", period ?: "week", cursor, limit ?: 20)
 
     @GetMapping("/posts/search", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "Bad `q` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
@@ -147,7 +149,7 @@ class PostController(
     fun get(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
-    ): PostResponse = posts.get(id, sub(jwt))
+    ): PostResponse = posts.get(id, jwt.subjectId)
 
     @PatchMapping("/posts/{id}", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "Invalid body or neither title nor body sent (code `validation_failed`)")
@@ -159,7 +161,7 @@ class PostController(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
         @Valid @RequestBody request: UpdatePostRequest,
-    ): PostResponse = posts.edit(id, sub(jwt), request.title, request.body)
+    ): PostResponse = posts.edit(id, jwt.subjectId, request.title, request.body)
 
     @DeleteMapping("/posts/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -169,7 +171,5 @@ class PostController(
     fun delete(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
-    ) = posts.delete(id, sub(jwt))
-
-    private fun sub(jwt: Jwt) = UUID.fromString(requireNotNull(jwt.subject))
+    ) = posts.delete(id, jwt.subjectId)
 }

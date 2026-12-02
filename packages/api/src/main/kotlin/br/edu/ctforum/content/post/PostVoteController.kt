@@ -3,6 +3,7 @@ package br.edu.ctforum.content.post
 import br.edu.ctforum.content.VoteRequest
 import br.edu.ctforum.content.VoteResponse
 import br.edu.ctforum.content.isStaff
+import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -35,7 +36,7 @@ class PostVoteController(
         @AuthenticationPrincipal jwt: Jwt,
         authentication: Authentication,
         @Valid @RequestBody request: VoteRequest,
-    ): VoteResponse = votes.vote(id, UUID.fromString(requireNotNull(jwt.subject)), requireNotNull(request.value), authentication.isStaff())
+    ): VoteResponse = votes.vote(id, jwt.subjectId, requireNotNull(request.value), authentication.isStaff())
 
     @DeleteMapping("/posts/{id}/vote", produces = ["application/json"])
     @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
@@ -44,5 +45,5 @@ class PostVoteController(
     fun unvote(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
-    ): VoteResponse = votes.unvote(id, UUID.fromString(requireNotNull(jwt.subject)))
+    ): VoteResponse = votes.unvote(id, jwt.subjectId)
 }

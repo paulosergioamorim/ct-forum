@@ -1,5 +1,6 @@
 package br.edu.ctforum.moderation
 
+import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
@@ -57,5 +58,5 @@ class ReportQueueController(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
         @Valid @RequestBody request: ResolutionRequest,
-    ) = queue.resolve(UUID.fromString(requireNotNull(jwt.subject)), id, requireNotNull(request.outcome), request.reason)
+    ) = queue.resolve(jwt.subjectId, id, requireNotNull(request.outcome), request.reason)
 }
