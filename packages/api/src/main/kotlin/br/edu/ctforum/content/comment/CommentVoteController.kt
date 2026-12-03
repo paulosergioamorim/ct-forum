@@ -2,7 +2,7 @@ package br.edu.ctforum.content.comment
 
 import br.edu.ctforum.content.VoteRequest
 import br.edu.ctforum.content.VoteResponse
-import br.edu.ctforum.content.isStaff
+import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid

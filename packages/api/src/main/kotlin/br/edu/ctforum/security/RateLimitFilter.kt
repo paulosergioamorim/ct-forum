@@ -1,6 +1,7 @@
 package br.edu.ctforum.security
 
 import br.edu.ctforum.shared.ProblemWriter
+import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
@@ -11,8 +12,6 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.filter.OncePerRequestFilter
 import java.util.UUID
-
-private fun Authentication.isStaffMember(): Boolean = authorities.any { it.authority == "ROLE_MODERATOR" || it.authority == "ROLE_ADMIN" }
 
 /**
  * Spends one token per attempt on a counted route (plan phase-3, round 2: a rejected attempt counts too) and answers
@@ -35,7 +34,7 @@ class RateLimitFilter(
         val jwt = authentication?.principal as? Jwt
         val action = RateLimitRoutes.actionFor(request.method, request.requestURI)
         // Moderators and admins are not limited and never get a bucket (plan phase-3 criterion 14).
-        if (jwt != null && action != null && !authentication.isStaffMember()) {
+        if (jwt != null && action != null && !authentication.isStaff()) {
             val decision = limiter.tryAcquire(jwt.subjectId, action)
             if (decision is RateDecision.Limited) {
                 response.setHeader("Retry-After", decision.retryAfterSeconds.toString())

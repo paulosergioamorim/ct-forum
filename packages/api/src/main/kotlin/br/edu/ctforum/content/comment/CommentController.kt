@@ -2,7 +2,7 @@ package br.edu.ctforum.content.comment
 
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.isStaff
+import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
 import io.swagger.v3.oas.annotations.responses.ApiResponse
