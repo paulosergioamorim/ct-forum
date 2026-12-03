@@ -165,9 +165,14 @@ class FeedNewTest {
     }
 
     @Test
+    fun `sort hot is a known value that answers 501 not_implemented`() {
+        feed("?sort=hot").isProblem(501, "not_implemented")
+    }
+
+    @Test
     fun `criterion 19 - sort must be new or top, period must be day, week, month or all`() {
         feed("?sort=new").andExpect { status { isOk() } }
-        for (bad in listOf("hot", "NEW", "", "old")) feed("?sort=$bad").isProblem(400, "validation_failed")
+        for (bad in listOf("HOT", "NEW", "", "old")) feed("?sort=$bad").isProblem(400, "validation_failed")
         for (ok in listOf("day", "week", "month", "all")) feed("?period=$ok").andExpect { status { isOk() } }
         for (bad in listOf("year", "ALL", "")) feed("?period=$bad").isProblem(400, "validation_failed")
     }

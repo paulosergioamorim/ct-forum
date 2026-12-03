@@ -1395,7 +1395,9 @@
           "in" : "query",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "default" : "new",
+            "enum" : [ "new", "top", "hot" ]
           }
         }, {
           "name" : "period",
@@ -1437,6 +1439,16 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/FeedPage"
+                }
+              }
+            }
+          },
+          "501" : {
+            "description" : "`sort=hot` is not implemented yet (code `not_implemented`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -3023,7 +3035,7 @@
           },
           "code" : {
             "type" : "string",
-            "enum" : [ "validation_failed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "rate_limited", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
+            "enum" : [ "validation_failed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "rate_limited", "not_implemented", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
           }
         },
         "required" : [ "code", "detail", "status", "title" ]

@@ -4,6 +4,8 @@ import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -125,14 +127,17 @@ class PostController(
         description = "Bad `limit`, `sort` or `period` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
     )
     @ApiResponse(responseCode = "404", description = "Unknown category (code `category_not_found`)")
+    @ApiResponse(responseCode = "501", description = "`sort=hot` is not implemented yet (code `not_implemented`)")
     fun feed(
         @PathVariable categoryId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
-        @RequestParam(required = false) sort: String?,
+        @Parameter(schema = Schema(allowableValues = ["new", "top", "hot"], defaultValue = "new"))
+        @RequestParam(required = false)
+        sort: String?,
         @RequestParam(required = false) period: String?,
         @RequestParam(required = false) cursor: String?,
         @RequestParam(required = false) limit: Int?,
-    ): FeedPage = posts.feed(categoryId, jwt.subjectId, sort ?: "new", period ?: "week", cursor, limit ?: 20)
+    ): FeedPage = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), period ?: "week", cursor, limit ?: 20)
 
     @GetMapping("/posts/search", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "Bad `q` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")

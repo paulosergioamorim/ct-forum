@@ -111,17 +111,21 @@ class PostService(
     fun feed(
         categoryId: UUID,
         viewerSub: UUID,
-        sort: String,
+        sort: FeedSort,
         period: String,
         cursor: String?,
         limit: Int,
     ): FeedPage {
         if (limit !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
-        if (sort != "new" && sort != "top") throw validation("sort must be `new` or `top`.")
         if (period !in PERIODS) throw validation("period must be one of ${PERIODS.joinToString()}.")
         if (!categories.exists(categoryId)) throw categoryNotFound()
         val page = PageRequest.ofSize(limit + 1)
-        val found = if (sort == "top") findTop(categoryId, period, cursor, page) else findNew(categoryId, cursor, page)
+        val found =
+            when (sort) {
+                FeedSort.NEW -> findNew(categoryId, cursor, page)
+                FeedSort.TOP -> findTop(categoryId, period, cursor, page)
+                FeedSort.HOT -> findHot(categoryId, cursor, page)
+            }
         val items = found.take(limit)
         val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
         val mine = myVotes(viewerSub, items)
@@ -160,10 +164,26 @@ class PostService(
         }
     }
 
+    private fun findHot(
+        categoryId: UUID,
+        cursor: String?,
+        page: Pageable,
+    ): List<Post> {
+        // TODO: rank by score with time decay, with a keyset cursor that stays stable between pages (ROADMAP, deferred).
+        throw hotNotImplemented()
+    }
+
     private fun nextCursor(
-        sort: String,
+        sort: FeedSort,
         last: Post,
-    ): String = if (sort == "top") FeedCursor.encodeTop(last.score, last.getId()) else FeedCursor.encode(last.getId())
+    ): String =
+        when (sort) {
+            FeedSort.NEW -> FeedCursor.encode(last.getId())
+            FeedSort.TOP -> FeedCursor.encodeTop(last.score, last.getId())
+            FeedSort.HOT -> throw hotNotImplemented()
+        }
+
+    private fun hotNotImplemented() = ApiException(HttpStatus.NOT_IMPLEMENTED, "not_implemented", "sort `hot` is not implemented yet.")
 
     /**
      * Search (criteria 7-14): validates `q` and `limit`, one search statement, one batch of authors. The category
