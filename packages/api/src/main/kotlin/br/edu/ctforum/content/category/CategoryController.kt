@@ -28,7 +28,10 @@ data class CategoryResponse(
 /** Text fields are trimmed before the length rules apply (plan assumption "após trim"). */
 class CreateCategoryRequest(
     name: String?,
-    slug: String?,
+    @field:NotNull
+    @field:Size(min = 3, max = 60)
+    @field:Pattern(regexp = "^[a-z0-9]+(-[a-z0-9]+)*$")
+    val slug: String?,
     description: String?,
     /** Absent or `[]` means open to every course. */
     val allowedCourseIds: List<UUID>?,
@@ -36,11 +39,6 @@ class CreateCategoryRequest(
     @field:NotNull
     @field:Size(min = 3, max = 60)
     val name: String? = name?.trim()
-
-    @field:NotNull
-    @field:Size(min = 3, max = 60)
-    @field:Pattern(regexp = "^[a-z0-9]+(-[a-z0-9]+)*$")
-    val slug: String? = slug
 
     @field:Size(max = 300)
     val description: String? = description?.trim()
