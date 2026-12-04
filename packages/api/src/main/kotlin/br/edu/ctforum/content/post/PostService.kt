@@ -76,9 +76,9 @@ class PostService(
             emptyMap()
         } else {
             posts.findAllById(ids).associate {
-                val preview = "${it.title}\n${it.body.take(ContentTargetDto.PREVIEW_LENGTH)}"
-                it.getId() to
-                    ContentTargetDto(it.getId(), it.authorSub, it.status, preview.takeIf { _ -> ContentPolicy.isVisible(it.status) })
+                val preview =
+                    if (ContentPolicy.isVisible(it.status)) "${it.title}\n${ContentTargetDto.cut(Markdown.plainText(it.body))}" else null
+                it.getId() to ContentTargetDto(it.getId(), it.authorSub, it.status, preview)
             }
         }
 

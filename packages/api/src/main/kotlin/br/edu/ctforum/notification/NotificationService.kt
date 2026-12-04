@@ -119,17 +119,13 @@ class NotificationService(
                 sourceId = it.sourceId,
                 postId = it.postId,
                 actor = actors[it.actorSub]?.takeIf { visible }?.let { a -> AuthorResponse(a.sub, a.nickname) },
-                preview = target.preview?.let(::cut),
+                preview = target.preview?.let(ContentTargetDto::cut),
                 status = target.status,
                 createdAt = it.createdAt,
                 read = it.readAt != null,
             )
         }
     }
-
-    /** At most 200 characters, without leaving half of a character that takes two (an emoji) at the end. */
-    private fun cut(preview: String): String =
-        preview.take(ContentTargetDto.PREVIEW_LENGTH).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
 
     private companion object {
         const val DEFAULT_LIMIT = 20

@@ -35,6 +35,7 @@ import java.util.BitSet
 object Markdown {
     private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
     private val ALLOWED_SCHEMES = setOf("http", "https", "mailto")
+    private val WHITESPACE = Regex("\\s+")
     private val LINE_ENDS = charArrayOf('\n', '\r')
     private const val MAX_PASSES = 10
 
@@ -145,19 +146,66 @@ object Markdown {
     ) = ApiException(HttpStatus.BAD_REQUEST, code, detail)
 
     /**
+     * The body as it reads: the displayed text, code included, without Markdown, link addresses, images or HTML, the
+     * blocks and lines separated by one space. What previews show and search indexes.
+     */
+    fun plainText(body: String): String =
+        displayedText(body, forMentions = false).split(WHITESPACE).filter { it.isNotEmpty() }.joinToString(" ")
+
+    /**
      * The displayed text of a body where a mention can be written: code, automatic links, the address of a link, HTML,
      * images and an escaped `\@` are left out, each replaced by a space where it would join two pieces of text.
      */
-    fun mentionableText(body: String): String {
+    fun mentionableText(body: String): String = displayedText(body, forMentions = true)
+
+    private fun displayedText(
+        body: String,
+        forMentions: Boolean,
+    ): String {
         val text = StringBuilder()
+
+        fun shown(
+            value: String,
+            mentionable: Boolean = false,
+        ) {
+            text.append(if (forMentions && !mentionable) " " else value)
+        }
         walk(parser.parse(body), leave = { if (it is Block || it is TableCell) text.append('\n') }) { node ->
             when (node) {
-                is Text -> text.append(node.literal)
-                is SoftLineBreak, is HardLineBreak -> text.append('\n')
-                is Code, is EscapedAt -> text.append(' ')
-                is FencedCodeBlock, is IndentedCodeBlock -> Unit
-                is Link -> if (isAutomatic(node, body)) return@walk text.append(' ').let { false }
-                is Image, is HtmlInline, is HtmlBlock -> return@walk false
+                is Text -> {
+                    text.append(node.literal)
+                }
+
+                is SoftLineBreak, is HardLineBreak -> {
+                    text.append('\n')
+                }
+
+                is Code -> {
+                    shown(node.literal)
+                }
+
+                is FencedCodeBlock -> {
+                    shown(node.literal)
+                }
+
+                is IndentedCodeBlock -> {
+                    shown(node.literal)
+                }
+
+                is EscapedAt -> {
+                    shown("@")
+                }
+
+                is Link -> {
+                    if (forMentions && isAutomatic(node, body)) {
+                        text.append(' ')
+                        return@walk false
+                    }
+                }
+
+                is Image, is HtmlInline, is HtmlBlock -> {
+                    return@walk false
+                }
             }
             true
         }
