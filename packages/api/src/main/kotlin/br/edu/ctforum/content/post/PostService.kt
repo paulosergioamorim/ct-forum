@@ -5,6 +5,7 @@ import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.Mentions
+import br.edu.ctforum.content.PostEdited
 import br.edu.ctforum.content.PostPublished
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.category.categoryNotFound
@@ -108,7 +109,9 @@ class PostService(
         }
         title?.let { post.title = it }
         body?.let { post.body = it }
-        post.editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
+        val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
+        post.editedAt = editedAt
+        events.publish(PostEdited(id, actorSub, body?.let { mentions.resolve(it, actorSub) }.orEmpty(), editedAt))
         return toResponse(post, actorSub)
     }
 

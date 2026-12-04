@@ -36,4 +36,13 @@ class NotificationPolicyTest {
             NotificationPolicy.recipientsOfComment(author, replied, setOf(replied, mentioned, author)),
         )
     }
+
+    @Test
+    fun `criterion 26 - an edit that mentions the person answered adds no MENTION for them`() {
+        val mentioned = UUID.randomUUID()
+        assertEquals(
+            listOf(Recipient(mentioned, MENTION)),
+            NotificationPolicy.recipientsOfCommentEdit(author, replied, setOf(replied, mentioned, author)),
+        )
+    }
 }

@@ -18,8 +18,26 @@ data class PostPublished(
     val occurredAt: Instant,
 ) : DomainEvent
 
+/** [mentionedSubs] is who the body mentions after an edit that sent a body; empty for an edit of the title alone. */
+data class PostEdited(
+    val postId: UUID,
+    val authorSub: UUID,
+    val mentionedSubs: Set<UUID>,
+    val occurredAt: Instant,
+) : DomainEvent
+
 /** [repliedToSub] is the author of what the comment answers: the parent comment, or the post for a root comment. */
 data class CommentPublished(
+    val commentId: UUID,
+    val postId: UUID,
+    val authorSub: UUID,
+    val repliedToSub: UUID,
+    val mentionedSubs: Set<UUID>,
+    val occurredAt: Instant,
+) : DomainEvent
+
+/** [mentionedSubs] is who the new body mentions; [repliedToSub] as in [CommentPublished]. */
+data class CommentEdited(
     val commentId: UUID,
     val postId: UUID,
     val authorSub: UUID,

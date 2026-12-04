@@ -1,6 +1,8 @@
 package br.edu.ctforum.notification
 
+import br.edu.ctforum.content.CommentEdited
 import br.edu.ctforum.content.CommentPublished
+import br.edu.ctforum.content.PostEdited
 import br.edu.ctforum.content.PostPublished
 import org.springframework.modulith.events.ApplicationModuleListener
 import org.springframework.stereotype.Component
@@ -25,6 +27,20 @@ class NotificationListener(
     fun on(event: CommentPublished) =
         notifications.record(
             NotificationPolicy.recipientsOfComment(event.authorSub, event.repliedToSub, event.mentionedSubs),
+            NotificationSource(event.authorSub, SourceType.COMMENT, event.commentId, event.postId, event.occurredAt),
+        )
+
+    @ApplicationModuleListener
+    fun on(event: PostEdited) =
+        notifications.record(
+            NotificationPolicy.recipientsOfPost(event.authorSub, event.mentionedSubs),
+            NotificationSource(event.authorSub, SourceType.POST, event.postId, event.postId, event.occurredAt),
+        )
+
+    @ApplicationModuleListener
+    fun on(event: CommentEdited) =
+        notifications.record(
+            NotificationPolicy.recipientsOfCommentEdit(event.authorSub, event.repliedToSub, event.mentionedSubs),
             NotificationSource(event.authorSub, SourceType.COMMENT, event.commentId, event.postId, event.occurredAt),
         )
 }

@@ -27,6 +27,17 @@ object NotificationPolicy {
         listOf(Recipient(repliedToSub, NotificationType.REPLY)).filter { it.sub != authorSub } +
             mentions(mentionedSubs, except = setOf(authorSub, repliedToSub))
 
+    /**
+     * An edited comment tells whom it now mentions, but never with a `MENTION` the person it answers, who is told by the
+     * reply (criterion 26), even if this event is consumed first. Whoever was already told about this comment is left
+     * as is by the storage (criteria 24 and 25). An edited post follows [recipientsOfPost].
+     */
+    fun recipientsOfCommentEdit(
+        authorSub: UUID,
+        repliedToSub: UUID,
+        mentionedSubs: Set<UUID>,
+    ): List<Recipient> = mentions(mentionedSubs, except = setOf(authorSub, repliedToSub))
+
     private fun mentions(
         mentionedSubs: Set<UUID>,
         except: Set<UUID>,

@@ -1,6 +1,7 @@
 package br.edu.ctforum.content.comment
 
 import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.CommentEdited
 import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
@@ -58,7 +59,7 @@ class CommentService(
                 commentId = saved.getId(),
                 postId = postId,
                 authorSub = authorSub,
-                repliedToSub = parent?.authorSub ?: posts.authorOf(postId),
+                repliedToSub = repliedTo(postId, parent),
                 mentionedSubs = mentions.resolve(body, authorSub),
                 occurredAt = saved.createdAt,
             ),
@@ -129,7 +130,18 @@ class CommentService(
         val comment = find(id)
         ContentPolicy.requireEditable(comment.authorSub, actorSub, comment.status, comment.createdAt, clock.instant())
         comment.body = body
-        comment.editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
+        val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
+        comment.editedAt = editedAt
+        events.publish(
+            CommentEdited(
+                commentId = id,
+                postId = comment.postId,
+                authorSub = actorSub,
+                repliedToSub = repliedTo(comment.postId, comment.parentId?.let(::find)),
+                mentionedSubs = mentions.resolve(body, actorSub),
+                occurredAt = editedAt,
+            ),
+        )
         return toResponse(comment, actorSub)
     }
 
@@ -142,6 +154,12 @@ class CommentService(
         ContentPolicy.requireAuthorOfActive(comment.authorSub, actorSub, comment.status)
         comment.status = ContentStatus.DELETED_BY_AUTHOR
     }
+
+    /** Whom a comment answers: the author of its [parent], or of the post when it is a root. */
+    private fun repliedTo(
+        postId: UUID,
+        parent: Comment?,
+    ): UUID = parent?.authorSub ?: posts.authorOf(postId)
 
     private fun find(id: UUID): Comment = comments.findById(id).orElseThrow { commentNotFound() }
 
