@@ -5,7 +5,7 @@ import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.shared.DomainEvents
 import br.edu.ctforum.shared.FailedEventResubmission
 import br.edu.ctforum.support.IntegrationTest
-import br.edu.ctforum.support.NotificationFixture
+import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestUser
 import org.junit.jupiter.api.AfterEach
@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
 @TestPropertySource(properties = ["spring.modulith.events.staleness.check-interval=PT0.2S"])
 @Import(TestJwtConfig::class)
 @ExtendWith(OutputCaptureExtension::class)
-class NotificationDeliveryTest : NotificationFixture() {
+class NotificationListenerDeliveryTest : ServiceNotificationFixture() {
     @Autowired
     lateinit var resubmission: FailedEventResubmission
 

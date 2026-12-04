@@ -1,14 +1,14 @@
 package br.edu.ctforum.integration.notification
 
+import br.edu.ctforum.profile.CourseService
 import br.edu.ctforum.shared.FailedEventResubmission
 import br.edu.ctforum.support.IntegrationTest
-import br.edu.ctforum.support.NotificationFixture
+import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig
+import br.edu.ctforum.support.assertRefused
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
-import org.springframework.http.MediaType
-import org.springframework.test.web.servlet.post
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -16,7 +16,10 @@ import kotlin.test.assertTrue
 /** Plan notificacao-mencao S3, criteria 17-23, over HTTP; the parsing cases are in `ContentPolicyMentionTest`. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
-class NotificationMentionTest : NotificationFixture() {
+class NotificationListenerMentionTest : ServiceNotificationFixture() {
+    @Autowired
+    lateinit var courses: CourseService
+
     @Autowired
     lateinit var resubmission: FailedEventResubmission
 
@@ -95,25 +98,11 @@ class NotificationMentionTest : NotificationFixture() {
     @Test
     fun `criterion 22 - a mentioned user who cannot write in the category is notified anyway`() {
         val admin = user(role = "ADMIN")
-        val courseId =
-            mvc
-                .post("/api/v1/courses") {
-                    header("Authorization", admin.auth)
-                    contentType = MediaType.APPLICATION_JSON
-                    content = json("name" to "curso ${UUID.randomUUID()}")
-                }.andExpect { status { isCreated() } }
-                .body()["id"]
-                .asString()
-        val restricted = createCategory()
-        jdbc.update(
-            "INSERT INTO category_course (category_id, course_id) VALUES (?, ?)",
-            UUID.fromString(restricted),
-            UUID.fromString(courseId),
-        )
+        val restricted = createCategory(listOf(courses.create("curso ${UUID.randomUUID()}").id))
         val outsider = user()
         val postId = publish(admin, "chamando @${outsider.nickname}", category = restricted)
 
-        commentRequest(postId, outsider, "não posso").isProblem(403, "course_not_allowed")
+        assertRefused(403, "course_not_allowed") { comment(postId, outsider, "não posso") }
         assertEquals(postId, inbox(outsider).single()["sourceId"].asString())
     }
 
@@ -173,5 +162,53 @@ class NotificationMentionTest : NotificationFixture() {
         val previews = inbox(mentioned).map { it["preview"].asString() }
         assertEquals(listOf(199, 199), previews.map { it.length })
         assertTrue(previews.all { it.endsWith("x") })
+    }
+
+    @Test
+    fun `criteria 1 and 2 - a mention in code tells nobody, one in the text is told`() {
+        val inCode = user()
+        val inText = user()
+        val author = user()
+        val postId = publish(author, "`@${inCode.nickname}` e **@${inText.nickname}**")
+        comment(postId, author, "```\n@${inCode.nickname}\n```")
+
+        assertEquals(listOf(postId), inbox(inText).map { it["sourceId"].asString() })
+        assertTrue(inbox(inCode).isEmpty())
+    }
+
+    @Test
+    fun `criterion 4 - taking a mention out of code tells, putting it in bold does not tell again`() {
+        val mentioned = user()
+        val author = user()
+        val postId = publish(author, "`@${mentioned.nickname}`")
+        val commentId = comment(postId, author, "`@${mentioned.nickname}`")
+        assertTrue(inbox(mentioned).isEmpty())
+
+        for ((target, id) in listOf("posts" to postId, "comments" to commentId)) {
+            for (body in listOf("@${mentioned.nickname}", "**@${mentioned.nickname}**")) {
+                change(target, id, author, "body" to body)
+                settle()
+            }
+        }
+
+        assertEquals(setOf(postId, commentId), inbox(mentioned).map { it["sourceId"].asString() }.toSet())
+        assertEquals(2, inbox(mentioned).size)
+    }
+
+    @Test
+    fun `a table with too many cells is 400, and one already stored does not break the notifications`() {
+        val huge = "|".repeat(816) + "\n" + "-|".repeat(815) + "\n" + "x\n".repeat(1226) + "x"
+        val mentioned = user()
+        val author = user()
+        val postId = publish(author)
+        val commentId = comment(postId, author, "@${mentioned.nickname}")
+
+        assertRefused(400, "validation_failed") { publish(author, huge) }
+        assertRefused(400, "validation_failed") { comment(postId, author, huge) }
+        assertRefused(400, "validation_failed") { change("comments", commentId, author, "body" to huge) }
+
+        settle()
+        jdbc.update("UPDATE comment SET body = ? WHERE id = ?", huge, UUID.fromString(commentId))
+        assertEquals(1, inbox(mentioned).size)
     }
 }

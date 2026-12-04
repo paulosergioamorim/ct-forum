@@ -1,0 +1,131 @@
+package br.edu.ctforum.integration.notification
+
+import br.edu.ctforum.support.IntegrationTest
+import br.edu.ctforum.support.NotificationFixture
+import br.edu.ctforum.support.TestJwtConfig
+import br.edu.ctforum.support.TestUser
+import org.junit.jupiter.api.Test
+import org.springframework.context.annotation.Import
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import java.sql.Timestamp
+import java.util.Base64
+import java.util.UUID
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** `NotificationController`: HTTP contract of the list and of the marking routes. */
+@IntegrationTest
+@Import(TestJwtConfig::class)
+class NotificationControllerTest : NotificationFixture() {
+    private fun unread(user: TestUser) =
+        mvc
+            .get("/api/v1/notifications/unread-count") { header("Authorization", user.auth) }
+            .andExpect { status { isOk() } }
+            .body()["count"]
+            .asInt()
+
+    private fun read(
+        user: TestUser,
+        id: Any,
+    ) = mvc.post("/api/v1/notifications/$id/read") { header("Authorization", user.auth) }
+
+    private fun readAll(user: TestUser) = mvc.post("/api/v1/notifications/read-all") { header("Authorization", user.auth) }
+
+    private fun readAt(id: String) =
+        jdbc.queryForObject("SELECT read_at FROM notification WHERE id = ?", Timestamp::class.java, UUID.fromString(id))
+
+    /** A user with [howMany] notifications, each from its own comment. */
+    private fun notified(howMany: Int): TestUser {
+        val me = user()
+        val other = user()
+        val postId = publish(me)
+        repeat(howMany) { comment(postId, other) }
+        settle()
+        return me
+    }
+
+    @Test
+    fun `criterion 28 - the count has every unread notification of the caller, removed content included`() {
+        val me = notified(3)
+        notified(1)
+        val newest = inbox(me).first()
+        jdbc.update("UPDATE comment SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(newest["sourceId"].asString()))
+
+        assertEquals(3, unread(me))
+        assertEquals(0, unread(user()))
+        mvc.get("/api/v1/notifications/unread-count").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `criterion 32 - a banned user reads but does not mark`() {
+        val me = notified(1)
+        val id = inbox(me).single()["id"].asString()
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", me.sub)
+
+        read(me, id).isProblem(403, "user_banned")
+        readAll(me).isProblem(403, "user_banned")
+        list(me).andExpect { status { isOk() } }
+        assertEquals(1, unread(me))
+    }
+
+    @Test
+    fun `criterion 4 - the list holds only the caller's notifications, newest first, in pages`() {
+        val me = user()
+        val other = user()
+        val mine = publish(me)
+        val theirs = publish(other)
+        val ids =
+            List(25) {
+                val id = comment(mine, other, "n$it")
+                settle()
+                id
+            }
+        comment(theirs, me)
+        settle()
+
+        val first = list(me).andExpect { status { isOk() } }.body()
+        assertEquals(
+            ids.reversed().take(20),
+            first["items"]
+                .iterator()
+                .asSequence()
+                .map { it["sourceId"].asString() }
+                .toList(),
+        )
+        val rest = list(me, "?cursor=${first["nextCursor"].asString()}").andExpect { status { isOk() } }.body()
+        assertEquals(
+            ids.reversed().drop(20),
+            rest["items"]
+                .iterator()
+                .asSequence()
+                .map { it["sourceId"].asString() }
+                .toList(),
+        )
+        assertTrue(rest["nextCursor"].isNull)
+        val exact = list(me, "?limit=25").body()
+        assertEquals(25, exact["items"].size())
+        assertTrue(exact["nextCursor"].isNull)
+        assertEquals(1, list(me, "?limit=1").body()["items"].size())
+        assertEquals(1, inbox(other).size)
+        mvc.get("/api/v1/notifications").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `criterion 5 - a limit outside 1 to 50 is validation_failed and a bad cursor is invalid_cursor`() {
+        val me = user()
+        for (bad in listOf("0", "51", "-1", "abc")) list(me, "?limit=$bad").isProblem(400, "validation_failed")
+        list(me, "?limit=50").andExpect { status { isOk() } }
+        val notAnId = Base64.getUrlEncoder().withoutPadding().encodeToString("garbage".toByteArray())
+        for (bad in listOf("abc!!", "", notAnId)) list(me, "?cursor=$bad").isProblem(400, "invalid_cursor")
+    }
+
+    @Test
+    fun `marking one and marking all answer 204`() {
+        val me = notified(2)
+        read(me, inbox(me).first()["id"].asString()).andExpect { status { isNoContent() } }
+        assertEquals(1, unread(me))
+        readAll(me).andExpect { status { isNoContent() } }
+        assertEquals(0, unread(me))
+    }
+}

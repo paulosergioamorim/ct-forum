@@ -4,9 +4,10 @@ import br.edu.ctforum.content.CommentEdited
 import br.edu.ctforum.content.PostEdited
 import br.edu.ctforum.shared.DomainEvent
 import br.edu.ctforum.support.IntegrationTest
-import br.edu.ctforum.support.NotificationFixture
+import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestUser
+import br.edu.ctforum.support.assertRefused
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
@@ -20,7 +21,7 @@ import kotlin.test.assertTrue
 @IntegrationTest
 @RecordApplicationEvents
 @Import(TestJwtConfig::class)
-class NotificationEditTest : NotificationFixture() {
+class NotificationListenerEditTest : ServiceNotificationFixture() {
     @Autowired
     lateinit var published: ApplicationEvents
 
@@ -29,7 +30,7 @@ class NotificationEditTest : NotificationFixture() {
         id: String,
         author: TestUser,
         body: String,
-    ) = editRequest(target, id, author, "body" to body).andExpect { status { isOk() } }
+    ) = change(target, id, author, "body" to body)
 
     private fun edits(): Long =
         published
@@ -99,7 +100,7 @@ class NotificationEditTest : NotificationFixture() {
         val mentioned = user()
         val postId = publish(author)
 
-        editRequest("posts", postId, author, "title" to "para @${mentioned.nickname}").andExpect { status { isOk() } }
+        change("posts", postId, author, "title" to "para @${mentioned.nickname}")
 
         assertTrue(inbox(mentioned).isEmpty())
     }
@@ -116,9 +117,9 @@ class NotificationEditTest : NotificationFixture() {
         jdbc.update("UPDATE comment SET created_at = now() - INTERVAL '16 minutes' WHERE id = ?", UUID.fromString(oldId))
         val body = "body" to "@${mentioned.nickname}"
 
-        editRequest("posts", postId, stranger, body).isProblem(403, "not_author")
-        editRequest("comments", deletedId, author, body).isProblem(409, "content_removed")
-        editRequest("comments", oldId, author, body).isProblem(422, "edit_window_closed")
+        assertRefused(403, "not_author") { change("posts", postId, stranger, body) }
+        assertRefused(409, "content_removed") { change("comments", deletedId, author, body) }
+        assertRefused(422, "edit_window_closed") { change("comments", oldId, author, body) }
 
         assertEquals(0, edits())
         assertTrue(inbox(mentioned).isEmpty())

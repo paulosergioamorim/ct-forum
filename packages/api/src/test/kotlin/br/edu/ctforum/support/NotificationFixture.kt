@@ -2,7 +2,6 @@ package br.edu.ctforum.support
 
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
@@ -11,9 +10,7 @@ import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
-import java.time.Duration
 import java.util.UUID
-import kotlin.test.assertTrue
 
 /** A user of a test: its `sub`, its nickname and the header that authenticates it. */
 class TestUser(
@@ -22,16 +19,10 @@ class TestUser(
     val auth: String,
 )
 
-/** What the notification suites share: users, content created over HTTP, and waiting for the asynchronous listeners. */
-abstract class NotificationFixture {
+/** What the HTTP suites share: users and content created over HTTP. */
+abstract class NotificationFixture : NotificationWaiting() {
     @Autowired
     lateinit var mvc: MockMvc
-
-    @Autowired
-    lateinit var jdbc: JdbcTemplate
-
-    @Autowired
-    lateinit var mapper: JsonMapper
 
     private val admin by lazy { user(role = "ADMIN") }
     protected val categoryId: String by lazy { createCategory() }
@@ -123,28 +114,6 @@ abstract class NotificationFixture {
         id: String,
         author: TestUser,
     ) = mvc.delete("/api/v1/$target/$id") { header("Authorization", author.auth) }.andExpect { status { isNoContent() } }
-
-    protected fun publications(): Int = count("SELECT count(*) FROM event_publication")
-
-    protected fun count(
-        sql: String,
-        vararg args: Any,
-    ): Int = requireNotNull(jdbc.queryForObject(sql, Int::class.java, *args))
-
-    protected fun await(
-        what: String,
-        timeout: Duration = Duration.ofSeconds(10),
-        condition: () -> Boolean,
-    ) {
-        val deadline = System.nanoTime() + timeout.toNanos()
-        while (!condition()) {
-            assertTrue(System.nanoTime() < deadline, "timed out waiting for $what")
-            Thread.sleep(20)
-        }
-    }
-
-    /** Every publication was consumed (a consumed one is deleted), so "no notification" can be asserted too. */
-    protected fun settle() = await("the listeners to finish") { publications() == 0 }
 
     protected fun list(
         user: TestUser,

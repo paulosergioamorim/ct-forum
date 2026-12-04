@@ -13,7 +13,7 @@ import br.edu.ctforum.notification.SourceType
 import br.edu.ctforum.shared.DomainEvent
 import br.edu.ctforum.shared.FailedEventResubmission
 import br.edu.ctforum.support.IntegrationTest
-import br.edu.ctforum.support.NotificationFixture
+import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestUser
 import org.junit.jupiter.api.Test
@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 /** Plan notificacao-mencao, settled mid-build: one post or comment creates at most 10 `MENTION`s, edits included. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
-class NotificationMentionCapTest : NotificationFixture() {
+class NotificationListenerMentionCapTest : ServiceNotificationFixture() {
     @Autowired
     lateinit var notifications: NotificationService
 
@@ -51,7 +51,7 @@ class NotificationMentionCapTest : NotificationFixture() {
         author: TestUser,
         body: String,
     ) {
-        editRequest(target, id, author, "body" to body).andExpect { status { isOk() } }
+        change(target, id, author, "body" to body)
         settle()
     }
 
@@ -154,7 +154,7 @@ class NotificationMentionCapTest : NotificationFixture() {
             """,
         )
         try {
-            editRequest("posts", postId, author, "body" to at(added)).andExpect { status { isOk() } }
+            change("posts", postId, author, "body" to at(added))
             await("the publication to fail") { count("SELECT count(*) FROM event_publication WHERE status = 'FAILED'") == 1 }
         } finally {
             jdbc.execute("DROP TRIGGER refuse_edit ON notification")
