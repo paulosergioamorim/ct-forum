@@ -88,14 +88,19 @@ object ContentPolicy {
         return parentDepth + 1
     }
 
+    /** A comment says something: one left empty by the removal of an address is refused (plan markdown criterion 18). */
+    fun requireCommentBody(body: String) {
+        if (body.isEmpty()) throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "The comment is empty.")
+    }
+
     /**
-     * The nicknames a body mentions, lowercased, each once, in the order they first appear (criteria 17 and 20): an
-     * `@` at the start or after a character outside `[A-Za-z0-9_]`, so an e-mail address mentions nobody, followed by
-     * the longest run of those characters.
+     * The nicknames a body mentions, lowercased, each once, in the order they first appear (criteria 17 and 20): in the
+     * text the body displays as Markdown ([Markdown.mentionableText], so code mentions nobody), an `@` at the start or
+     * after a character outside `[A-Za-z0-9_]`, followed by the longest run of those characters.
      */
     fun mentionedNicknames(body: String): List<String> =
         MENTION
-            .findAll(body)
+            .findAll(Markdown.mentionableText(body))
             .map { it.groupValues[1].lowercase() }
             .distinct()
             .toList()

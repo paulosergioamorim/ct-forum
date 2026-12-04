@@ -1,7 +1,9 @@
 package br.edu.ctforum.content.post
 
 import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.BODY_FORMAT
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Parameter
@@ -76,7 +78,7 @@ data class SearchPage(
     val nextCursor: String?,
 )
 
-/** Text is trimmed before the length rules apply. */
+/** Text is trimmed before the length rules apply; the body keeps the indentation of its first line ([Markdown.trim]). */
 class CreatePostRequest(
     title: String?,
     body: String?,
@@ -85,8 +87,9 @@ class CreatePostRequest(
     @field:Size(min = 3, max = 150)
     val title: String? = title?.trim()
 
+    @field:Schema(description = BODY_FORMAT)
     @field:Size(max = 10000)
-    val body: String? = body?.trim()
+    val body: String? = body?.let(Markdown::trim)
 }
 
 class UpdatePostRequest(
@@ -96,8 +99,9 @@ class UpdatePostRequest(
     @field:Size(min = 3, max = 150)
     val title: String? = title?.trim()
 
+    @field:Schema(description = BODY_FORMAT)
     @field:Size(max = 10000)
-    val body: String? = body?.trim()
+    val body: String? = body?.let(Markdown::trim)
 }
 
 @RestController
@@ -107,7 +111,12 @@ class PostController(
 ) {
     @PostMapping("/categories/{categoryId}/posts", produces = ["application/json"])
     @ResponseStatus(HttpStatus.CREATED)
-    @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
+    @ApiResponse(
+        responseCode = "400",
+        description =
+            "Invalid body (`validation_failed`) or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), " +
+                "or a bare address of another scheme (`link_not_allowed`)",
+    )
     @ApiResponse(
         responseCode = "403",
         description = "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
@@ -157,7 +166,13 @@ class PostController(
     ): PostResponse = posts.get(id, jwt.subjectId)
 
     @PatchMapping("/posts/{id}", produces = ["application/json"])
-    @ApiResponse(responseCode = "400", description = "Invalid body or neither title nor body sent (code `validation_failed`)")
+    @ApiResponse(
+        responseCode = "400",
+        description =
+            "Invalid body or neither title nor body sent (`validation_failed`), " +
+                "or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), " +
+                "or a bare address of another scheme (`link_not_allowed`)",
+    )
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
     @ApiResponse(responseCode = "409", description = "Post deleted or removed (code `content_removed`)")

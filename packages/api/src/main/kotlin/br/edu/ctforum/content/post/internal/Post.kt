@@ -1,6 +1,7 @@
 package br.edu.ctforum.content.post.internal
 
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.shared.UuidEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -20,11 +21,22 @@ class Post(
     val authorSub: UUID,
     @Column(name = "title", nullable = false, length = 150)
     var title: String,
-    @Column(name = "body", nullable = false, length = 10000)
-    var body: String,
+    body: String,
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: Instant,
 ) : UuidEntity() {
+    @Column(name = "body", nullable = false, length = 10000)
+    var body: String = body
+        set(value) {
+            field = value
+            bodyText = Markdown.plainText(value)
+        }
+
+    /** The body as it reads, kept with it: what the search indexes (plan markdown door 4). */
+    @Column(name = "body_text", nullable = false)
+    var bodyText: String = Markdown.plainText(body)
+        protected set
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     var status: ContentStatus = ContentStatus.ACTIVE
