@@ -85,7 +85,6 @@ class MarkdownAcceptTest {
             "<javascript:y()>" to "javascript:y()",
             "[f](ftp://x/y)" to "f",
             "[t](tel:123)" to "t",
-            "<ftp://x/y>" to "ftp://x/y",
             "[a](JaVaScRiPt:y())" to "a",
             "[a](javascript&#58;y())" to "a",
             "[a](java&#9;script:y)" to "a",
@@ -147,7 +146,7 @@ class MarkdownAcceptTest {
             "[r]: x:1\r\n[s]: https://ok\r\n[r] [s]" to "[s]: https://ok\r\nr [s]",
             "> [r]: x:1\n> [r]" to "> \n> r",
             "[r]:\n  x:1\n  'título'\n\ntexto" to "texto",
-            "ftp://x/y e [a](x:1)" to "ftp://x/y e a",
+            "ftp:y e [a](x:1)" to "ftp:y e a",
             "| \\\\| [a](x:1) |\n|---|" to "| \\\\| a |\n|---|",
             // a scheme has at least two characters, so this is only text
             "<x:3> [a](x:1)" to "<x:3> a",
@@ -159,12 +158,51 @@ class MarkdownAcceptTest {
         assertCleaned(
             "[[a](x:1)](javascript:y)" to "a",
             "[[[a](x:1)](x:2)](x:3)" to "a",
-            "[<ftp://x>](javascript:y)" to "ftp://x",
+            "[<xx:y>](javascript:y)" to "xx:y",
             "[a](x:1)\n\n    b" to "a\n\n    b",
             "[r]: x:1\n\n    @ana" to "    @ana",
         )
         assertRefused("image_not_allowed", "[!](x:1)[a](https://y)")
         assertRefused("html_not_allowed", "<[b](x:1)>")
         assertRefused("validation_failed", "[".repeat(40) + "a" + "](x:1)".repeat(40))
+    }
+
+    @Test
+    fun `a body whose tables ask for too many cells is refused, and a stored one is still read`() {
+        // under the comment limit of 5000 characters, a million cells once the short rows are padded
+        val huge = "|".repeat(816) + "\n" + "-|".repeat(815) + "\n" + "x\n".repeat(1226) + "x"
+        assertRefused("validation_failed", huge)
+        assertEquals(true, Markdown.plainText("$huge @ana").endsWith("x x @ana"))
+        assertEquals(true, Markdown.mentionableText("$huge @ana").contains("@ana"))
+
+        val large = "|a".repeat(100) + "|\n" + "|-".repeat(100) + "|\n" + "|b|\n".repeat(150)
+        assertKept(large)
+        // the limit is for the body, not for each table
+        assertRefused("validation_failed", "$large\n$large")
+    }
+
+    @Test
+    fun `criterion 26 - a bare address of another scheme is refused, written as such or left by a removal`() {
+        assertRefused(
+            "link_not_allowed",
+            "javascript://x%0Aalert(1)",
+            "veja ftp://x/y",
+            "data://text/html,x",
+            "**VBScript://x**",
+            "| a |\n|---|\n| ftp://x |",
+            "<javascript://x%0Aalert(1)>",
+            "<ftp://x/y>",
+            "[ftp://x](javascript:y)",
+            "jdbc:postgresql://localhost/forum",
+        )
+        assertKept(
+            "`ftp://x`",
+            "```\njdbc:postgresql://localhost/forum\n```",
+            "[ftp://x](https://x.com)",
+            "https://x.com http://y.com www.z.com a@b.com",
+            "ftp:y javascript:z()",
+        )
+        assertRefused("html_not_allowed", "ftp://x <b>")
+        assertRefused("image_not_allowed", "ftp://x ![a](y.png)")
     }
 }

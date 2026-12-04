@@ -1,9 +1,9 @@
 # Markdown no corpo de posts e comentários
 
 **Approved**: 2026-12-04 - user: "@.specs/features/markdown/ implemente"
-**Settled mid-build:** none
-**Review:**
-**Fix pass:**
+**Settled mid-build:** 2026-12-04, endereço solto de outro esquema (`javascript://x`, `ftp://x`, ou o que sobra de `<javascript://x>`) - user: "Recusar com 400" (criterion 26, AD-042)
+**Review:** sent at 77d06b7
+**Fix pass:** done - F1: no máximo 20000 células de tabela por corpo (400 `validation_failed`), e um corpo já gravado acima do limite do parser é lido sem tabelas, na leitura e na migration; F2: endereço solto de outro esquema é 400 `link_not_allowed` (decisão do usuário, criterion 26), e o fuzz relê com links automáticos; F4: o campo `body` das requisições descreve o formato no `openapi.json`. F3 não mudou: remover os colchetes pode fazer o texto virar outra marcação (`[# T](x:1)`), e evitar isso exigiria inserir escapes no corpo, contra o critério 16
 
 ## Problem
 
@@ -44,7 +44,7 @@ sequenceDiagram
 | domain | `body` era texto livre, agora é CommonMark com extensões GFM e sem HTML; o título continua texto puro. Quem lê `body` hoje: respostas de post e comentário, previews, busca e menções |
 | stored data | `post` ganha o texto sem marcação, preenchido para os posts existentes; o `body` já gravado não é reescrito |
 | readers | fila de moderação e lista de notificações passam a receber preview sem marcação; a busca deixa de achar endereços de link (AD-041) |
-| contract | corpo com HTML ou imagem passa a ser recusado, e o que é aceito pode voltar sem o endereço de um link; o começo do corpo deixa de ser aparado como o resto do texto (AD-013): a indentação da primeira linha é mantida (AD-040) |
+| contract | corpo com HTML, imagem, endereço solto de outro esquema ou tabelas com mais de 20000 células passa a ser recusado, e o que é aceito pode voltar sem o endereço de um link; o começo do corpo deixa de ser aparado como o resto do texto (AD-013): a indentação da primeira linha é mantida (AD-042) |
 
 ```mermaid
 erDiagram
@@ -135,6 +135,9 @@ Ninguém publica um link que executa algo, nem uma imagem de fora.
 18. IF o corpo de um comentário fica vazio depois da remoção THEN the system SHALL responder 400 `validation_failed` sem gravar
     - comentário só com `[](javascript:y())` → 400
 
+26. IF o corpo tem, fora de código, um endereço solto que o Markdown lê como link com esquema diferente de `http`, `https` ou `mailto` THEN the system SHALL responder 400 `link_not_allowed` sem gravar e sem publicar evento
+    - `javascript://x`, `ftp://x/y`, `<ftp://x/y>` → 400; entre crases, como texto de um link ou sem `//` (`ftp:y`) → aceito
+
 ### S4: preview sem marcação (P2)
 
 Quem lê uma notificação ou a fila de moderação vê texto, não marcação.
@@ -181,6 +184,7 @@ A busca acha o que se lê, não a marcação.
 | Preview | sem marcação | usuário escolheu "Texto sem marcação" | y |
 | HTML | recusado fora de código; substitui as escolhas anteriores de aceitar e limpar | usuário: "acho que é melhor então NÃO PERMITIR HTML"; escolheu "Recusa com 400" | y |
 | Links | endereço removido e o resto salvo; só `http`, `https`, `mailto` e relativos | usuário: "a policy também deve abrangir onerror, onclick= e links javascript"; escolheu "Remove e salva" e "Só http, https, mailto" | y |
+| Endereço solto de outro esquema | recusado com 400 `link_not_allowed` | usuário: "Recusar com 400", sobre o achado F2 da revisão | y |
 | Imagens | recusadas | usuário: "imagens vão ser adicionados depois como anexos a parte, salvos no s3 da aplicação, não admite imagens vindas de fora" | y |
 | Título | texto puro | usuário escolheu "Texto puro" | y |
 | Busca | indexa só o texto | usuário escolheu "Indexar só o texto" | y |

@@ -2,6 +2,7 @@ package br.edu.ctforum
 
 import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.shared.ApiException
+import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.node.AbstractVisitor
@@ -18,9 +19,13 @@ import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Plan markdown criteria 16 and 17 over random bodies, read back with a parser that is not the application's. */
+/** Plan markdown criteria 16 and 17 over random bodies, read back with the plain commonmark parser of the same dialect. */
 class MarkdownFuzzTest {
-    private val plain = Parser.builder().extensions(listOf(TablesExtension.create(), StrikethroughExtension.create())).build()
+    private val plain =
+        Parser
+            .builder()
+            .extensions(listOf(TablesExtension.create(), StrikethroughExtension.create(), AutolinkExtension.create()))
+            .build()
 
     private val pieces =
         listOf(
@@ -80,6 +85,9 @@ class MarkdownFuzzTest {
             "&#58;",
             "www.a.com",
             "a@b.com",
+            "ftp://x",
+            "//",
+            "<ftp://x>",
         )
 
     private fun forbidden(body: String): List<String> {

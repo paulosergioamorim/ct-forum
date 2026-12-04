@@ -45,10 +45,24 @@ class MarkdownSearchMigrationTest {
                         it.execute()
                     }
 
+                // a body written as free text can ask for more table cells than the parser allows
+                val huge = "|".repeat(816) + "\n" + "-|".repeat(815) + "\n" + "x\n".repeat(1226) + "tabelagigante"
+                connection
+                    .prepareStatement(
+                        """
+                        insert into post (id, category_id, author_sub, title, body, created_at)
+                        values (uuidv7(), '$category', gen_random_uuid(), 'Tabela', ?, now())
+                        """,
+                    ).use {
+                        it.setString(1, huge)
+                        it.execute()
+                    }
+
                 flyway.target("latest").load().migrate()
 
                 fun matching(word: String) =
                     connection.one("select count(*) from post where search_vector @@ websearch_to_tsquery('portuguese_unaccent', '$word')")
+                assertEquals("1", matching("tabelagigante"))
                 assertEquals("1201", matching("calculo"))
                 assertEquals("1201", matching("trecho"))
                 assertEquals("1201", matching("negrito"))

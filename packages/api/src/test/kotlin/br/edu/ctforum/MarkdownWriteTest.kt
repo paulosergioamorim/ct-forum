@@ -169,4 +169,40 @@ class MarkdownWriteTest : NotificationFixture() {
         assertEquals("antes", bodyOf("comment", commentId))
         assertEquals("", bodyOf("post", publish(author, "[](javascript:y())")))
     }
+
+    @Test
+    fun `a table with too many cells is 400, and one already stored does not break the notifications`() {
+        val huge = "|".repeat(816) + "\n" + "-|".repeat(815) + "\n" + "x\n".repeat(1226) + "x"
+        val mentioned = user()
+        val author = user()
+        val postId = publish(author)
+        val commentId = comment(postId, author, "@${mentioned.nickname}")
+
+        postRequest(author, huge).isProblem(400, "validation_failed")
+        commentRequest(postId, author, huge).isProblem(400, "validation_failed")
+        editRequest("comments", commentId, author, "body" to huge).isProblem(400, "validation_failed")
+
+        settle()
+        jdbc.update("update comment set body = ? where id = ?", huge, UUID.fromString(commentId))
+        assertEquals(1, inbox(mentioned).size)
+    }
+
+    @Test
+    fun `criterion 26 - a bare address of another scheme is 400, nothing is stored or published`() {
+        val author = user()
+        val postId = publish(author, "antes")
+        val commentId = comment(postId, author, "antes")
+        val stored = rows(author)
+        val sent = events()
+
+        postRequest(author, "ftp://x/y").isProblem(400, "link_not_allowed")
+        commentRequest(postId, author, "<javascript://x%0Aalert(1)>").isProblem(400, "link_not_allowed")
+        editRequest("posts", postId, author, "body" to "ftp://x/y").isProblem(400, "link_not_allowed")
+        editRequest("comments", commentId, author, "body" to "ftp://x/y").isProblem(400, "link_not_allowed")
+
+        assertEquals(stored, rows(author))
+        assertEquals(sent, events())
+        assertEquals("antes", bodyOf("post", postId))
+        assertEquals("antes", bodyOf("comment", commentId))
+    }
 }

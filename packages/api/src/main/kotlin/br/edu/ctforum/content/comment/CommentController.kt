@@ -1,11 +1,13 @@
 package br.edu.ctforum.content.comment
 
 import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.BODY_FORMAT
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -59,6 +61,7 @@ class CreateCommentRequest(
     val parentId: UUID?,
 ) {
     @field:NotNull
+    @field:Schema(description = BODY_FORMAT)
     @field:Size(min = 1, max = 5000)
     val body: String? = body?.let(Markdown::trim)
 }
@@ -67,6 +70,7 @@ class UpdateCommentRequest(
     body: String?,
 ) {
     @field:NotNull
+    @field:Schema(description = BODY_FORMAT)
     @field:Size(min = 1, max = 5000)
     val body: String? = body?.let(Markdown::trim)
 }
@@ -80,7 +84,9 @@ class CommentController(
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(
         responseCode = "400",
-        description = "Invalid body (`validation_failed`) or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`)",
+        description =
+            "Invalid body (`validation_failed`) or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), " +
+                "or a bare address of another scheme (`link_not_allowed`)",
     )
     @ApiResponse(
         responseCode = "403",
@@ -109,7 +115,9 @@ class CommentController(
     @PatchMapping("/comments/{id}", produces = ["application/json"])
     @ApiResponse(
         responseCode = "400",
-        description = "Invalid body (`validation_failed`) or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`)",
+        description =
+            "Invalid body (`validation_failed`) or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), " +
+                "or a bare address of another scheme (`link_not_allowed`)",
     )
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown comment (code `comment_not_found`)")
