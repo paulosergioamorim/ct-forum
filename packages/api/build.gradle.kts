@@ -78,7 +78,7 @@ tasks.register<Test>("updateOpenApi") {
     testClassesDirs = sourceSets["test"].output.classesDirs
     classpath = sourceSets["test"].runtimeClasspath
     useJUnitPlatform()
-    filter { includeTestsMatching("br.edu.ctforum.web.OpenApiContractTest") }
+    filter { includeTestsMatching("br.edu.ctforum.integration.web.OpenApiContractTest") }
     systemProperty("openapi.update", "true")
     systemProperty(
         "openapi.file",
