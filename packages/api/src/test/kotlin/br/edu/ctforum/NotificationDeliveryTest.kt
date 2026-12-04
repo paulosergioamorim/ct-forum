@@ -246,4 +246,69 @@ class NotificationDeliveryTest : NotificationFixture() {
         settle()
         assertEquals(1, notificationsOf(author))
     }
+
+    /** Copies of the failed publication, a day older, so they are read before it, with a content that cannot be read. */
+    private fun addUnreadable(
+        payload: String,
+        attempts: Int,
+        copies: Int = 1,
+    ) = jdbc.update(
+        """
+        insert into event_publication
+            (id, listener_id, event_type, serialized_event, publication_date, status, completion_attempts)
+        select gen_random_uuid(), listener_id, event_type, ?, publication_date - interval '1 day', 'FAILED', ?
+        from event_publication, generate_series(1, ?) where serialized_event like '%commentId%'
+        """,
+        payload,
+        attempts,
+        copies,
+    )
+
+    private fun abandoned(attempts: Int) =
+        count("select count(*) from event_publication where status = 'ABANDONED' and completion_attempts = ?", attempts)
+
+    @Test
+    fun `unreadable publications are set aside and do not hold back a newer one`(output: CapturedOutput) {
+        val author = failedComment()
+        age(minutes = 2)
+        addUnreadable("{}", attempts = 1, copies = 3)
+
+        resubmission.resubmit()
+
+        await("the readable publication to be consumed") { publications() == 3 }
+        assertEquals(1, notificationsOf(author))
+        // Set aside without spending an attempt, and said so once each.
+        assertEquals(3, abandoned(attempts = 1))
+        val ids = jdbc.queryForList("select id from event_publication", UUID::class.java)
+        assertTrue(ids.all { id -> output.all.lines().count { "ERROR" in it && "$id" in it && "ABANDONED" in it } == 1 })
+    }
+
+    @Test
+    fun `an unreadable publication that used all its attempts does not block the resubmission`() {
+        val author = failedComment()
+        age(minutes = 2)
+        addUnreadable("{not json", attempts = 10)
+
+        resubmission.resubmit()
+
+        await("the readable publication to be consumed") { publications() == 1 }
+        assertEquals(1, notificationsOf(author))
+        assertEquals(1, abandoned(attempts = 10))
+    }
+
+    @Test
+    fun `a publication set aside is sent again once it is readable and marked FAILED`() {
+        val author = failedComment()
+        age(minutes = 2)
+        val good = jdbc.queryForObject("select serialized_event from event_publication", String::class.java)
+        jdbc.update("update event_publication set serialized_event = '{}'")
+        resubmission.resubmit()
+        assertEquals(1, abandoned(attempts = jdbc.queryForObject("select completion_attempts from event_publication", Int::class.java)!!))
+
+        jdbc.update("update event_publication set serialized_event = ?, status = 'FAILED'", good)
+        resubmission.resubmit()
+
+        await("the publication to be consumed") { publications() == 0 }
+        assertEquals(1, notificationsOf(author))
+    }
 }
