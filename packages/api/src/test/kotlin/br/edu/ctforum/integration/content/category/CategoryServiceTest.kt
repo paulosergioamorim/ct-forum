@@ -75,4 +75,14 @@ class CategoryServiceTest {
     fun `criterion 7 - an unknown category is 404 category_not_found`() {
         assertRefused(404, "category_not_found") { categories.update(UUID.randomUUID(), "n${uniq()}", null, null) }
     }
+
+    @Test
+    fun `list orders the categories by name ignoring case`() {
+        val tag = "ord${uniq()}"
+        val b = create(name = "$tag bravo")
+        val a = create(name = "$tag Alpha")
+        val c = create(name = "$tag charlie")
+
+        assertEquals(listOf(a, b, c), categories.list().filter { it.name.startsWith(tag) }.map { it.id })
+    }
 }

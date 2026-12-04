@@ -324,4 +324,31 @@ class CommentServiceTest {
         age("comment", id, 2 * 24 * 60)
         comments.delete(id, author)
     }
+
+    @Test
+    fun `the author edits a comment and editedAt is filled`() {
+        val postId = newPost()
+        val author = content.user()
+        val id = add(postId, "original", author = author)
+
+        val edited = comments.edit(id, author, "corrigido")
+
+        assertEquals("corrigido", edited.body)
+        assertNotNull(edited.editedAt)
+        assertEquals("corrigido", page(postId).items.single().body)
+    }
+
+    @Test
+    fun `a comment deleted by its author stays in the tree with its replies`() {
+        val postId = newPost()
+        val author = content.user()
+        val id = add(postId, "apagar", author = author)
+        add(postId, "resposta", id)
+
+        comments.delete(id, author)
+
+        val item = page(postId).items.single()
+        assertEquals("DELETED_BY_AUTHOR", item.status.name)
+        assertEquals(1, item.children.size)
+    }
 }

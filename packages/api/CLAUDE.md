@@ -10,7 +10,7 @@ Run from `packages/api`:
 | --- | --- |
 | Run the API (needs the compose stack) | `./gradlew bootRun` |
 | Build + all tests + lint + OpenAPI check | `./gradlew build` |
-| All tests / one test | `./gradlew test` / `./gradlew test --tests '*MeTest'` |
+| All tests / one test | `./gradlew test` / `./gradlew test --tests '*MeControllerTest'` |
 | Lint / autofix | `./gradlew ktlintCheck` / `./gradlew ktlintFormat` |
 | Regenerate `openapi.json` after changing routes or docs | `./gradlew updateOpenApi` (commit the result; `test` fails when it is stale) |
 

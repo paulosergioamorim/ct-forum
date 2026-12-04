@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
@@ -326,5 +327,25 @@ class CommentControllerTest {
             status { isBadRequest() }
             jsonPath("$.code") { value("html_not_allowed") }
         }
+    }
+
+    @Test
+    fun `the list forwards the cursor and carries the vote of whoever calls`() {
+        val postId = newPost()
+        val first = add(postId, "primeiro")
+        val second = add(postId, "segundo")
+        val me = bearer("STUDENT")
+        mvc
+            .put("/api/v1/comments/$first/vote") {
+                header("Authorization", me)
+                contentType = MediaType.APPLICATION_JSON
+                content = json("value" to 1)
+            }.andExpect { status { isOk() } }
+
+        val head = mapper.readTree(list(postId, "?limit=1", me).andReturn().response.contentAsString)
+        assertEquals(listOf(first), head["items"].ids())
+        assertEquals(1, head["items"][0]["myVote"].asInt())
+        assertEquals(listOf(second), page(postId, "?limit=1&cursor=${head["nextCursor"].asString()}")["items"].ids())
+        assertEquals(0, page(postId)["items"][0]["myVote"].asInt())
     }
 }

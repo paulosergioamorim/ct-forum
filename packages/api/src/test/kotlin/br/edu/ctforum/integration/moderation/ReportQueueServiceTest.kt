@@ -66,7 +66,7 @@ class ReportQueueServiceTest {
         body: String = "texto do comentário",
     ) = comments.create(postId, author, body, parent, isStaff = false).id
 
-    /** Runs [call] twice at the same moment; each result is "ok" or the `code` that refused it. */
+    /** Runs [call] twice at the same moment; each result is "ok" or the status and `code` that refused it. */
     private fun twiceAtOnce(call: (Int) -> Unit): List<String> {
         val barrier = CyclicBarrier(2)
         val pool = Executors.newFixedThreadPool(2)
@@ -78,7 +78,7 @@ class ReportQueueServiceTest {
                         call(n)
                         "ok"
                     } catch (refused: ApiException) {
-                        refused.code
+                        "${refused.status.value()} ${refused.code}"
                     }
                 }
             }.map { it.get(30, TimeUnit.SECONDS) }.sortedByDescending { it == "ok" }

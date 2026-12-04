@@ -18,6 +18,7 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** `ReportQueueController`: HTTP contract of the moderation queue. */
 @IntegrationTest
@@ -255,5 +256,23 @@ class ReportQueueControllerTest {
             jdbc.queryForObject("SELECT reason FROM moderation_action WHERE target_id = ?", String::class.java, UUID.fromString(id)),
         )
         assertEquals("ACTIONED", item("RESOLVED", id)!!["resolution"].asString())
+    }
+
+    @Test
+    fun `a case is written with its documented fields`() {
+        val id = reportedPost("SPAM", "SPAM")
+
+        val case = item("OPEN", id)!!
+        assertEquals(caseOf(id), case["id"].asString())
+        assertEquals("POST", case["targetType"].asString())
+        assertEquals(id, case["targetId"].asString())
+        assertEquals("ACTIVE", case["targetStatus"].asString())
+        assertEquals("Post denunciado\ntexto do post", case["preview"].asString())
+        assertEquals(2, case["reportCount"].asInt())
+        assertEquals(2, case["reasons"]["SPAM"].asInt())
+        assertTrue(case["firstReportedAt"].asString() <= case["lastReportedAt"].asString())
+        assertEquals("OPEN", case["status"].asString())
+        assertTrue(case["resolution"].isNull)
+        assertTrue(case["resolvedAt"].isNull)
     }
 }

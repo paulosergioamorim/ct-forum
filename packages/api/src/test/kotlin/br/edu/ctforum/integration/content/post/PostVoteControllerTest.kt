@@ -161,4 +161,9 @@ class PostVoteControllerTest {
         unvote(id, me).isVote(score = 0, myVote = 0)
         voteOf(UUID.randomUUID(), me, 1).isProblem(404, "post_not_found")
     }
+
+    @Test
+    fun `a vote of -1 sent over HTTP counts as -1`() {
+        voteOf(publish(), bearer("STUDENT"), -1).isVote(score = -1, myVote = -1)
+    }
 }

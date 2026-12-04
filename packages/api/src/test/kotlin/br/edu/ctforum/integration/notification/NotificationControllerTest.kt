@@ -128,4 +128,25 @@ class NotificationControllerTest : NotificationFixture() {
         readAll(me).andExpect { status { isNoContent() } }
         assertEquals(0, unread(me))
     }
+
+    @Test
+    fun `a notification is written with its documented fields`() {
+        val me = user()
+        val other = user()
+        val postId = publish(me)
+        val commentId = comment(postId, other, "olha")
+
+        val item = inbox(me).single()
+        assertEquals("REPLY", item["type"].asString())
+        assertEquals("COMMENT", item["sourceType"].asString())
+        assertEquals(commentId, item["sourceId"].asString())
+        assertEquals(postId, item["postId"].asString())
+        assertEquals(other.sub.toString(), item["actor"]["id"].asString())
+        assertEquals(other.nickname, item["actor"]["nickname"].asString())
+        assertEquals("olha", item["preview"].asString())
+        assertEquals("ACTIVE", item["status"].asString())
+        assertEquals(false, item["read"].asBoolean())
+        assertTrue(item["createdAt"].asString().isNotEmpty())
+        assertTrue(item["id"].asString().isNotEmpty())
+    }
 }

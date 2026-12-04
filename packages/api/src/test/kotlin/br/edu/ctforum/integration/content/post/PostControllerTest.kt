@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 import kotlin.test.assertEquals
@@ -377,5 +378,51 @@ class PostControllerTest {
             status { isBadRequest() }
             jsonPath("$.code") { value("html_not_allowed") }
         }
+    }
+
+    @Test
+    fun `a top feed without period covers one week`() {
+        val old = publish(bearer("STUDENT"), title = "Oito dias")
+        val fresh = publish(bearer("STUDENT"), title = "Seis dias")
+        jdbc.update("UPDATE post SET created_at = now() - INTERVAL '8 days' WHERE id = ?", UUID.fromString(old))
+        jdbc.update("UPDATE post SET created_at = now() - INTERVAL '6 days' WHERE id = ?", UUID.fromString(fresh))
+
+        feed("?sort=top").andExpect {
+            jsonPath("$.items.length()") { value(1) }
+            jsonPath("$.items[0].id") { value(fresh) }
+        }
+    }
+
+    @Test
+    fun `search forwards the category filter`() {
+        val word =
+            "qz" +
+                UUID
+                    .randomUUID()
+                    .toString()
+                    .filter { it.isLetter() }
+                    .take(10)
+        val here = publish(bearer("STUDENT"), title = "Aqui $word")
+        createPost(bearer("STUDENT"), json("title" to "Outra $word"), category = createCategory()).andExpect { status { isCreated() } }
+
+        mvc.get("/api/v1/posts/search?q=$word&categoryId=$categoryId") { header("Authorization", reader) }.andExpect {
+            jsonPath("$.items.length()") { value(1) }
+            jsonPath("$.items[0].id") { value(here) }
+        }
+    }
+
+    @Test
+    fun `a post and the feed carry the vote of whoever calls`() {
+        val id = publish(bearer("STUDENT"))
+        mvc
+            .put("/api/v1/posts/$id/vote") {
+                header("Authorization", reader)
+                contentType = MediaType.APPLICATION_JSON
+                content = json("value" to -1)
+            }.andExpect { status { isOk() } }
+
+        fetch(id, reader).andExpect { jsonPath("$.myVote") { value(-1) } }
+        feed().andExpect { jsonPath("$.items[0].myVote") { value(-1) } }
+        fetch(id, bearer("STUDENT")).andExpect { jsonPath("$.myVote") { value(0) } }
     }
 }

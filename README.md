@@ -30,7 +30,7 @@ Na pasta `packages/api`:
 ./gradlew bootRun            # sobe a API em http://localhost:8080
 ./gradlew build              # compila, roda testes (Testcontainers) e lint
 ./gradlew test               # só os testes
-./gradlew test --tests '*MeTest'   # um teste
+./gradlew test --tests '*MeControllerTest'   # um teste
 ./gradlew ktlintFormat       # corrige o estilo
 ./gradlew updateOpenApi      # regenera openapi.json (commitar o resultado)
 ```

@@ -1,6 +1,6 @@
 # Destino dos casos de teste
 
-435 casos antes, 466 depois. Caminhos relativos a `br.edu.ctforum`; o nome do caso é o mesmo quando só a classe é indicada.
+435 casos antes, 482 depois. Caminhos relativos a `br.edu.ctforum`; o nome do caso é o mesmo quando só a classe é indicada.
 
 | Antes | Caso | Depois |
 | --- | --- | --- |
@@ -175,7 +175,7 @@
 | `content.post.FeedTopTest` | criterion 21 - a post 7 days and 1 minute old is out of week and inside month | `integration.content.post.PostServiceFeedTopTest` |
 | `content.post.FeedTopTest` | criterion 21 - day keeps the last 24 hours only, all keeps everything | `integration.content.post.PostServiceFeedTopTest` |
 | `content.post.FeedTopTest` | criterion 21 - deleted and removed posts are left out of top | `integration.content.post.PostServiceFeedTopTest` |
-| `content.post.FeedTopTest` | criterion 21 - the default period is a week | `integration.content.post.PostServiceFeedTopTest` |
+| `content.post.FeedTopTest` | criterion 21 - the default period is a week | `integration.content.post.PostServiceFeedTopTest` · criterion 21 - the week period keeps the last seven days; `integration.content.post.PostControllerTest` · a top feed without period covers one week |
 | `content.post.FeedTopTest` | criterion 21 - top orders by score descending and, on a tie, the newest first | `integration.content.post.PostServiceFeedTopTest` |
 | `content.post.FeedTopTest` | criterion 21 - votes made through the API drive the order | `integration.content.post.PostServiceFeedTopTest` · criterion 21 - votes cast through the service drive the order |
 | `content.post.FeedTopTest` | criterion 23 - a top page of 20 posts by 20 authors costs the same statements as a page of 1 | `integration.content.post.PostServiceFeedTopTest` |
@@ -251,7 +251,7 @@
 | `moderation.ReportPolicyTest` | criterion 39 - deleted or removed content gets 409 content_removed | `moderation.ReportPolicyTest` |
 | `moderation.ReportPolicyTest` | criterion 49 and 50 - ACTIONED needs a reason of 3 to 300 characters, DISMISSED ignores it | `moderation.ReportPolicyTest` |
 | `moderation.ReportPolicyTest` | criterion 51 - only an OPEN case can be resolved | `moderation.ReportPolicyTest` |
-| `moderation.ReportPolicyTest` | criterion 52 - an unknown case is 404 report_not_found | `integration.moderation.ReportQueueServiceResolutionTest` |
+| `moderation.ReportPolicyTest` | criterion 52 - an unknown case is 404 report_not_found | `moderation.ReportPolicyTest` |
 | `moderation.ReportQueueTest` | criterion 44 - a comment is a case of its own kind | `integration.moderation.ReportQueueServiceTest` |
 | `moderation.ReportQueueTest` | criterion 44 - a tie in the count is broken by id descending | `integration.moderation.ReportQueueServiceTest` |
 | `moderation.ReportQueueTest` | criterion 44 - open cases come one per target, most reported first, with reasons and dates | `integration.moderation.ReportQueueServiceTest` |
@@ -268,7 +268,7 @@
 | `moderation.ReportQueueTest` | criterion 51 - resolving a resolved case is 409 and records nothing more | `integration.moderation.ReportQueueServiceResolutionTest` |
 | `moderation.ReportQueueTest` | criterion 51 - two simultaneous dismissals are accepted once | `integration.moderation.ReportQueueServiceResolutionTest` |
 | `moderation.ReportQueueTest` | criterion 51 - two simultaneous resolutions are accepted once and record one action | `integration.moderation.ReportQueueServiceResolutionTest` |
-| `moderation.ReportQueueTest` | criterion 52 - an unknown case is 404 report_not_found | `moderation.ReportPolicyTest` |
+| `moderation.ReportQueueTest` | criterion 52 - an unknown case is 404 report_not_found | `integration.moderation.ReportQueueServiceResolutionTest` |
 | `moderation.ReportQueueTest` | criterion 53 - ACTIONED on a target that is no longer active is 409 and the case stays open, DISMISSED still works | `integration.moderation.ReportQueueServiceResolutionTest` |
 | `moderation.ReportQueueTest` | criterion 54 - a student gets 403 forbidden on every queue route and no token is 401 | `integration.moderation.ReportQueueControllerTest` |
 | `moderation.ReportQueueTest` | criterion 54 - an admin reads and resolves too | `integration.moderation.ReportQueueControllerTest` |
@@ -445,7 +445,9 @@
 | Classe | Caso |
 | --- | --- |
 | `integration.content.category.CategoryControllerCourseTest` | the allowed courses sent over HTTP are stored, answered and listed |
+| `integration.content.category.CategoryServiceTest` | list orders the categories by name ignoring case |
 | `integration.content.comment.CommentControllerTest` | a body the markdown rules refuse is a 400 problem over HTTP |
+| `integration.content.comment.CommentControllerTest` | the list forwards the cursor and carries the vote of whoever calls |
 | `integration.content.comment.CommentServiceMarkdownTest` | criteria 13 and 16 - the response and the row of a comment have the body without the address |
 | `integration.content.comment.CommentServiceMarkdownTest` | criterion 10 - authorship, state and window of a comment are answered before the HTML |
 | `integration.content.comment.CommentServiceMarkdownTest` | criterion 12 - an image is refused in a comment, nothing is stored or published |
@@ -453,18 +455,25 @@
 | `integration.content.comment.CommentServiceMarkdownTest` | criterion 26 - a bare address of another scheme is refused in a comment, nothing is stored or published |
 | `integration.content.comment.CommentServiceMarkdownTest` | criterion 7 - HTML is refused on create and edit of a comment, nothing is stored or published |
 | `integration.content.comment.CommentServiceMarkdownTest` | criterion 8 - HTML in code is stored as sent in a comment |
+| `integration.content.comment.CommentServiceTest` | a comment deleted by its author stays in the tree with its replies |
 | `integration.content.comment.CommentServiceTest` | criterion 28 - the service refuses a limit outside 1 to 50 and an unknown post |
 | `integration.content.comment.CommentServiceTest` | criterion 30 - someone who is not the author gets not_author on edit and delete |
 | `integration.content.comment.CommentServiceTest` | criterion 4 - deleting a two day old comment is allowed |
+| `integration.content.comment.CommentServiceTest` | the author edits a comment and editedAt is filled |
+| `integration.content.comment.CommentVoteControllerTest` | a vote of -1 sent over HTTP counts as -1 |
 | `integration.content.comment.CommentVoteControllerTest` | put and delete answer 200 with the score and myVote |
 | `integration.content.comment.CommentVoteServiceTest` | criterion 38 - the service refuses an unknown comment and a value other than 1 or -1 |
 | `integration.content.post.PostControllerTest` | a body the markdown rules refuse is a 400 problem over HTTP |
+| `integration.content.post.PostControllerTest` | a post and the feed carry the vote of whoever calls |
+| `integration.content.post.PostControllerTest` | a top feed without period covers one week |
 | `integration.content.post.PostControllerTest` | search answers the page shape for q, categoryId, cursor and limit, and no token is 401 |
+| `integration.content.post.PostControllerTest` | search forwards the category filter |
 | `integration.content.post.PostControllerTest` | the author edits with 200 and deletes with 204, and the post reads as a placeholder |
 | `integration.content.post.PostControllerTest` | the query parameters of the feed reach the service, sort, period and cursor included |
 | `integration.content.post.PostServiceFeedHotTest` | criterion 4 - votes cast through the service drive the order |
 | `integration.content.post.PostServiceFeedNewTest` | criterion 18 - an unknown category is category_not_found |
 | `integration.content.post.PostServiceFeedNewTest` | criterion 19 - the service refuses a limit outside 1 to 50 and an unknown period |
+| `integration.content.post.PostServiceFeedTopTest` | criterion 21 - the week period keeps the last seven days |
 | `integration.content.post.PostServiceFeedTopTest` | criterion 21 - votes cast through the service drive the order |
 | `integration.content.post.PostServiceMarkdownTest` | a table with too many cells is 400 for a post |
 | `integration.content.post.PostServiceMarkdownTest` | criteria 13 and 16 - the response and the row of a post have the body without the address |
@@ -477,11 +486,19 @@
 | `integration.content.post.PostServiceTest` | criterion 13 - an unknown id is post_not_found |
 | `integration.content.post.PostServiceTest` | criterion 15 - someone who is not the author gets not_author on edit and delete |
 | `integration.content.post.PostServiceTest` | criterion 4 - deleting a two day old post is allowed |
+| `integration.content.post.PostVoteControllerTest` | a vote of -1 sent over HTTP counts as -1 |
 | `integration.content.post.PostVoteControllerTest` | put and delete answer 200 with the score and myVote |
 | `integration.content.post.PostVoteServiceTest` | criterion 33 - the service refuses a value other than 1 or -1 and changes nothing |
 | `integration.moderation.ModerationControllerTest` | a moderator and an admin may each ban, remove a post and remove a comment |
 | `integration.moderation.ModerationControllerTest` | removing a comment and unbanning answer 204 |
+| `integration.moderation.ModerationServiceTest` | a ban and the unban after it change the profile and are each recorded |
 | `integration.moderation.ReportQueueControllerTest` | ACTIONED answers 204 and stores the reason trimmed |
+| `integration.moderation.ReportQueueControllerTest` | a case is written with its documented fields |
 | `integration.moderation.ReportQueueServiceResolutionTest` | criterion 50 - the service refuses ACTIONED without a valid reason and changes nothing |
 | `integration.moderation.ReportQueueServiceTest` | criterion 47 - the service refuses a limit outside 1 to 50 and a malformed cursor |
+| `integration.notification.NotificationControllerTest` | a notification is written with its documented fields |
 | `integration.notification.NotificationControllerTest` | marking one and marking all answer 204 |
+| `integration.notification.NotificationServiceTest` | list gives the newest first and pages by cursor without repeating |
+| `integration.notification.NotificationServiceTest` | the unread count keeps the notification of removed content |
+| `integration.profile.CourseServiceTest` | list orders the courses by name ignoring case |
+| `integration.profile.CourseServiceTest` | rename changes the name, allows another case of its own and refuses another course's or an unknown id |

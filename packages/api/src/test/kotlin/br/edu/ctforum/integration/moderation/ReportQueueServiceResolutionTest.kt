@@ -64,7 +64,7 @@ class ReportQueueServiceResolutionTest {
         body: String = "texto do comentário",
     ) = comments.create(postId, author, body, parent, isStaff = false).id
 
-    /** Runs [call] twice at the same moment; each result is "ok" or the `code` that refused it. */
+    /** Runs [call] twice at the same moment; each result is "ok" or the status and `code` that refused it. */
     private fun twiceAtOnce(call: (Int) -> Unit): List<String> {
         val barrier = CyclicBarrier(2)
         val pool = Executors.newFixedThreadPool(2)
@@ -76,7 +76,7 @@ class ReportQueueServiceResolutionTest {
                         call(n)
                         "ok"
                     } catch (refused: ApiException) {
-                        refused.code
+                        "${refused.status.value()} ${refused.code}"
                     }
                 }
             }.map { it.get(30, TimeUnit.SECONDS) }.sortedByDescending { it == "ok" }
@@ -205,7 +205,7 @@ class ReportQueueServiceResolutionTest {
             val case = caseOf(id)
             val results = twiceAtOnce { resolve(case, ReportOutcome.ACTIONED, "removido $it") }
             assertEquals("ok", results[0])
-            assertTrue(results[1] != "ok", "both resolutions went through")
+            assertTrue(results[1].startsWith("409 "), "the second resolution was not a conflict: ${results[1]}")
             assertEquals(1, actions(id))
         }
     }
@@ -215,7 +215,7 @@ class ReportQueueServiceResolutionTest {
         repeat(5) {
             val case = caseOf(reportedPost("SPAM"))
             // Dismissing touches no content, so only the case-level guard can refuse the second one.
-            assertEquals(listOf("ok", "report_already_resolved"), twiceAtOnce { resolve(case, ReportOutcome.DISMISSED) })
+            assertEquals(listOf("ok", "409 report_already_resolved"), twiceAtOnce { resolve(case, ReportOutcome.DISMISSED) })
         }
     }
 

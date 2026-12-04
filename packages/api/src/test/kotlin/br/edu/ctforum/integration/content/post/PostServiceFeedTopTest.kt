@@ -89,7 +89,7 @@ class PostServiceFeedTopTest {
     }
 
     @Test
-    fun `criterion 21 - the default period is a week`() {
+    fun `criterion 21 - the week period keeps the last seven days`() {
         val inside = post("dentro", ageMinutes = day(6) + 23 * 60)
         post("fora", ageMinutes = day(7) + 1)
 

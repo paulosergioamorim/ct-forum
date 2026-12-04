@@ -60,7 +60,7 @@ class ModerationServiceTest {
         body: String = "texto do comentário",
     ) = comments.create(postId, author, body, parent, isStaff = false).id
 
-    /** Runs [call] twice at the same moment; each result is "ok" or the `code` that refused it. */
+    /** Runs [call] twice at the same moment; each result is "ok" or the status and `code` that refused it. */
     private fun twiceAtOnce(call: (Int) -> Unit): List<String> {
         val barrier = CyclicBarrier(2)
         val pool = Executors.newFixedThreadPool(2)
@@ -72,7 +72,7 @@ class ModerationServiceTest {
                         call(n)
                         "ok"
                     } catch (refused: ApiException) {
-                        refused.code
+                        "${refused.status.value()} ${refused.code}"
                     }
                 }
             }.map { it.get(30, TimeUnit.SECONDS) }.sortedByDescending { it == "ok" }
@@ -202,7 +202,26 @@ class ModerationServiceTest {
     @Test
     fun `criterion 47 - two moderators removing the same post at once change it once and record one action`() {
         val id = publish()
-        assertEquals(listOf("ok", "content_removed"), twiceAtOnce { moderation.removePost(UUID.randomUUID(), id, "conteúdo ofensivo") })
+        assertEquals(listOf("ok", "409 content_removed"), twiceAtOnce { moderation.removePost(UUID.randomUUID(), id, "conteúdo ofensivo") })
         assertEquals(1, actions(id).size)
+    }
+
+    @Test
+    fun `a ban and the unban after it change the profile and are each recorded`() {
+        val moderator = UUID.randomUUID()
+        val target = content.user()
+
+        moderation.ban(moderator, target, "spam in the forum")
+        assertEquals(true, isBanned(target))
+        val ban = actions(target, "BAN").single()
+        assertEquals(moderator, ban["actor_sub"])
+        assertEquals("USER", ban["target_type"])
+        assertEquals("spam in the forum", ban["reason"])
+
+        moderation.unban(moderator, target)
+        assertEquals(false, isBanned(target))
+        val unban = actions(target, "UNBAN").single()
+        assertEquals(moderator, unban["actor_sub"])
+        assertNull(unban["reason"])
     }
 }

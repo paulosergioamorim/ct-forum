@@ -165,4 +165,9 @@ class CommentVoteControllerTest {
         unvote(id, me).isVote(0, 0)
         assertEquals(0, voteRows(id))
     }
+
+    @Test
+    fun `a vote of -1 sent over HTTP counts as -1`() {
+        voteOf(comment(), bearer("STUDENT"), -1).isVote(-1, -1)
+    }
 }

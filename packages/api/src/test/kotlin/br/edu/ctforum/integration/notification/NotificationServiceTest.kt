@@ -143,4 +143,34 @@ class NotificationServiceTest : ServiceNotificationFixture() {
         assertEquals(4, two)
         assertEquals(two, ten)
     }
+
+    @Test
+    fun `list gives the newest first and pages by cursor without repeating`() {
+        val me = user()
+        val other = user()
+        val postId = publish(me)
+        val ids =
+            List(5) {
+                val id = comment(postId, other, "n$it")
+                settle()
+                id
+            }
+
+        val first = notificationService.list(me.sub, null, 3)
+        val rest = notificationService.list(me.sub, first.nextCursor, 3)
+
+        assertEquals(ids.reversed(), (first.items + rest.items).map { it.sourceId.toString() })
+        assertEquals(null, rest.nextCursor)
+    }
+
+    @Test
+    fun `the unread count keeps the notification of removed content`() {
+        val me = user()
+        val commentId = comment(publish(me), user())
+        settle()
+        jdbc.update("UPDATE comment SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(commentId))
+
+        assertEquals(1, unread(me))
+        assertEquals(0, unread(user()))
+    }
 }

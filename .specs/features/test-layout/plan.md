@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-04 - user: "coloque subpastas também em content e implemente"
 **Settled mid-build:** 2026-12-04, testes que passam a chamar o serviço direto deixam de cobrir a rota - user: "mantenha ao menos um teste de sucesso via HTTP no ControllerTest" (critério 16)
-**Review:**
-**Fix pass:**
+**Review:** sent at c7e453e (base 6835470)
+**Fix pass:** done - achado 1: testes por HTTP para o `period` padrão, o `categoryId` da busca, o cursor da lista de comentários, o usuário que lê, o voto -1 e os campos de notificação e de caso da fila (as mutações do revisor nos controllers voltam a falhar); 2: testes de Service para renomear e listar cursos, ordem das categorias e das notificações, contagem de não lidas, ban e unban, edição e exclusão de comentário; 3: linhas do critério 52 no `map.md`; 4: comando de teste único no `CLAUDE.md` e no `README.md`; 5: os testes de concorrência voltam a conferir o 409. `PostControllerTest` ficou com 428 linhas, dentro do "cerca de 400"
 
 ## Problem
 
