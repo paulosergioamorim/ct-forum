@@ -142,12 +142,26 @@ class FeedHotTest {
 
     @Test
     fun `criteria 2 and 3 - a negative score sinks, and -1, 0 and 1 tie with the newest id first`() {
-        val minusOne = post("menos um", score = -1)
-        val zero = post("zero")
+        // Created from the highest score to the lowest, so "newest id first" is the opposite of "highest score first".
         val one = post("mais um", score = 1)
+        val zero = post("zero")
+        val minusOne = post("menos um", score = -1)
         val minusTen = post("menos dez", score = -10)
 
-        assertEquals(listOf(one, zero, minusOne, minusTen), hot().body().ids())
+        assertEquals(listOf(minusOne, zero, one, minusTen), hot().body().ids())
+    }
+
+    @Test
+    fun `criterion 1 - hot_rank is the signed log of the score plus days since 2026`() {
+        val expected = mapOf(100 to 12.0, 1 to 10.0, 0 to 10.0, -1000 to 7.0)
+
+        for ((score, rank) in expected) {
+            val id = post("score $score", score = score)
+            // Ten days after the fixed instant of the formula (AD-045).
+            jdbc.update("UPDATE post SET created_at = TIMESTAMPTZ '2026-01-11 00:00:00+00' WHERE id = ?", UUID.fromString(id))
+            val stored = jdbc.queryForObject("SELECT hot_rank FROM post WHERE id = ?", Double::class.java, UUID.fromString(id))
+            assertEquals(rank, requireNotNull(stored), 1e-9, "score $score")
+        }
     }
 
     @Test
@@ -222,6 +236,24 @@ class FeedHotTest {
             assertEquals(sizes, pages.map { it["items"].size() })
             assertEquals(expected, pages.flatMap { it.ids() })
         }
+    }
+
+    @Test
+    fun `criterion 7 - later pages leave out removed, deleted and other categories' posts`() {
+        val last = post("ultimo", ageDays = 3)
+        val removed = post("removido", ageDays = 2)
+        val deleted = post("apagado", ageDays = 2)
+        val elsewhere = post("de outra categoria", ageDays = 2)
+        val first = post("primeiro")
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
+        jdbc.update("UPDATE post SET status = 'DELETED_BY_AUTHOR' WHERE id = ?", UUID.fromString(deleted))
+        jdbc.update("UPDATE post SET category_id = ? WHERE id = ?", UUID.fromString(createCategory()), UUID.fromString(elsewhere))
+
+        val page = hot("&limit=1").body()
+        assertEquals(listOf(first), page.ids())
+        val cursor = page["nextCursor"].asString()
+        assertTrue(String(Base64.getUrlDecoder().decode(cursor)).startsWith("hot:"))
+        assertEquals(listOf(last), hot("&limit=10&cursor=$cursor").body().ids())
     }
 
     @Test

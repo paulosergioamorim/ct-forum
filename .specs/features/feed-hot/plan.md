@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-04 - user: "Confirmo as duas premissas, pode implementar"
 **Settled mid-build:** none
-**Review:**
-**Fix pass:**
+**Review:** sent at c657a75
+**Fix pass:** done - testes de `FeedHotTest` passam a falhar se o empate entre -1, 0 e 1, a fórmula do `hot_rank` (T e data fixa), os filtros nas páginas seguintes ou o prefixo `hot:` mudarem; nada muda no código de produção; o keyset com `OR` (achado 5) fica como no `top`
 
 ## Problem
 
