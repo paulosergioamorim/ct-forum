@@ -15,6 +15,11 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/forum}
 
+  modulith:
+    events:
+      # A consumed publication is deleted: the table holds only what is pending or failed (AD-035).
+      completion-mode: delete
+
 scalar:
   path: /docs
   telemetry: false

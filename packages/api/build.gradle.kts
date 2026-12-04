@@ -36,6 +36,7 @@ dependencies {
     runtimeOnly("org.postgresql:postgresql")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-scalar:3.2.1")
     implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
+    implementation("org.springframework.modulith:spring-modulith-starter-jdbc")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
     testImplementation("org.springframework.modulith:spring-modulith-core")

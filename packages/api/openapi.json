@@ -2379,10 +2379,67 @@
         } ]
       }
     },
+    "/api/v1/notifications" : {
+      "get" : {
+        "tags" : [ "notification-controller" ],
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "400" : {
+            "description" : "Bad `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
     "/api/v1/moderation/reports" : {
       "get" : {
         "tags" : [ "report-queue-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -2885,6 +2942,68 @@
           }
         },
         "required" : [ "categoryId", "createdAt", "id", "score", "title" ]
+      },
+      "NotificationPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationResponse"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "NotificationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "REPLY", "MENTION" ]
+          },
+          "sourceType" : {
+            "type" : "string",
+            "enum" : [ "POST", "COMMENT" ]
+          },
+          "sourceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "postId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actor" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AuthorResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "preview" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "DELETED_BY_AUTHOR", "REMOVED_BY_MODERATOR" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "read" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "createdAt", "id", "postId", "read", "sourceId", "sourceType", "status", "type" ]
       },
       "ReportCaseResponse" : {
         "type" : "object",

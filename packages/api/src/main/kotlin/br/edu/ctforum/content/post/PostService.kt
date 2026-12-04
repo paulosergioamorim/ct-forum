@@ -53,6 +53,10 @@ class PostService(
     @Transactional(readOnly = true)
     fun categoryIdOf(id: UUID): UUID = find(id).categoryId
 
+    /** Who a root comment answers (404 `post_not_found` when absent). */
+    @Transactional(readOnly = true)
+    fun authorOf(id: UUID): UUID = find(id).authorSub
+
     @Transactional(readOnly = true)
     fun statusOf(id: UUID): ContentStatus = find(id).status
 

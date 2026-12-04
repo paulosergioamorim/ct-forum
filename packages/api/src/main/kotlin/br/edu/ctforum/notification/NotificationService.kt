@@ -1,0 +1,116 @@
+package br.edu.ctforum.notification
+
+import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.ContentModerationService
+import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.notification.internal.Notification
+import br.edu.ctforum.notification.internal.NotificationRepository
+import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.IdCursor
+import org.springframework.data.domain.PageRequest
+import org.springframework.http.HttpStatus
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Instant
+import java.util.UUID
+
+/** The content a batch of notifications is about, and who acted. */
+data class NotificationSource(
+    val actorSub: UUID,
+    val type: SourceType,
+    val id: UUID,
+    val postId: UUID,
+    val occurredAt: Instant,
+)
+
+@Service
+class NotificationService(
+    private val notifications: NotificationRepository,
+    private val content: ContentModerationService,
+    private val profiles: ProfileService,
+) {
+    /** One notification per recipient and source; a recipient who already has one for this source keeps it as it is. */
+    @Transactional
+    fun record(
+        recipients: List<Recipient>,
+        source: NotificationSource,
+    ) = recipients.forEach {
+        notifications.insertIfAbsent(it.sub, source.actorSub, it.type.name, source.type.name, source.id, source.postId, source.occurredAt)
+    }
+
+    /**
+     * The caller's notifications, newest first (criterion 4). Reads: the page, one batch of posts, one of comments and
+     * one of actors, whatever the page size (criterion 8).
+     */
+    @Transactional(readOnly = true)
+    fun list(
+        recipientSub: UUID,
+        cursor: String?,
+        limit: Int?,
+    ): NotificationPage {
+        val size = limit ?: DEFAULT_LIMIT
+        if (size !in 1..MAX_LIMIT) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
+        }
+        val before = cursor?.let(IdCursor::decode) ?: START
+        val found = notifications.findByRecipientSubAndIdLessThanOrderByIdDesc(recipientSub, before, PageRequest.ofSize(size + 1))
+        val items = found.take(size)
+        return NotificationPage(toResponses(items), if (found.size > size) IdCursor.encode(items.last().id) else null)
+    }
+
+    private fun toResponses(items: List<Notification>): List<NotificationResponse> {
+        val ids = items.groupBy({ it.sourceType }, { it.sourceId })
+        val targets: Map<SourceType, Map<UUID, ContentTargetDto>> =
+            mapOf(
+                SourceType.POST to content.postTargets(ids[SourceType.POST].orEmpty()),
+                SourceType.COMMENT to content.commentTargets(ids[SourceType.COMMENT].orEmpty()),
+            )
+        val actors = profiles.findDtos(items.map { it.actorSub }.toSet())
+        return items.map {
+            val target = requireNotNull(targets.getValue(it.sourceType)[it.sourceId]) { "notification ${it.id} has no source" }
+            val visible = target.status == ContentStatus.ACTIVE
+            NotificationResponse(
+                id = it.id,
+                type = it.type,
+                sourceType = it.sourceType,
+                sourceId = it.sourceId,
+                postId = it.postId,
+                actor = actors[it.actorSub]?.takeIf { visible }?.let { a -> AuthorResponse(a.sub, a.nickname) },
+                preview = target.preview?.take(ContentTargetDto.PREVIEW_LENGTH),
+                status = target.status,
+                createdAt = it.createdAt,
+                read = it.readAt != null,
+            )
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_LIMIT = 20
+        const val MAX_LIMIT = 50
+
+        /** Sorts after every UUID, so "before START" is "from the newest". */
+        val START: UUID = UUID(-1L, -1L)
+    }
+}
+
+/** `actor` and `preview` are null once the source is not `ACTIVE` (criterion 7). */
+data class NotificationResponse(
+    val id: UUID,
+    val type: NotificationType,
+    val sourceType: SourceType,
+    val sourceId: UUID,
+    val postId: UUID,
+    val actor: AuthorResponse?,
+    val preview: String?,
+    val status: ContentStatus,
+    val createdAt: Instant,
+    val read: Boolean,
+)
+
+/** [nextCursor] is null on the last page. */
+data class NotificationPage(
+    val items: List<NotificationResponse>,
+    val nextCursor: String?,
+)
