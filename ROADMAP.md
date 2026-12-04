@@ -63,7 +63,6 @@ Fatias:
 ## Adiado
 
 - Defesa de quem recebe notificações: silenciar ou bloquear um usuário, preferências por tipo de aviso e decidir se o aviso de conteúdo apagado ou removido continua na contagem de não lidas (hoje continua). Sem isso, a mesma pessoa pode ser mencionada repetidamente, limitada apenas pelo teto de 10 menções por post ou comentário e pelo rate limit de criação.
-- Ordenação `hot` (score com decaimento no tempo): adiada até haver dados reais para ajustar, depois da Fase 4. A API já aceita `sort=hot` e responde 501 `not_implemented`; falta implementar `PostService.findHot` e o cursor.
 
 ## Fase 4 — Front e entrega
 
