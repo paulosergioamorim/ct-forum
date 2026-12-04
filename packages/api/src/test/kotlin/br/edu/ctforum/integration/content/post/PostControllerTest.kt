@@ -17,13 +17,12 @@ import org.springframework.test.web.servlet.post
 import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
+import kotlin.test.assertNotNull
 
-/** Criteria 10-17 (S3). */
+/** `PostController`: HTTP contract of posts, feed and search. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
-class PostTest {
+class PostControllerTest {
     @Autowired
     lateinit var mvc: MockMvc
 
@@ -34,6 +33,7 @@ class PostTest {
     lateinit var mapper: JsonMapper
 
     private val admin = bearer("ADMIN")
+    private val reader = bearer("STUDENT")
     private val categoryId: String by lazy { createCategory() }
 
     private fun bearer(
@@ -104,7 +104,16 @@ class PostTest {
             jsonPath("$.code") { value("validation_failed") }
         }
 
-    // --- criterion 10
+    private fun feed(query: String = "") = mvc.get("/api/v1/categories/$categoryId/posts$query") { header("Authorization", reader) }
+
+    private fun ResultActionsDsl.isProblem(
+        status: Int,
+        code: String,
+    ) = andExpect {
+        status { isEqualTo(status) }
+        content { contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON) }
+        jsonPath("$.code") { value(code) }
+    }
 
     @Test
     fun `criterion 10 - a user who never called me publishes a post and gets the full Post shape`() {
@@ -134,13 +143,6 @@ class PostTest {
     }
 
     @Test
-    fun `criterion 10 - ids of posts follow creation order, which the cursor of the feed relies on`() {
-        val auth = bearer("STUDENT")
-        val ids = List(3) { UUID.fromString(publish(auth)) }
-        assertEquals(ids.sorted(), ids)
-    }
-
-    @Test
     fun `criterion 10 - a banned user cannot publish and gets user_banned before validation`() {
         val sub = UUID.randomUUID()
         val auth = bearer("STUDENT", sub = sub)
@@ -160,8 +162,6 @@ class PostTest {
                 content = json("title" to "Sem token")
             }.andExpect { status { isUnauthorized() } }
     }
-
-    // --- criterion 11
 
     @Test
     fun `criterion 11 - title is 3 to 150 characters after trim`() {
@@ -192,18 +192,6 @@ class PostTest {
         createPost(auth, json("title" to "Corpo demais", "body" to "b".repeat(10001))).isValidationFailed()
     }
 
-    // --- criterion 12
-
-    @Test
-    fun `criterion 12 - an unknown category is 404 category_not_found`() {
-        createPost(bearer("STUDENT"), json("title" to "Órfão"), category = UUID.randomUUID()).andExpect {
-            status { isNotFound() }
-            jsonPath("$.code") { value("category_not_found") }
-        }
-    }
-
-    // --- criterion 13
-
     @Test
     fun `criterion 13 - any logged in user reads a post, an unknown id is 404 post_not_found`() {
         val id = publish(bearer("STUDENT", username = "writer"), title = "Leitura", body = "texto")
@@ -223,30 +211,6 @@ class PostTest {
         mvc.get("/api/v1/posts/$id").andExpect { status { isUnauthorized() } }
     }
 
-    // --- criterion 14
-
-    @Test
-    fun `criterion 14 - the author edits title and body and editedAt is filled`() {
-        val auth = bearer("STUDENT")
-        val id = publish(auth, title = "Original", body = "corpo original")
-        edit(id, auth, json("title" to "Novo título", "body" to "novo corpo")).andExpect {
-            status { isOk() }
-            jsonPath("$.title") { value("Novo título") }
-            jsonPath("$.body") { value("novo corpo") }
-            jsonPath("$.editedAt") { isNotEmpty() }
-        }
-        // a field left out stays as it was
-        edit(id, auth, json("title" to "Só título")).andExpect {
-            jsonPath("$.title") { value("Só título") }
-            jsonPath("$.body") { value("novo corpo") }
-        }
-        edit(id, auth, json("body" to "")).andExpect {
-            jsonPath("$.title") { value("Só título") }
-            jsonPath("$.body") { value("") }
-        }
-        fetch(id, auth).andExpect { jsonPath("$.title") { value("Só título") } }
-    }
-
     @Test
     fun `criterion 14 - the limits of criterion 11 hold on edit, and a body with neither field is 400`() {
         val auth = bearer("STUDENT")
@@ -261,24 +225,6 @@ class PostTest {
         edit(id, auth, "{}").isValidationFailed()
         edit(id, auth, json("slug" to "x")).isValidationFailed()
     }
-
-    @Test
-    fun `criterion 14 - a failed edit leaves editedAt empty`() {
-        val auth = bearer("STUDENT")
-        val id = publish(auth)
-        edit(id, auth, "{}").isValidationFailed()
-        fetch(id, auth).andExpect { jsonPath("$.editedAt") { value(null) } }
-    }
-
-    @Test
-    fun `criterion 14 - editing an unknown post is 404 post_not_found`() {
-        edit(UUID.randomUUID(), bearer("STUDENT"), json("title" to "abc")).andExpect {
-            status { isNotFound() }
-            jsonPath("$.code") { value("post_not_found") }
-        }
-    }
-
-    // --- criterion 15
 
     @Test
     fun `criterion 15 - anyone but the author gets 403 not_author on edit and delete, moderator and admin included`() {
@@ -299,59 +245,129 @@ class PostTest {
         }
     }
 
-    // --- criterion 16
+    @Test
+    fun `criterion 18 - without parameters the feed has up to 20 PostSummary, newest first, and no body`() {
+        val ids = List(25) { publish(bearer("STUDENT"), title = "Post $it") }
+        val page =
+            feed()
+                .andExpect {
+                    status { isOk() }
+                    jsonPath("$.items.length()") { value(20) }
+                    jsonPath("$.items[0].title") { value("Post 24") }
+                    jsonPath("$.items[0].status") { value("ACTIVE") }
+                    jsonPath("$.items[0].score") { value(0) }
+                    jsonPath("$.items[0].myVote") { value(0) }
+                    jsonPath("$.items[0].categoryId") { value(categoryId) }
+                    jsonPath("$.items[0].author.nickname") { exists() }
+                    jsonPath("$.items[0].createdAt") { exists() }
+                    jsonPath("$.items[0].editedAt") { value(null) }
+                    jsonPath("$.items[0].body") { doesNotExist() }
+                }.andReturn()
+                .response.contentAsString
+        val read = mapper.readTree(page)
+        assertEquals(
+            ids.reversed().take(20),
+            read["items"]
+                .iterator()
+                .asSequence()
+                .map { it["id"].asString() }
+                .toList(),
+        )
+        assertNotNull(read["nextCursor"].asString())
+    }
 
     @Test
-    fun `criterion 16 - delete answers 204 and the post becomes a placeholder`() {
+    fun `criterion 18 - an unknown category is 404 category_not_found and no token is 401`() {
+        mvc
+            .get("/api/v1/categories/${UUID.randomUUID()}/posts") { header("Authorization", reader) }
+            .isProblem(404, "category_not_found")
+        mvc.get("/api/v1/categories/$categoryId/posts").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `criterion 19 - limit between 1 and 50 is accepted, outside it is 400 validation_failed`() {
+        repeat(3) { publish(bearer("STUDENT"), title = "Post $it") }
+        feed("?limit=1").andExpect { jsonPath("$.items.length()") { value(1) } }
+        feed("?limit=50").andExpect { status { isOk() } }
+        for (bad in listOf("0", "51", "-1", "abc", "1.5")) {
+            feed("?limit=$bad").isProblem(400, "validation_failed")
+        }
+    }
+
+    @Test
+    fun `criterion 19 - sort must be new or top, period must be day, week, month or all`() {
+        for (ok in listOf("new", "top", "hot")) feed("?sort=$ok").andExpect { status { isOk() } }
+        for (bad in listOf("HOT", "NEW", "", "old")) feed("?sort=$bad").isProblem(400, "validation_failed")
+        for (ok in listOf("day", "week", "month", "all")) feed("?period=$ok").andExpect { status { isOk() } }
+        for (bad in listOf("year", "ALL", "")) feed("?period=$bad").isProblem(400, "validation_failed")
+    }
+
+    @Test
+    fun `the query parameters of the feed reach the service, sort, period and cursor included`() {
+        val old = publish(bearer("STUDENT"), title = "Antigo e votado")
+        val fresh = publish(bearer("STUDENT"), title = "Novo")
+        jdbc.update("UPDATE post SET score = 5, created_at = now() - INTERVAL '40 days' WHERE id = ?", UUID.fromString(old))
+        feed("?sort=top&period=all").andExpect { jsonPath("$.items[0].id") { value(old) } }
+        feed("?sort=top&period=month").andExpect { jsonPath("$.items[0].id") { value(fresh) } }
+        feed("?sort=hot").andExpect { jsonPath("$.items[0].id") { value(fresh) } }
+        val first = feed("?limit=1").andReturn().response.contentAsString
+        feed("?limit=1&cursor=${mapper.readTree(first)["nextCursor"].asString()}").andExpect { jsonPath("$.items[0].id") { value(old) } }
+        feed("?cursor=%%%").isProblem(400, "invalid_cursor")
+    }
+
+    @Test
+    fun `search answers the page shape for q, categoryId, cursor and limit, and no token is 401`() {
+        val word =
+            "qz" +
+                UUID
+                    .randomUUID()
+                    .toString()
+                    .filter { it.isLetter() }
+                    .take(10)
+        publish(bearer("STUDENT"), title = "Um $word")
+        publish(bearer("STUDENT"), title = "Outro $word")
+        val first =
+            mvc
+                .get("/api/v1/posts/search?q=$word&categoryId=$categoryId&limit=1") { header("Authorization", reader) }
+                .andExpect {
+                    status { isOk() }
+                    jsonPath("$.items.length()") { value(1) }
+                    jsonPath("$.items[0].categoryId") { value(categoryId) }
+                    jsonPath("$.items[0].author.nickname") { exists() }
+                    jsonPath("$.items[0].score") { value(0) }
+                    jsonPath("$.items[0].createdAt") { exists() }
+                }.andReturn()
+                .response.contentAsString
+        mvc
+            .get("/api/v1/posts/search?q=$word&limit=1&cursor=${mapper.readTree(first)["nextCursor"].asString()}") {
+                header("Authorization", reader)
+            }.andExpect {
+                jsonPath("$.items.length()") { value(1) }
+                jsonPath("$.nextCursor") { value(null) }
+            }
+        mvc.get("/api/v1/posts/search") { header("Authorization", reader) }.isProblem(400, "validation_failed")
+    }
+
+    @Test
+    fun `criterion 15 - no token is 401`() {
+        mvc.get("/api/v1/posts/search?q=aula").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
+    fun `the author edits with 200 and deletes with 204, and the post reads as a placeholder`() {
         val auth = bearer("STUDENT")
-        val id = publish(auth, title = "Vai sumir", body = "segredo")
-        remove(id, auth).andExpect { status { isNoContent() } }
-        fetch(id, bearer("STUDENT")).andExpect {
+        val id = publish(auth)
+        edit(id, auth, json("title" to "Editado")).andExpect {
             status { isOk() }
+            jsonPath("$.title") { value("Editado") }
+            jsonPath("$.editedAt") { isNotEmpty() }
+        }
+        remove(id, auth).andExpect { status { isNoContent() } }
+        fetch(id, auth).andExpect {
             jsonPath("$.status") { value("DELETED_BY_AUTHOR") }
             jsonPath("$.title") { value(null) }
             jsonPath("$.body") { value(null) }
             jsonPath("$.author") { value(null) }
-            jsonPath("$.id") { value(id) }
-            jsonPath("$.categoryId") { value(categoryId) }
         }
-    }
-
-    // --- criterion 17
-
-    @Test
-    fun `criterion 17 - editing or deleting a deleted or removed post is 409 content_removed`() {
-        val auth = bearer("STUDENT")
-        val deleted = publish(auth)
-        remove(deleted, auth).andExpect { status { isNoContent() } }
-        val removed = publish(auth)
-        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
-        for (id in listOf(deleted, removed)) {
-            edit(id, auth, json("title" to "Ressuscitado")).andExpect {
-                status { isConflict() }
-                jsonPath("$.code") { value("content_removed") }
-            }
-            remove(id, auth).andExpect {
-                status { isConflict() }
-                jsonPath("$.code") { value("content_removed") }
-            }
-        }
-        fetch(removed, auth).andExpect {
-            jsonPath("$.status") { value("REMOVED_BY_MODERATOR") }
-            jsonPath("$.title") { value(null) }
-            jsonPath("$.author") { value(null) }
-        }
-    }
-
-    @Test
-    fun `criterion 17 - deleting twice keeps the first state and does not touch editedAt`() {
-        val auth = bearer("STUDENT")
-        val id = publish(auth)
-        remove(id, auth).andExpect { status { isNoContent() } }
-        val before = jdbc.queryForObject("SELECT status FROM post WHERE id = ?", String::class.java, UUID.fromString(id))
-        remove(id, auth).andExpect { status { isConflict() } }
-        assertEquals(before, jdbc.queryForObject("SELECT status FROM post WHERE id = ?", String::class.java, UUID.fromString(id)))
-        assertNull(jdbc.queryForObject("SELECT edited_at FROM post WHERE id = ?", java.sql.Timestamp::class.java, UUID.fromString(id)))
-        assertNotEquals("ACTIVE", before)
     }
 }

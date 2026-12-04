@@ -1,7 +1,7 @@
 # Layout dos testes: unitários e integração
 
 **Approved**: 2026-12-04 - user: "coloque subpastas também em content e implemente"
-**Settled mid-build:** none
+**Settled mid-build:** 2026-12-04, testes que passam a chamar o serviço direto deixam de cobrir a rota - user: "mantenha ao menos um teste de sucesso via HTTP no ControllerTest" (critério 16)
 **Review:**
 **Fix pass:**
 
@@ -153,6 +153,12 @@ Perfil e cursos seguem os mesmos papéis, e a convenção fica registrada.
 14. The system SHALL listar em `.specs/features/test-layout/map.md` o destino de cada um dos 435 casos executados hoje, sem nenhuma asserção removida
     - um caso que confere HTTP e regra pode virar dois, e os dois aparecem no mapa
 15. WHEN `./gradlew build` roda ao fim de cada slice THEN the system SHALL passar com pelo menos 435 casos executados
+
+### Todas as slices
+
+**Acceptance Criteria**
+
+16. The system SHALL manter, no `ControllerTest` de cada controller, ao menos um teste de sucesso via HTTP para cada rota dele, conferindo o status e o corpo quando houver
 
 ## Out of scope
 
