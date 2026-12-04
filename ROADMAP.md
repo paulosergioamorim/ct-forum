@@ -10,7 +10,7 @@ Cada fase vira uma feature com plano próprio em `.specs/features/<fase>/` (flux
 | Usuários | Restritos ao domínio de e-mail institucional; cadastro no Keycloak com verificação de e-mail. Federação com o SSO da universidade fica para depois. |
 | Autorização | **RBAC na borda** (`STUDENT`, `MODERATOR`, `ADMIN`, vindos do JWT) + **ABAC no domínio** (autoria, usuário banido). Uma `Policy` pura e testável por módulo. |
 | Usuário na API | Tabela `user_profile` com o `sub` do JWT como chave, criada no primeiro acesso. Apelido público no fórum; e-mail e dados pessoais ficam só no Keycloak. |
-| Conteúdo | Categorias criadas pelo admin (vínculo opcional com curso/disciplina). Posts só de texto. Comentários em árvore com profundidade limitada. Voto positivo e negativo. Edição e soft-delete pelo autor. |
+| Conteúdo | Categorias criadas pelo admin (vínculo opcional com curso/disciplina). Posts só de texto (Markdown, AD-039). Comentários em árvore com profundidade limitada. Voto positivo e negativo. Edição e soft-delete pelo autor. |
 | Stack | Spring MVC (servlet; devolve JSON para a SPA) + Spring Data JPA, Gradle Kotlin DSL, PostgreSQL + Flyway. |
 | Código | Pacote por módulo de domínio (`posts`, `comments`, `votes`, `moderation`...), sem arquitetura hexagonal completa. |
 | Contrato | OpenAPI code-first com springdoc, visualizador Scalar (confirmar módulo/versão na Fase 0). Spec gerado é commitado e checado no CI. Erros em RFC 9457 (`ProblemDetail`) com `code` estável. IDs públicos UUID v7. |
@@ -56,7 +56,7 @@ Fatias:
 - Rate limit e anti-spam na API: limites por usuário (`sub` do JWT) e por ação (posts, comentários, votos, denúncias), resposta 429 com `Retry-After` e `code` estável. O limite por IP fica no Caddy (Fase 4).
 - Notificações (respostas e menções).
 - LGPD: exportação e exclusão de conta e dados.
-- Imagens e anexos em armazenamento de objetos compatível com S3: **RustFS** no `docker-compose` e nos testes (Testcontainers) como simulador; S3 real em produção. Cliente AWS SDK v2 com `endpointOverride` e path-style. Validar no RustFS: presigned URL (PUT/GET), multipart e CORS; plano B: Garage ou SeaweedFS (só trocar a imagem). Definir no plano se o upload é direto do cliente (presigned) ou via API.
+- Imagens, vídeos e anexos em armazenamento de objetos compatível com S3: **RustFS** no `docker-compose` e nos testes (Testcontainers) como simulador; S3 real em produção. O corpo em Markdown não aceita imagens nem HTML (AD-039): mídia entra só como anexo próprio. Cliente AWS SDK v2 com `endpointOverride` e path-style. Validar no RustFS: presigned URL (PUT/GET), multipart e CORS; plano B: Garage ou SeaweedFS (só trocar a imagem). Definir no plano se o upload é direto do cliente (presigned) ou via API.
 
 **Pronto quando:** cada item tem plano próprio aprovado; LGPD preserva a árvore de comentários (anonimização) e remove dados pessoais do Keycloak e da API.
 
@@ -69,6 +69,7 @@ Fatias:
 
 - `packages/web` (React + Vite), Authorization Code + PKCE contra o Keycloak, sem segredo no cliente.
 - Telas para feed, post, comentários, votos, moderação (estados vazio, carregando, erro e não autorizado).
+- Corpo de posts e comentários em Markdown (AD-039): o front não renderiza HTML nem imagem, e exibe links como links, sem player, miniatura ou prévia de conteúdo externo.
 - Proxy reverso **Caddy** na frente de tudo (`packages/infra/caddy/Caddyfile`): `reverse_proxy` para a API (`/api`, `/docs`), para o Keycloak (host próprio) e arquivos estáticos da SPA com fallback para `index.html`; **TLS** automático (Let's Encrypt) com redirecionamento de HTTP para HTTPS; **rate limit por IP** (plugin `mholt/caddy-ratelimit`, imagem do Caddy construída com `xcaddy`): limite folgado em `/api` (rede universitária com NAT) e limite baixo no endpoint de token do Keycloak. A API passa a confiar nos cabeçalhos do proxy (`server.forward-headers-strategy=framework`) e o Keycloak é configurado para proxy (`KC_PROXY_HEADERS=xforwarded`, `KC_HOSTNAME`, `KC_HTTP_ENABLED=true`); só o Caddy expõe portas. Se o provedor escolhido oferecer balanceador com TLS gerenciado, o plano decide se o Caddy ainda é necessário.
 - Imagem Docker da API e deploy (provedor ainda não escolhido; decidir no início da fase).
 
