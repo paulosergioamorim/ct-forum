@@ -42,4 +42,12 @@ class ContentPolicyMentionTest {
 
         assertEquals((1..11).map { owners.getValue("u$it") }, mentioned.toList())
     }
+
+    @Test
+    fun `criterion 24 - an edit adds the nicknames the body did not have, without case, in the new order`() {
+        val added = ContentPolicy.addedNicknames(nicknames("@Ana @bia"), nicknames("@caio @ANA @duda @bia"))
+
+        assertEquals(listOf("caio", "duda"), added)
+        assertEquals(emptyList(), ContentPolicy.addedNicknames(nicknames("@ana"), nicknames("sem ninguém")))
+    }
 }

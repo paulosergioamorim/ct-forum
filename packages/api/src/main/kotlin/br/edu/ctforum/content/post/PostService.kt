@@ -107,11 +107,13 @@ class PostService(
         if (title == null && body == null) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a title, a body, or both.")
         }
+        val previousBody = post.body
         title?.let { post.title = it }
         body?.let { post.body = it }
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         post.editedAt = editedAt
-        events.publish(PostEdited(id, actorSub, body?.let { mentions.resolve(it, actorSub) }.orEmpty(), editedAt))
+        val added = body?.let { mentions.resolve(it, actorSub, previousBody = previousBody) }.orEmpty()
+        events.publish(PostEdited(id, actorSub, added, editedAt))
         return toResponse(post, actorSub)
     }
 

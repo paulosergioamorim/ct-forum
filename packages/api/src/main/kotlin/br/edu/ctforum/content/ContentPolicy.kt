@@ -101,6 +101,19 @@ object ContentPolicy {
             .toList()
 
     /**
+     * What an edit added (criterion 24): the nicknames of [after] that [before] did not have, in the order of [after].
+     * It compares what is written, not who holds it, so a mention that stays is never read again: its nickname may
+     * have found an owner, or another one, since (criterion 23).
+     */
+    fun addedNicknames(
+        before: List<String>,
+        after: List<String>,
+    ): List<String> {
+        val kept = before.toSet()
+        return after.filterNot { it in kept }
+    }
+
+    /**
      * Who a body mentions (criteria 19 and 20): [nicknames] in order of appearance, the ones that belong to nobody and
      * the author left out, then the first [MAX_MENTIONS]. [repliedToSub], whom a comment answers, is told by the reply:
      * when mentioned it stays in the result without taking one of those places.

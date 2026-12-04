@@ -22,7 +22,7 @@ data class PostPublished(
     val occurredAt: Instant,
 ) : DomainEvent
 
-/** [mentionedSubs] is who the body mentions after an edit that sent a body; empty for an edit of the title alone. */
+/** [mentionedSubs] is who the edit added to the mentions of the body; empty for an edit of the title alone. */
 data class PostEdited(
     val postId: UUID,
     val authorSub: UUID,
@@ -40,7 +40,7 @@ data class CommentPublished(
     val occurredAt: Instant,
 ) : DomainEvent
 
-/** [mentionedSubs] is who the new body mentions; [repliedToSub] as in [CommentPublished]. */
+/** [mentionedSubs] is who the edit added to the mentions of the body; [repliedToSub] as in [CommentPublished]. */
 data class CommentEdited(
     val commentId: UUID,
     val postId: UUID,

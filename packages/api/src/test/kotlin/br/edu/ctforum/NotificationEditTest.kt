@@ -123,4 +123,59 @@ class NotificationEditTest : NotificationFixture() {
         edit("posts", postId, author, "ok")
         assertEquals(1, edits())
     }
+
+    private fun rename(
+        user: TestUser,
+        nickname: String,
+    ) = jdbc.update("update user_profile set nickname = ? where sub = ?", nickname, user.sub)
+
+    @Test
+    fun `an edit that keeps a mention of a nickname nobody had tells nobody once someone takes it`() {
+        val author = user()
+        val late = user()
+        val nickname = "t${UUID.randomUUID().toString().replace("-", "").takeLast(16)}"
+        val postId = publish(author, "oi @$nickname")
+        val commentId = comment(postId, author, "oi @$nickname")
+        settle()
+        rename(late, nickname)
+
+        edit("posts", postId, author, "olá @$nickname")
+        edit("comments", commentId, author, "olá @${nickname.uppercase()}")
+
+        assertTrue(inbox(late).isEmpty())
+    }
+
+    @Test
+    fun `an edit that keeps a mention does not tell the new owner of the nickname`() {
+        val author = user()
+        val original = user()
+        val newcomer = user()
+        val postId = publish(author, "@${original.nickname}")
+        val commentId = comment(postId, author, "@${original.nickname}")
+        settle()
+        rename(original, "z${original.nickname}".take(30))
+        rename(newcomer, original.nickname)
+
+        edit("posts", postId, author, "corrigido @${original.nickname}")
+        edit("comments", commentId, author, "corrigido @${original.nickname}")
+
+        assertTrue(inbox(newcomer).isEmpty())
+        assertEquals(2, inbox(original).size)
+    }
+
+    @Test
+    fun `a mention removed by one edit and written again by another counts as added`() {
+        val author = user()
+        val late = user()
+        val nickname = "t${UUID.randomUUID().toString().replace("-", "").takeLast(16)}"
+        val postId = publish(author, "@$nickname")
+        settle()
+        rename(late, nickname)
+
+        edit("posts", postId, author, "sem ninguém")
+        settle()
+        edit("posts", postId, author, "de novo @$nickname")
+
+        assertEquals(1, inbox(late).size)
+    }
 }

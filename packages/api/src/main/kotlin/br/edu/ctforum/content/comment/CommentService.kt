@@ -130,6 +130,7 @@ class CommentService(
     ): CommentResponse {
         val comment = find(id)
         ContentPolicy.requireEditable(comment.authorSub, actorSub, comment.status, comment.createdAt, clock.instant())
+        val previousBody = comment.body
         comment.body = body
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         comment.editedAt = editedAt
@@ -140,7 +141,7 @@ class CommentService(
                 postId = comment.postId,
                 authorSub = actorSub,
                 repliedToSub = repliedToSub,
-                mentionedSubs = mentions.resolve(body, actorSub, repliedToSub),
+                mentionedSubs = mentions.resolve(body, actorSub, repliedToSub, previousBody),
                 occurredAt = editedAt,
             ),
         )
