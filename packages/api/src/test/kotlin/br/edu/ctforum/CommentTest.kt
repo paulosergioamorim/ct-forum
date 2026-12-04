@@ -244,7 +244,9 @@ class CommentTest {
         comment(postId, auth, json("body" to "x")).andExpect { status { isCreated() } }
         comment(postId, auth, json("body" to "c".repeat(5000))).andExpect { status { isCreated() } }
         comment(postId, auth, json("body" to "c".repeat(5001))).isValidationFailed()
-        comment(postId, auth, json("body" to "  ${"c".repeat(5000)}  "))
+        // the indentation of the first line is kept, so it counts (plan markdown, criterion 6)
+        comment(postId, auth, json("body" to "  ${"c".repeat(5000)}")).isValidationFailed()
+        comment(postId, auth, json("body" to "\n \n${"c".repeat(5000)}  "))
             .andExpect {
                 status { isCreated() }
                 jsonPath("$.body") { value("c".repeat(5000)) }
@@ -487,14 +489,14 @@ class CommentTest {
         val sub = UUID.randomUUID()
         val auth = bearer("STUDENT", sub = sub)
         val id = add(postId, "original", auth = auth)
-        edit(id, auth, json("body" to "  corrigido  ")).andExpect {
+        edit(id, auth, json("body" to "\n  corrigido  ")).andExpect {
             status { isOk() }
-            jsonPath("$.body") { value("corrigido") }
+            jsonPath("$.body") { value("  corrigido") }
             jsonPath("$.editedAt") { isNotEmpty() }
             jsonPath("$.status") { value("ACTIVE") }
             jsonPath("$.replies") { doesNotExist() }
         }
-        assertEquals("corrigido", page(postId)["items"][0]["body"].asString())
+        assertEquals("  corrigido", page(postId)["items"][0]["body"].asString())
         assertNotNull(page(postId)["items"][0]["editedAt"].asString())
     }
 

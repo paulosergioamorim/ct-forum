@@ -2,6 +2,7 @@ package br.edu.ctforum.content.post
 
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Parameter
@@ -76,7 +77,7 @@ data class SearchPage(
     val nextCursor: String?,
 )
 
-/** Text is trimmed before the length rules apply. */
+/** Text is trimmed before the length rules apply; the body keeps the indentation of its first line ([Markdown.trim]). */
 class CreatePostRequest(
     title: String?,
     body: String?,
@@ -86,7 +87,7 @@ class CreatePostRequest(
     val title: String? = title?.trim()
 
     @field:Size(max = 10000)
-    val body: String? = body?.trim()
+    val body: String? = body?.let(Markdown::trim)
 }
 
 class UpdatePostRequest(
@@ -97,7 +98,7 @@ class UpdatePostRequest(
     val title: String? = title?.trim()
 
     @field:Size(max = 10000)
-    val body: String? = body?.trim()
+    val body: String? = body?.let(Markdown::trim)
 }
 
 @RestController

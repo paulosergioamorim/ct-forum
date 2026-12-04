@@ -2,6 +2,7 @@ package br.edu.ctforum.content.comment
 
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
@@ -52,14 +53,14 @@ data class CommentPageResponse(
     val nextCursor: String?,
 )
 
-/** The text is trimmed before the length rule applies (AD-013). */
+/** The body is trimmed before the length rule applies (AD-013), keeping the indentation of its first line. */
 class CreateCommentRequest(
     body: String?,
     val parentId: UUID?,
 ) {
     @field:NotNull
     @field:Size(min = 1, max = 5000)
-    val body: String? = body?.trim()
+    val body: String? = body?.let(Markdown::trim)
 }
 
 class UpdateCommentRequest(
@@ -67,7 +68,7 @@ class UpdateCommentRequest(
 ) {
     @field:NotNull
     @field:Size(min = 1, max = 5000)
-    val body: String? = body?.trim()
+    val body: String? = body?.let(Markdown::trim)
 }
 
 @RestController

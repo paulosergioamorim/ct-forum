@@ -44,7 +44,7 @@ sequenceDiagram
 | domain | `body` era texto livre, agora é CommonMark com extensões GFM e sem HTML; o título continua texto puro. Quem lê `body` hoje: respostas de post e comentário, previews, busca e menções |
 | stored data | `post` ganha o texto sem marcação, preenchido para os posts existentes; o `body` já gravado não é reescrito |
 | readers | fila de moderação e lista de notificações passam a receber preview sem marcação; a busca deixa de achar endereços de link |
-| contract | corpo com HTML ou imagem passa a ser recusado, e o que é aceito pode voltar sem o endereço de um link; o começo do corpo deixa de ser aparado como o resto do texto (AD-013): a indentação da primeira linha é mantida |
+| contract | corpo com HTML ou imagem passa a ser recusado, e o que é aceito pode voltar sem o endereço de um link; o começo do corpo deixa de ser aparado como o resto do texto (AD-013): a indentação da primeira linha é mantida (AD-040) |
 
 ```mermaid
 erDiagram
