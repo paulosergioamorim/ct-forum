@@ -26,8 +26,11 @@ interface PostRepository : JpaRepository<Post, UUID> {
 
     /** Feed `top`, first page: score then id, only posts created at or after [since] (criterion 21). Backed by `post_category_top_idx`. */
     @Query(
-        "select p from Post p where p.categoryId = :category and p.status = :status and p.createdAt >= :since " +
-            "order by p.score desc, p.id desc",
+        """
+            select p from Post p
+            where p.categoryId = :category and p.status = :status and p.createdAt >= :since
+            order by p.score desc, p.id desc
+        """,
     )
     fun findTop(
         @Param("category") categoryId: UUID,
@@ -38,8 +41,12 @@ interface PostRepository : JpaRepository<Post, UUID> {
 
     /** Feed `top` after the keyset `(score, id)` of the last item sent. */
     @Query(
-        "select p from Post p where p.categoryId = :category and p.status = :status and p.createdAt >= :since " +
-            "and (p.score < :score or (p.score = :score and p.id < :id)) order by p.score desc, p.id desc",
+        """
+            select p from Post p
+            where p.categoryId = :category and p.status = :status and p.createdAt >= :since
+                and (p.score < :score or (p.score = :score and p.id < :id))
+            order by p.score desc, p.id desc
+        """,
     )
     fun findTopAfter(
         @Param("category") categoryId: UUID,
@@ -66,16 +73,20 @@ interface PostRepository : JpaRepository<Post, UUID> {
      * null. One statement; the first page passes `Double.MAX_VALUE` as [rank].
      */
     @Query(
-        value =
-            "SELECT s.id AS id, s.category_id AS categoryId, s.title AS title, s.author_sub AS authorSub, " +
-                "s.score AS score, s.created_at AS createdAt, s.rank AS rank FROM (" +
-                "SELECT p.id, p.category_id, p.title, p.author_sub, p.score, p.created_at, " +
-                "CAST(ts_rank(p.search_vector, q.query) AS float8) AS rank " +
-                "FROM post p, websearch_to_tsquery('portuguese_unaccent', :q) AS q(query) " +
-                "WHERE p.search_vector @@ q.query AND p.status = 'ACTIVE' " +
-                "AND (CAST(:category AS uuid) IS NULL OR p.category_id = CAST(:category AS uuid))) s " +
-                "WHERE s.rank < :rank OR (s.rank = :rank AND s.id < :id) " +
-                "ORDER BY s.rank DESC, s.id DESC LIMIT :limit",
+        value = """
+            SELECT s.id AS id, s.category_id AS categoryId, s.title AS title, s.author_sub AS authorSub,
+                   s.score AS score, s.created_at AS createdAt, s.rank AS rank
+            FROM (
+                SELECT p.id, p.category_id, p.title, p.author_sub, p.score, p.created_at,
+                       CAST(ts_rank(p.search_vector, q.query) AS float8) AS rank
+                FROM post p, websearch_to_tsquery('portuguese_unaccent', :q) AS q(query)
+                WHERE p.search_vector @@ q.query AND p.status = 'ACTIVE'
+                    AND (CAST(:category AS uuid) IS NULL OR p.category_id = CAST(:category AS uuid))
+            ) s
+            WHERE s.rank < :rank OR (s.rank = :rank AND s.id < :id)
+            ORDER BY s.rank DESC, s.id DESC
+            LIMIT :limit
+        """,
         nativeQuery = true,
     )
     fun search(

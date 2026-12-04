@@ -11,9 +11,11 @@ interface CommentVoteRepository : JpaRepository<CommentVote, CommentVoteId> {
     /** Returns 1 when the user had no vote, 0 when one exists (waits for a concurrent insert to commit first). */
     @Modifying
     @Query(
-        value =
-            "INSERT INTO comment_vote (user_sub, comment_id, value, created_at) " +
-                "VALUES (:user, :comment, :value, now()) ON CONFLICT DO NOTHING",
+        value = """
+            INSERT INTO comment_vote (user_sub, comment_id, value, created_at)
+            VALUES (:user, :comment, :value, now())
+            ON CONFLICT DO NOTHING
+        """,
         nativeQuery = true,
     )
     fun insertIfAbsent(
