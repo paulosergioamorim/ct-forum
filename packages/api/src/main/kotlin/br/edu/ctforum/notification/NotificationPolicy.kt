@@ -9,6 +9,24 @@ data class Recipient(
 
 /** Pure rules of the notification module (AD-014): who is told about a piece of content, and why. No I/O. */
 object NotificationPolicy {
+    /** How many `MENTION` notifications one post or comment can ever create, its edits included. */
+    const val MAX_MENTIONS_PER_SOURCE = 10
+
+    /**
+     * What of [recipients] is still to be created, given who was [alreadyTold] about the same content: nobody twice,
+     * and mentions only while there are places left of [MAX_MENTIONS_PER_SOURCE], in the order given. A `REPLY` takes
+     * no place, and neither does someone already told. A mention removed from the body keeps its place taken, because
+     * the notification stays.
+     */
+    fun admit(
+        recipients: List<Recipient>,
+        alreadyTold: Map<UUID, NotificationType>,
+    ): List<Recipient> {
+        val (mentions, others) = recipients.filter { it.sub !in alreadyTold }.partition { it.type == NotificationType.MENTION }
+        val free = MAX_MENTIONS_PER_SOURCE - alreadyTold.values.count { it == NotificationType.MENTION }
+        return others + mentions.take(free.coerceAtLeast(0))
+    }
+
     /** A new post tells the people it mentions, never its own author (criteria 17 and 19). */
     fun recipientsOfPost(
         authorSub: UUID,

@@ -1,5 +1,6 @@
 package br.edu.ctforum.notification.internal
 
+import br.edu.ctforum.notification.SourceType
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
@@ -40,6 +41,17 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         @Param("recipient") recipientSub: UUID,
         @Param("now") now: Instant,
     ): Int
+
+    fun findBySourceTypeAndSourceId(
+        sourceType: SourceType,
+        sourceId: UUID,
+    ): List<Notification>
+
+    /** Held until the transaction ends, so two deliveries about one content count its mentions one after the other. */
+    @Query(value = "SELECT count(*) FROM pg_advisory_xact_lock(hashtextextended(CAST(:sourceId AS text), 0))", nativeQuery = true)
+    fun lockSource(
+        @Param("sourceId") sourceId: UUID,
+    ): Long
 
     /** The unique `(recipient_sub, source_type, source_id)` makes a repeated delivery a no-op (plan door 4). */
     @Modifying

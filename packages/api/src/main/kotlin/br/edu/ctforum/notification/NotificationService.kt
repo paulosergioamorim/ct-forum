@@ -33,13 +33,30 @@ class NotificationService(
     private val profiles: ProfileService,
     private val clock: Clock,
 ) {
-    /** One notification per recipient and source; a recipient who already has one for this source keeps it as it is. */
+    /**
+     * One notification per recipient and source; a recipient who already has one for this source keeps it as it is,
+     * and the mentions of one source are capped ([NotificationPolicy.admit]). The lock makes the count hold when two
+     * edits of the same content are consumed at once.
+     */
     @Transactional
     fun record(
         recipients: List<Recipient>,
         source: NotificationSource,
-    ) = recipients.forEach {
-        notifications.insertIfAbsent(it.sub, source.actorSub, it.type.name, source.type.name, source.id, source.postId, source.occurredAt)
+    ) {
+        if (recipients.isEmpty()) return
+        notifications.lockSource(source.id)
+        val alreadyTold = notifications.findBySourceTypeAndSourceId(source.type, source.id).associate { it.recipientSub to it.type }
+        NotificationPolicy.admit(recipients, alreadyTold).forEach {
+            notifications.insertIfAbsent(
+                it.sub,
+                source.actorSub,
+                it.type.name,
+                source.type.name,
+                source.id,
+                source.postId,
+                source.occurredAt,
+            )
+        }
     }
 
     /**

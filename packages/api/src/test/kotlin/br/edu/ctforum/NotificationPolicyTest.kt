@@ -45,4 +45,20 @@ class NotificationPolicyTest {
             NotificationPolicy.recipientsOfCommentEdit(author, replied, setOf(replied, mentioned, author)),
         )
     }
+
+    @Test
+    fun `mention cap - only the free places of the ten are filled, in order, and a reply or a known user takes none`() {
+        val known = UUID.randomUUID()
+        val told = (1..7).associate { UUID.randomUUID() to MENTION } + (known to MENTION) + (UUID.randomUUID() to REPLY)
+        val fresh = List(3) { Recipient(UUID.randomUUID(), MENTION) }
+        val reply = Recipient(replied, REPLY)
+
+        assertEquals(listOf(reply) + fresh.take(2), NotificationPolicy.admit(listOf(Recipient(known, MENTION), reply) + fresh, told))
+    }
+
+    @Test
+    fun `mention cap - a full content admits no mention`() {
+        val told = (1..10).associate { UUID.randomUUID() to MENTION }
+        assertEquals(emptyList(), NotificationPolicy.admit(listOf(Recipient(UUID.randomUUID(), MENTION)), told))
+    }
 }
