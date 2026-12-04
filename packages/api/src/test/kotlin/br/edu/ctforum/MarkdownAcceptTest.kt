@@ -52,4 +52,119 @@ class MarkdownAcceptTest {
     fun `criterion 9 - a less than sign that forms no HTML is accepted`() {
         assertKept("a < b", "x<3", "\\<div>", "<https://x.com>", "<ana@x.com>", "->  <- <> < /div>")
     }
+
+    private fun assertCleaned(vararg cases: Pair<String, String>) =
+        cases.forEach { (sent, stored) -> assertEquals(stored, Markdown.accept(sent), sent) }
+
+    @Test
+    fun `criterion 12 - a Markdown image is refused, whatever its address`() {
+        assertRefused(
+            "image_not_allowed",
+            "![a](https://x/y.png)",
+            "![a][r]\n\n[r]: https://x/y.png",
+            "![a](y.png)",
+            "![](javascript:y())",
+            "> - **![a](/y.png)**",
+            "[![a](https://x/y.png)](https://x)",
+        )
+        assertKept("`![a](https://x/y.png)`", "```\n![a](y.png)\n```", "![a][sem definição]")
+    }
+
+    @Test
+    fun `HTML and an image in the same body answer html_not_allowed`() {
+        assertRefused("html_not_allowed", "![a](y.png) <b>", "<b> ![a](y.png)")
+    }
+
+    @Test
+    fun `criterion 13 - the address of another scheme is removed and the text kept`() {
+        assertCleaned(
+            "[clique](javascript:y())" to "clique",
+            "[a][r]\n\n[r]: data:text/html,x" to "a",
+            "[a][]\n\n[a]: data:x" to "a",
+            "[a]\n\n[a]: data:x" to "a",
+            "<javascript:y()>" to "javascript:y()",
+            "[f](ftp://x/y)" to "f",
+            "[t](tel:123)" to "t",
+            "<ftp://x/y>" to "ftp://x/y",
+            "[a](JaVaScRiPt:y())" to "a",
+            "[a](javascript&#58;y())" to "a",
+            "[a](java&#9;script:y)" to "a",
+            "[a](<  javascript:y>)" to "a",
+            "[a](&#1;javascript:y)" to "a",
+            "[a](vbscript:y \"título\")" to "a",
+            "[r]: javascript:y" to "",
+            "[r]: https://ok\n[r]: javascript:y\n\n[r]" to "[r]: https://ok\n\n[r]",
+            "[](javascript:y())" to "",
+        )
+    }
+
+    @Test
+    fun `criterion 14 - http, https, mailto and relative addresses are kept`() {
+        assertKept(
+            "[a](HTTPS://x)",
+            "[a](http://x)",
+            "[a](mailto:a@b.com)",
+            "[a](/caminho)",
+            "[a](#ancora)",
+            "[a](pagina.html)",
+            "[a](//host/x)",
+            "[a](?q=a:b)",
+            "[a](dir/a:b)",
+            "[foto](https://x/y.png)",
+            "\\![a](https://x/y.png)",
+            "[a][r]\n\n[r]: /x 'javascript:y'",
+            "<Mailto:a@b.com>",
+        )
+    }
+
+    @Test
+    fun `criterion 15 - a link in code is stored as sent`() {
+        assertKept(
+            "`[a](javascript:y)`",
+            "```\n[a](javascript:y)\n[r]: javascript:y\n```",
+            "    <javascript:y>",
+            "~~~\n<ftp://x>\n~~~",
+        )
+    }
+
+    @Test
+    fun `criterion 16 - only the address leaves, wherever the link is`() {
+        assertCleaned(
+            "# T\n\n**[a](x:1)**  e   `c`\n- [b](x:2) fim" to "# T\n\n**a**  e   `c`\n- b fim",
+            "    [a](x:1)\n\n[a](x:1)" to "    [a](x:1)\n\na",
+            "> [um\n> dois](javascript:y\n> \"t\") fim" to "> um\n> dois fim",
+            "[um\n](x:1) [\ndois](x:2)" to "um\n \ndois",
+            "um\r\n[dois\r\ntrês](x:1)\r\nquatro" to "um\r\ndois\r\ntrês\r\nquatro",
+            "😀 [é **x**](x:1) 😀" to "😀 é **x** 😀",
+            "&amp; \\* https://a.com/b [c](x:1)" to "&amp; \\* https://a.com/b c",
+            "[a [b] c](x:1)" to "a [b] c",
+            "[a `]` c](x:1)" to "a `]` c",
+            "-\t[a](x:1)\n\n\t[b](x:2)" to "-\ta\n\n\tb",
+            "| a \\| b | [l \\| m](x:1) |\n|---|---|\n| \\| [k](x:2) \\| | `\\|` <xx:3> |" to
+                "| a \\| b | l \\| m |\n|---|---|\n| \\| k \\| | `\\|` xx:3 |",
+            "> | a |\n> |---|\n> | \\|\\| [k](x:2) |" to "> | a |\n> |---|\n> | \\|\\| k |",
+            "antes\n\n[r]: x:1\n\ndepois [r]" to "antes\n\n\ndepois r",
+            "[r]: x:1\r\n[s]: https://ok\r\n[r] [s]" to "[s]: https://ok\r\nr [s]",
+            "> [r]: x:1\n> [r]" to "> \n> r",
+            "[r]:\n  x:1\n  'título'\n\ntexto" to "texto",
+            "ftp://x/y e [a](x:1)" to "ftp://x/y e a",
+            "| \\\\| [a](x:1) |\n|---|" to "| \\\\| a |\n|---|",
+            // a scheme has at least two characters, so this is only text
+            "<x:3> [a](x:1)" to "<x:3> a",
+        )
+    }
+
+    @Test
+    fun `criterion 17 - what a removal forms is cleaned or refused`() {
+        assertCleaned(
+            "[[a](x:1)](javascript:y)" to "a",
+            "[[[a](x:1)](x:2)](x:3)" to "a",
+            "[<ftp://x>](javascript:y)" to "ftp://x",
+            "[a](x:1)\n\n    b" to "a\n\n    b",
+            "[r]: x:1\n\n    @ana" to "    @ana",
+        )
+        assertRefused("image_not_allowed", "[!](x:1)[a](https://y)")
+        assertRefused("html_not_allowed", "<[b](x:1)>")
+        assertRefused("validation_failed", "[".repeat(40) + "a" + "](x:1)".repeat(40))
+    }
 }

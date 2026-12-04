@@ -88,6 +88,11 @@ object ContentPolicy {
         return parentDepth + 1
     }
 
+    /** A comment says something: one left empty by the removal of an address is refused (plan markdown criterion 18). */
+    fun requireCommentBody(body: String) {
+        if (body.isEmpty()) throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "The comment is empty.")
+    }
+
     /**
      * The nicknames a body mentions, lowercased, each once, in the order they first appear (criteria 17 and 20): in the
      * text the body displays as Markdown ([Markdown.mentionableText], so code mentions nobody), an `@` at the start or

@@ -51,7 +51,7 @@ class CommentService(
         val parent = parentId?.let { findInPost(it, postId) }
         parent?.let { ContentPolicy.requireActive(it.status) }
         val depth = ContentPolicy.childDepth(parent?.depth)
-        val accepted = Markdown.accept(body)
+        val accepted = Markdown.accept(body).also(ContentPolicy::requireCommentBody)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val comment =
             Comment(postId, parent?.getId(), parent?.rootId, depth, authorSub, accepted, clock.instant().truncatedTo(ChronoUnit.MICROS))
@@ -132,7 +132,7 @@ class CommentService(
     ): CommentResponse {
         val comment = find(id)
         ContentPolicy.requireEditable(comment.authorSub, actorSub, comment.status, comment.createdAt, clock.instant())
-        val accepted = Markdown.accept(body)
+        val accepted = Markdown.accept(body).also(ContentPolicy::requireCommentBody)
         val previousBody = comment.body
         comment.body = accepted
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)

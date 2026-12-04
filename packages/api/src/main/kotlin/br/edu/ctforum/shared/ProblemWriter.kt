@@ -56,6 +56,7 @@ class ProblemWriter(
             listOf(
                 "validation_failed",
                 "html_not_allowed",
+                "image_not_allowed",
                 "unauthenticated",
                 "forbidden",
                 "not_found",

@@ -104,4 +104,69 @@ class MarkdownWriteTest : NotificationFixture() {
             jsonPath("$.body") { value(old) }
         }
     }
+
+    @Test
+    fun `criterion 12 - an image is refused, nothing is stored or published`() {
+        val author = user()
+        val postId = publish(author, "antes")
+        val commentId = comment(postId, author, "antes")
+        val stored = rows(author)
+        val sent = events()
+
+        postRequest(author, "![a](https://x/y.png)").isProblem(400, "image_not_allowed")
+        commentRequest(postId, author, "![a][r]\n\n[r]: /y.png").isProblem(400, "image_not_allowed")
+        editRequest("posts", postId, author, "body" to "![a](y.png)").isProblem(400, "image_not_allowed")
+        editRequest("comments", commentId, author, "body" to "![a](y.png)").isProblem(400, "image_not_allowed")
+
+        assertEquals(stored, rows(author))
+        assertEquals(sent, events())
+        assertEquals("antes", bodyOf("post", postId))
+        assertEquals("antes", bodyOf("comment", commentId))
+    }
+
+    @Test
+    fun `criteria 13 and 16 - the response and the row have the body without the address`() {
+        val author = user()
+        val sentBody = "veja [aqui](javascript:y()) e [ali](https://x)"
+        val storedBody = "veja aqui e [ali](https://x)"
+        val postId =
+            postRequest(author, sentBody)
+                .andExpect {
+                    status { isCreated() }
+                    jsonPath("$.body") { value(storedBody) }
+                }.body()["id"]
+                .asString()
+        val commentId =
+            commentRequest(postId, author, sentBody)
+                .andExpect {
+                    status { isCreated() }
+                    jsonPath("$.body") { value(storedBody) }
+                }.body()["id"]
+                .asString()
+        for ((target, id) in listOf("posts" to postId, "comments" to commentId)) {
+            assertEquals(storedBody, bodyOf(target.dropLast(1), id))
+            editRequest(target, id, author, "body" to "<javascript:y()>").andExpect {
+                status { isOk() }
+                jsonPath("$.body") { value("javascript:y()") }
+            }
+            assertEquals("javascript:y()", bodyOf(target.dropLast(1), id))
+        }
+    }
+
+    @Test
+    fun `criterion 18 - a comment left empty is 400, a post may be left empty`() {
+        val author = user()
+        val postId = publish(author)
+        val commentId = comment(postId, author, "antes")
+        val stored = rows(author)
+        val sent = events()
+
+        commentRequest(postId, author, "[](javascript:y())").isProblem(400, "validation_failed")
+        editRequest("comments", commentId, author, "body" to "[r]: javascript:y").isProblem(400, "validation_failed")
+
+        assertEquals(stored, rows(author))
+        assertEquals(sent, events())
+        assertEquals("antes", bodyOf("comment", commentId))
+        assertEquals("", bodyOf("post", publish(author, "[](javascript:y())")))
+    }
 }

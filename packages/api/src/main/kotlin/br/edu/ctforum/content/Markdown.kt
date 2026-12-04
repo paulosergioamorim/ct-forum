@@ -15,6 +15,7 @@ import org.commonmark.node.HtmlInline
 import org.commonmark.node.Image
 import org.commonmark.node.IndentedCodeBlock
 import org.commonmark.node.Link
+import org.commonmark.node.LinkReferenceDefinition
 import org.commonmark.node.Node
 import org.commonmark.node.SoftLineBreak
 import org.commonmark.node.Text
@@ -25,6 +26,7 @@ import org.commonmark.parser.beta.InlineContentParser
 import org.commonmark.parser.beta.InlineContentParserFactory
 import org.commonmark.parser.beta.ParsedInline
 import org.springframework.http.HttpStatus
+import java.util.BitSet
 
 /**
  * How the body of a post or a comment is read (AD-039): CommonMark with the GFM extensions tables, strikethrough and
@@ -33,6 +35,8 @@ import org.springframework.http.HttpStatus
 object Markdown {
     private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
     private val ALLOWED_SCHEMES = setOf("http", "https", "mailto")
+    private val LINE_ENDS = charArrayOf('\n', '\r')
+    private const val MAX_PASSES = 10
 
     private val parser: Parser =
         Parser
@@ -49,22 +53,91 @@ object Markdown {
         val end = body.trimEnd()
         val first = end.indexOfFirst { !it.isWhitespace() }
         if (first < 0) return ""
-        return end.substring(end.lastIndexOfAny(charArrayOf('\n', '\r'), first) + 1)
+        return end.substring(end.lastIndexOfAny(LINE_ENDS, first) + 1)
     }
 
     /**
-     * The body as it may be stored. HTML outside code is 400 `html_not_allowed` (AD-039). An edit calls this after its
-     * own checks, so authorship, state and window are answered first.
+     * The body as it may be stored. HTML outside code is 400 `html_not_allowed`, otherwise a Markdown image is 400
+     * `image_not_allowed`, and the address of a link or of a reference definition with another scheme than `http`,
+     * `https` or `mailto` is removed, its text kept and the rest of the body untouched (AD-039). A removal can form
+     * new Markdown, so the result is read again until nothing changes; a body that needs more than [MAX_PASSES] is
+     * refused, because each pass reads the whole body and only a body built for it needs them. An edit calls this
+     * after its own checks, so authorship, state and window are answered first.
      */
     fun accept(body: String): String {
+        var current = body
+        repeat(MAX_PASSES) {
+            val cleaned = removeAddresses(current)
+            if (cleaned == current) return current
+            current = trim(cleaned)
+        }
+        throw unreadable()
+    }
+
+    /** One reading of [source]: refuses what may not be there and takes out the addresses it finds. */
+    private fun removeAddresses(source: String): String {
         var html = false
-        walk(parser.parse(body)) {
-            html = html || it is HtmlInline || it is HtmlBlock
+        var image = false
+        val cut = BitSet(source.length)
+        walk(parser.parse(source)) { node ->
+            when (node) {
+                is HtmlInline, is HtmlBlock -> html = true
+                is Image -> image = true
+                is Link -> if (node.parent is WrittenLink && !isAllowed(node.destination)) cutLink(node, source, cut)
+                is LinkReferenceDefinition -> if (!isAllowed(node.destination)) cutDefinition(node, source, cut)
+            }
             true
         }
         if (html) throw refused("html_not_allowed", "HTML is not allowed in a body; put code between backticks.")
-        return body
+        if (image) throw refused("image_not_allowed", "Images are not allowed in a body.")
+        if (cut.isEmpty) return source
+        return buildString { source.forEachIndexed { i, c -> if (!cut[i]) append(c) } }
     }
+
+    /** `<address>` loses the brackets and stays as text; `[text](address)` and `[text][label]` keep only the text. */
+    private fun cutLink(
+        link: Link,
+        source: String,
+        cut: BitSet,
+    ) {
+        val range = rangeOf(link, source)
+        if (source[range.first] == '<' && source[range.last] == '>') {
+            cut.set(range.first)
+            cut.set(range.last)
+            return
+        }
+        // A line break at the end of the text has no position, so the closing bracket is looked for after the rest.
+        val lastPlaced = generateSequence(link.lastChild) { it.previous }.firstOrNull { it.sourceSpans.isNotEmpty() }
+        val close = source.indexOf(']', lastPlaced?.let { rangeOf(it, source).last + 1 } ?: (range.first + 1))
+        if (source[range.first] != '[' || source[range.last] !in ")]" || close !in range) throw unreadable()
+        cut.set(range.first)
+        cut.set(close, range.last + 1)
+    }
+
+    /** A definition goes whole, with its line when nothing else is on it. */
+    private fun cutDefinition(
+        definition: Node,
+        source: String,
+        cut: BitSet,
+    ) {
+        val range = rangeOf(definition, source)
+        if (!source.substring(range.first, range.last + 1).trimStart().startsWith('[')) throw unreadable()
+        val lineStart = source.lastIndexOfAny(LINE_ENDS, range.first) + 1
+        var lineEnd = source.indexOfAny(LINE_ENDS, range.last + 1).takeIf { it >= 0 } ?: source.length
+        val alone = source.substring(lineStart, range.first).isBlank() && source.substring(range.last + 1, lineEnd).isBlank()
+        if (!alone) {
+            cut.set(range.first, range.last + 1)
+            return
+        }
+        if (source.startsWith("\r\n", lineEnd)) {
+            lineEnd += 2
+        } else if (lineEnd < source.length) {
+            lineEnd++
+        }
+        cut.set(lineStart, lineEnd)
+    }
+
+    private fun unreadable() = refused("validation_failed", "A link in the body could not be removed; rewrite it.")
 
     private fun refused(
         code: String,
@@ -133,15 +206,8 @@ object Markdown {
     ): Int {
         var real = cell.sourceSpans.first().inputIndex
         while (source[real] == ' ' || source[real] == '\t') real++
-        var counted = real
-        while (counted < reported) {
-            if (source[real] == '\\' && real + 1 < source.length) {
-                counted += if (source[real + 1] == '|') 1 else 2
-                real += 2
-            } else {
-                counted++
-                real++
-            }
+        repeat(reported - real) {
+            real += if (source[real] == '\\' && source.getOrNull(real + 1) == '|') 2 else 1
         }
         return real
     }

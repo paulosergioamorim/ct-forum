@@ -108,7 +108,10 @@ class PostController(
 ) {
     @PostMapping("/categories/{categoryId}/posts", produces = ["application/json"])
     @ResponseStatus(HttpStatus.CREATED)
-    @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`) or HTML outside code (`html_not_allowed`)")
+    @ApiResponse(
+        responseCode = "400",
+        description = "Invalid body (`validation_failed`) or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`)",
+    )
     @ApiResponse(
         responseCode = "403",
         description = "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
@@ -160,7 +163,9 @@ class PostController(
     @PatchMapping("/posts/{id}", produces = ["application/json"])
     @ApiResponse(
         responseCode = "400",
-        description = "Invalid body or neither title nor body sent (`validation_failed`), or HTML outside code (`html_not_allowed`)",
+        description =
+            "Invalid body or neither title nor body sent (`validation_failed`), " +
+                "or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`)",
     )
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
