@@ -1,0 +1,165 @@
+package br.edu.ctforum.notification
+
+import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.ContentModerationService
+import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.notification.internal.Notification
+import br.edu.ctforum.notification.internal.NotificationRepository
+import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.IdCursor
+import org.springframework.data.domain.PageRequest
+import org.springframework.http.HttpStatus
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
+import java.time.Instant
+import java.util.UUID
+
+/** The content a batch of notifications is about, and who acted. */
+data class NotificationSource(
+    val actorSub: UUID,
+    val type: SourceType,
+    val id: UUID,
+    val postId: UUID,
+    val occurredAt: Instant,
+)
+
+@Service
+class NotificationService(
+    private val notifications: NotificationRepository,
+    private val content: ContentModerationService,
+    private val profiles: ProfileService,
+    private val clock: Clock,
+) {
+    /**
+     * One notification per recipient and source; a recipient who already has one for this source keeps it as it is,
+     * and the mentions of one source are capped ([NotificationPolicy.admit]). The lock makes the count hold when two
+     * edits of the same content are consumed at once.
+     */
+    @Transactional
+    fun record(
+        recipients: List<Recipient>,
+        source: NotificationSource,
+    ) {
+        if (recipients.isEmpty()) return
+        notifications.lockSource(source.id)
+        val alreadyTold = notifications.findBySourceTypeAndSourceId(source.type, source.id).associate { it.recipientSub to it.type }
+        NotificationPolicy.admit(recipients, alreadyTold).forEach {
+            notifications.insertIfAbsent(
+                it.sub,
+                source.actorSub,
+                it.type.name,
+                source.type.name,
+                source.id,
+                source.postId,
+                source.occurredAt,
+            )
+        }
+    }
+
+    /**
+     * The caller's notifications, newest first (criterion 4). Reads: the page, one batch of posts, one of comments and
+     * one of actors, whatever the page size (criterion 8).
+     */
+    @Transactional(readOnly = true)
+    fun list(
+        recipientSub: UUID,
+        cursor: String?,
+        limit: Int?,
+    ): NotificationPage {
+        val size = limit ?: DEFAULT_LIMIT
+        if (size !in 1..MAX_LIMIT) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
+        }
+        val before = cursor?.let(IdCursor::decode) ?: START
+        val found = notifications.findByRecipientSubAndIdLessThanOrderByIdDesc(recipientSub, before, PageRequest.ofSize(size + 1))
+        val items = found.take(size)
+        return NotificationPage(toResponses(items), if (found.size > size) IdCursor.encode(items.last().id) else null)
+    }
+
+    /** Every unread one counts, whatever the state of its source (criterion 28). */
+    @Transactional(readOnly = true)
+    fun unreadCount(recipientSub: UUID): UnreadCountResponse =
+        UnreadCountResponse(notifications.countByRecipientSubAndReadAtIsNull(recipientSub))
+
+    /** Another user's notification is as good as absent (criterion 30); reading twice changes nothing (criterion 29). */
+    @Transactional
+    fun markRead(
+        recipientSub: UUID,
+        id: UUID,
+    ) {
+        if (notifications.markRead(id, recipientSub, clock.instant()) == 1) return
+        if (!notifications.existsByIdAndRecipientSub(id, recipientSub)) {
+            throw ApiException(HttpStatus.NOT_FOUND, "notification_not_found", "Notification not found.")
+        }
+    }
+
+    @Transactional
+    fun markAllRead(recipientSub: UUID) {
+        notifications.markAllRead(recipientSub, clock.instant())
+    }
+
+    private fun toResponses(items: List<Notification>): List<NotificationResponse> {
+        val ids = items.groupBy({ it.sourceType }, { it.sourceId })
+        val targets: Map<SourceType, Map<UUID, ContentTargetDto>> =
+            mapOf(
+                SourceType.POST to content.postTargets(ids[SourceType.POST].orEmpty()),
+                SourceType.COMMENT to content.commentTargets(ids[SourceType.COMMENT].orEmpty()),
+            )
+        val actors = profiles.findDtos(items.map { it.actorSub }.toSet())
+        return items.map {
+            val target = requireNotNull(targets.getValue(it.sourceType)[it.sourceId]) { "notification ${it.id} has no source" }
+            val visible = target.status == ContentStatus.ACTIVE
+            NotificationResponse(
+                id = it.id,
+                type = it.type,
+                sourceType = it.sourceType,
+                sourceId = it.sourceId,
+                postId = it.postId,
+                actor = actors[it.actorSub]?.takeIf { visible }?.let { a -> AuthorResponse(a.sub, a.nickname) },
+                preview = target.preview?.let(::cut),
+                status = target.status,
+                createdAt = it.createdAt,
+                read = it.readAt != null,
+            )
+        }
+    }
+
+    /** At most 200 characters, without leaving half of a character that takes two (an emoji) at the end. */
+    private fun cut(preview: String): String =
+        preview.take(ContentTargetDto.PREVIEW_LENGTH).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
+
+    private companion object {
+        const val DEFAULT_LIMIT = 20
+        const val MAX_LIMIT = 50
+
+        /** Sorts after every UUID, so "before START" is "from the newest". */
+        val START: UUID = UUID(-1L, -1L)
+    }
+}
+
+/** `actor` and `preview` are null once the source is not `ACTIVE` (criterion 7). */
+data class NotificationResponse(
+    val id: UUID,
+    val type: NotificationType,
+    val sourceType: SourceType,
+    val sourceId: UUID,
+    val postId: UUID,
+    val actor: AuthorResponse?,
+    val preview: String?,
+    val status: ContentStatus,
+    val createdAt: Instant,
+    val read: Boolean,
+)
+
+/** [nextCursor] is null on the last page. */
+data class NotificationPage(
+    val items: List<NotificationResponse>,
+    val nextCursor: String?,
+)
+
+data class UnreadCountResponse(
+    val count: Long,
+)

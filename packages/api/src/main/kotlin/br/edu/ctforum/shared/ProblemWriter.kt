@@ -79,6 +79,7 @@ class ProblemWriter(
                 "already_reported",
                 "report_not_found",
                 "report_already_resolved",
+                "notification_not_found",
                 "rate_limited",
                 "not_implemented",
                 "method_not_allowed",

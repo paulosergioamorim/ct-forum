@@ -10,6 +10,11 @@ import java.util.UUID
 object ContentPolicy {
     const val MAX_DEPTH = 6
 
+    /** How many people one body can notify (criterion 20). */
+    const val MAX_MENTIONS = 10
+
+    private val MENTION = Regex("(?<![A-Za-z0-9_])@([A-Za-z0-9_]+)")
+
     /** How long after `createdAt` the author may still edit (criteria 1-3); deleting is not bound by it. */
     val EDIT_WINDOW: Duration = Duration.ofMinutes(15)
 
@@ -81,6 +86,47 @@ object ContentPolicy {
             throw ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "max_depth_exceeded", "Replies stop at level $MAX_DEPTH.")
         }
         return parentDepth + 1
+    }
+
+    /**
+     * The nicknames a body mentions, lowercased, each once, in the order they first appear (criteria 17 and 20): an
+     * `@` at the start or after a character outside `[A-Za-z0-9_]`, so an e-mail address mentions nobody, followed by
+     * the longest run of those characters.
+     */
+    fun mentionedNicknames(body: String): List<String> =
+        MENTION
+            .findAll(body)
+            .map { it.groupValues[1].lowercase() }
+            .distinct()
+            .toList()
+
+    /**
+     * What an edit added (criterion 24): the nicknames of [after] that [before] did not have, in the order of [after].
+     * It compares what is written, not who holds it, so a mention that stays is never read again: its nickname may
+     * have found an owner, or another one, since (criterion 23).
+     */
+    fun addedNicknames(
+        before: List<String>,
+        after: List<String>,
+    ): List<String> {
+        val kept = before.toSet()
+        return after.filterNot { it in kept }
+    }
+
+    /**
+     * Who a body mentions (criteria 19 and 20): [nicknames] in order of appearance, the ones that belong to nobody and
+     * the author left out, then the first [MAX_MENTIONS]. [repliedToSub], whom a comment answers, is told by the reply:
+     * when mentioned it stays in the result without taking one of those places.
+     */
+    fun mentionedUsers(
+        nicknames: List<String>,
+        ownerOf: Map<String, UUID>,
+        authorSub: UUID,
+        repliedToSub: UUID?,
+    ): Set<UUID> {
+        val found = nicknames.mapNotNull { ownerOf[it] }.filter { it != authorSub }.distinct()
+        val counted = found.filter { it != repliedToSub }.take(MAX_MENTIONS).toSet()
+        return found.filter { it == repliedToSub || it in counted }.toCollection(LinkedHashSet())
     }
 
     /** Placeholders hide title, body and author whenever the status is not `ACTIVE` (plan Surface). */

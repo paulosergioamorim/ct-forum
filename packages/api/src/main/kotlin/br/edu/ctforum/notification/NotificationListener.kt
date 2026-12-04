@@ -1,0 +1,46 @@
+package br.edu.ctforum.notification
+
+import br.edu.ctforum.content.CommentEdited
+import br.edu.ctforum.content.CommentPublished
+import br.edu.ctforum.content.PostEdited
+import br.edu.ctforum.content.PostPublished
+import org.springframework.modulith.events.ApplicationModuleListener
+import org.springframework.stereotype.Component
+
+/**
+ * Consumes what `content` publishes, after its transaction committed and on another thread (AD-035, AD-036). A failure
+ * here does not reach the publisher: the publication stays in the registry and is sent again, so every method must be
+ * safe to run twice. The registry stores each method by its signature: renaming one strands its pending publications.
+ */
+@Component
+class NotificationListener(
+    private val notifications: NotificationService,
+) {
+    @ApplicationModuleListener
+    fun on(event: PostPublished) =
+        notifications.record(
+            NotificationPolicy.recipientsOfPost(event.authorSub, event.mentionedSubs),
+            NotificationSource(event.authorSub, SourceType.POST, event.postId, event.postId, event.occurredAt),
+        )
+
+    @ApplicationModuleListener
+    fun on(event: CommentPublished) =
+        notifications.record(
+            NotificationPolicy.recipientsOfComment(event.authorSub, event.repliedToSub, event.mentionedSubs),
+            NotificationSource(event.authorSub, SourceType.COMMENT, event.commentId, event.postId, event.occurredAt),
+        )
+
+    @ApplicationModuleListener
+    fun on(event: PostEdited) =
+        notifications.record(
+            NotificationPolicy.recipientsOfPost(event.authorSub, event.mentionedSubs),
+            NotificationSource(event.authorSub, SourceType.POST, event.postId, event.postId, event.occurredAt),
+        )
+
+    @ApplicationModuleListener
+    fun on(event: CommentEdited) =
+        notifications.record(
+            NotificationPolicy.recipientsOfCommentEdit(event.authorSub, event.repliedToSub, event.mentionedSubs),
+            NotificationSource(event.authorSub, SourceType.COMMENT, event.commentId, event.postId, event.occurredAt),
+        )
+}

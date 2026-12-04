@@ -4,6 +4,9 @@ import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.content.Mentions
+import br.edu.ctforum.content.PostEdited
+import br.edu.ctforum.content.PostPublished
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.category.categoryNotFound
 import br.edu.ctforum.content.post.internal.Post
@@ -12,6 +15,7 @@ import br.edu.ctforum.content.post.internal.PostVoteRepository
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.DomainEvents
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
@@ -29,6 +33,8 @@ class PostService(
     private val profiles: ProfileService,
     private val votes: PostVoteRepository,
     private val clock: Clock,
+    private val events: DomainEvents,
+    private val mentions: Mentions,
 ) {
     @Transactional
     fun create(
@@ -42,6 +48,7 @@ class PostService(
         categories.requireCanContribute(categoryId, authorSub, isStaff)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val post = posts.saveAndFlush(Post(categoryId, authorSub, title, body, clock.instant().truncatedTo(ChronoUnit.MICROS)))
+        events.publish(PostPublished(post.getId(), authorSub, mentions.resolve(body, authorSub), post.createdAt))
         return toResponse(post, authorSub)
     }
 
@@ -52,6 +59,10 @@ class PostService(
     /** The category of a post, for the course restriction on votes and comments (404 `post_not_found` when absent). */
     @Transactional(readOnly = true)
     fun categoryIdOf(id: UUID): UUID = find(id).categoryId
+
+    /** Who a root comment answers (404 `post_not_found` when absent). */
+    @Transactional(readOnly = true)
+    fun authorOf(id: UUID): UUID = find(id).authorSub
 
     @Transactional(readOnly = true)
     fun statusOf(id: UUID): ContentStatus = find(id).status
@@ -96,9 +107,13 @@ class PostService(
         if (title == null && body == null) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a title, a body, or both.")
         }
+        val previousBody = post.body
         title?.let { post.title = it }
         body?.let { post.body = it }
-        post.editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
+        val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
+        post.editedAt = editedAt
+        val added = body?.let { mentions.resolve(it, actorSub, previousBody = previousBody) }.orEmpty()
+        events.publish(PostEdited(id, actorSub, added, editedAt))
         return toResponse(post, actorSub)
     }
 
