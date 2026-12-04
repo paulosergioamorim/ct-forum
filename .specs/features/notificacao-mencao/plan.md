@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-04 - user: "@.specs/features/notificacao-mencao/ aprovado. implemente"
 **Settled mid-build:** 2026-12-04 - sobre edições furarem o limite de menções, usuário: "Teto total, continua". Cada post ou comentário gera no máximo 10 notificações `MENTION`, somando criação e edições (acrescenta um teto aos critérios 20 e 24): `REPLY` não conta, quem já tem aviso do conteúdo não consome vaga, remover uma menção não libera vaga, o excedente fica sem aviso e sem erro
-**Review:**
+**Review:** sent at a4bd1ec
 **Fix pass:**
 
 ## Problem
