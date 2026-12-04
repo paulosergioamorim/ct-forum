@@ -9,9 +9,26 @@ data class Recipient(
 
 /** Pure rules of the notification module (AD-014): who is told about a piece of content, and why. No I/O. */
 object NotificationPolicy {
-    /** A new comment tells the author of what it answers, and nobody else; never the one who wrote it (criteria 1-3). */
+    /** A new post tells the people it mentions, never its own author (criteria 17 and 19). */
+    fun recipientsOfPost(
+        authorSub: UUID,
+        mentionedSubs: Set<UUID>,
+    ): List<Recipient> = mentions(mentionedSubs, except = setOf(authorSub))
+
+    /**
+     * A new comment tells the author of what it answers (criteria 1 and 2) and the people it mentions (criterion 17).
+     * Who is answered and mentioned gets the `REPLY` only (criterion 21); nobody is told of their own comment.
+     */
     fun recipientsOfComment(
         authorSub: UUID,
         repliedToSub: UUID,
-    ): List<Recipient> = listOf(Recipient(repliedToSub, NotificationType.REPLY)).filter { it.sub != authorSub }
+        mentionedSubs: Set<UUID>,
+    ): List<Recipient> =
+        listOf(Recipient(repliedToSub, NotificationType.REPLY)).filter { it.sub != authorSub } +
+            mentions(mentionedSubs, except = setOf(authorSub, repliedToSub))
+
+    private fun mentions(
+        mentionedSubs: Set<UUID>,
+        except: Set<UUID>,
+    ): List<Recipient> = (mentionedSubs - except).map { Recipient(it, NotificationType.MENTION) }
 }

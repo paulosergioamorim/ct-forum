@@ -11,6 +11,13 @@ import java.util.UUID
  * field, strands the pending publications.
  */
 
+data class PostPublished(
+    val postId: UUID,
+    val authorSub: UUID,
+    val mentionedSubs: Set<UUID>,
+    val occurredAt: Instant,
+) : DomainEvent
+
 /** [repliedToSub] is the author of what the comment answers: the parent comment, or the post for a root comment. */
 data class CommentPublished(
     val commentId: UUID,

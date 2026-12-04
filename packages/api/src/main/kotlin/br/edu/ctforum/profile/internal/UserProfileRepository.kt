@@ -7,6 +7,12 @@ import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 interface UserProfileRepository : JpaRepository<UserProfile, UUID> {
+    /** [nicknames] already lowercased; served by the unique index on `lower(nickname)`. */
+    @Query("select p from UserProfile p where lower(p.nickname) in :nicknames")
+    fun findByLowerNickname(
+        @Param("nicknames") nicknames: Collection<String>,
+    ): List<UserProfile>
+
     /** Returns 0 when the sub already has a row or the nickname is taken (case-insensitive); never throws on either. */
     @Modifying
     @Query(

@@ -20,6 +20,18 @@ class ProfileService(
     fun findDtos(subs: Set<UUID>): Map<UUID, UserProfileDto> =
         if (subs.isEmpty()) emptyMap() else repository.findAllById(subs).map { it.toDto() }.associateBy { it.sub }
 
+    /**
+     * Who holds each of these lowercase nicknames, compared without case, with one query. Nicknames nobody holds are
+     * absent from the map.
+     */
+    @Transactional(readOnly = true)
+    fun findSubsByNickname(nicknames: Set<String>): Map<String, UUID> =
+        if (nicknames.isEmpty()) {
+            emptyMap()
+        } else {
+            repository.findByLowerNickname(nicknames).associate { it.nickname.lowercase() to it.sub }
+        }
+
     /** Idempotent and safe under concurrency: the PK on `sub` and `ON CONFLICT DO NOTHING` leave exactly one row. */
     @Transactional
     fun ensureProfile(

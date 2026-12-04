@@ -10,6 +10,11 @@ import java.util.UUID
 object ContentPolicy {
     const val MAX_DEPTH = 6
 
+    /** How many people one body can notify (criterion 20). */
+    const val MAX_MENTIONS = 10
+
+    private val MENTION = Regex("(?<![A-Za-z0-9_])@([A-Za-z0-9_]+)")
+
     /** How long after `createdAt` the author may still edit (criteria 1-3); deleting is not bound by it. */
     val EDIT_WINDOW: Duration = Duration.ofMinutes(15)
 
@@ -82,6 +87,35 @@ object ContentPolicy {
         }
         return parentDepth + 1
     }
+
+    /**
+     * The nicknames a body mentions, lowercased, each once, in the order they first appear (criteria 17 and 20): an
+     * `@` at the start or after a character outside `[A-Za-z0-9_]`, so an e-mail address mentions nobody, followed by
+     * the longest run of those characters.
+     */
+    fun mentionedNicknames(body: String): List<String> =
+        MENTION
+            .findAll(body)
+            .map { it.groupValues[1].lowercase() }
+            .distinct()
+            .toList()
+
+    /**
+     * Who a body mentions (criteria 19 and 20): [nicknames] in order of appearance, the ones that belong to nobody and
+     * the author left out, then the first [MAX_MENTIONS].
+     */
+    fun mentionedUsers(
+        nicknames: List<String>,
+        ownerOf: Map<String, UUID>,
+        authorSub: UUID,
+    ): Set<UUID> =
+        nicknames
+            .asSequence()
+            .mapNotNull { ownerOf[it] }
+            .filter { it != authorSub }
+            .distinct()
+            .take(MAX_MENTIONS)
+            .toCollection(LinkedHashSet())
 
     /** Placeholders hide title, body and author whenever the status is not `ACTIVE` (plan Surface). */
     fun isVisible(status: ContentStatus): Boolean = status == ContentStatus.ACTIVE

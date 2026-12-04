@@ -5,6 +5,7 @@ import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.content.Mentions
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.comment.internal.Comment
 import br.edu.ctforum.content.comment.internal.CommentRepository
@@ -33,6 +34,7 @@ class CommentService(
     private val votes: CommentVoteRepository,
     private val clock: Clock,
     private val events: DomainEvents,
+    private val mentions: Mentions,
 ) {
     @Transactional
     fun create(
@@ -57,7 +59,7 @@ class CommentService(
                 postId = postId,
                 authorSub = authorSub,
                 repliedToSub = parent?.authorSub ?: posts.authorOf(postId),
-                mentionedSubs = emptySet(),
+                mentionedSubs = mentions.resolve(body, authorSub),
                 occurredAt = saved.createdAt,
             ),
         )

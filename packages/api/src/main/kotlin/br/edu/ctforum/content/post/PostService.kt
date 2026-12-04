@@ -4,6 +4,8 @@ import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.content.Mentions
+import br.edu.ctforum.content.PostPublished
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.category.categoryNotFound
 import br.edu.ctforum.content.post.internal.Post
@@ -12,6 +14,7 @@ import br.edu.ctforum.content.post.internal.PostVoteRepository
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.DomainEvents
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
@@ -29,6 +32,8 @@ class PostService(
     private val profiles: ProfileService,
     private val votes: PostVoteRepository,
     private val clock: Clock,
+    private val events: DomainEvents,
+    private val mentions: Mentions,
 ) {
     @Transactional
     fun create(
@@ -42,6 +47,7 @@ class PostService(
         categories.requireCanContribute(categoryId, authorSub, isStaff)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val post = posts.saveAndFlush(Post(categoryId, authorSub, title, body, clock.instant().truncatedTo(ChronoUnit.MICROS)))
+        events.publish(PostPublished(post.getId(), authorSub, mentions.resolve(body, authorSub), post.createdAt))
         return toResponse(post, authorSub)
     }
 
