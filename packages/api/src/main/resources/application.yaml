@@ -1,6 +1,10 @@
 spring:
   application:
     name: forum-api
+  # Error messages are English whatever the `Accept-Language`, like every other `detail` of the API (AD-044).
+  web:
+    locale: en
+    locale-resolver: fixed
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/forum}
     username: ${DB_USERNAME:forum}

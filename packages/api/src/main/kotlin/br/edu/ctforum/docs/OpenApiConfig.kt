@@ -5,6 +5,7 @@ import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.headers.Header
 import io.swagger.v3.oas.models.info.Info
+import io.swagger.v3.oas.models.media.ArraySchema
 import io.swagger.v3.oas.models.media.Content
 import io.swagger.v3.oas.models.media.IntegerSchema
 import io.swagger.v3.oas.models.media.MediaType
@@ -114,5 +115,15 @@ class OpenApiConfig {
             .addProperty(
                 "code",
                 StringSchema()._enum(br.edu.ctforum.shared.ProblemWriter.CODES),
+            ).addProperty(
+                "errors",
+                ArraySchema()
+                    .description("The invalid members of the request body; present only when they can be told apart")
+                    .items(
+                        ObjectSchema()
+                            .addProperty("field", StringSchema().description("As `name` or `allowedCourseIds[0]`"))
+                            .addProperty("detail", StringSchema())
+                            .required(listOf("field", "detail")),
+                    ),
             ).required(listOf("status", "title", "detail", "code"))
 }
