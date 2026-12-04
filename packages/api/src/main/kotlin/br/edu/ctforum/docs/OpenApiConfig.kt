@@ -80,8 +80,6 @@ class OpenApiConfig {
                                 ),
                         )
                     }
-                    // springdoc gives a 5xx declared on a handler the success body; ours is a problem like the rest.
-                    op.responses["501"]?.let { it.content = problem("").content }
                     // Responses declared with @ApiResponse and no body are problem+json too.
                     op.responses.forEach { (status, response) ->
                         if (status.startsWith("4") && response.content == null &&

@@ -1550,16 +1550,6 @@
               }
             }
           },
-          "501" : {
-            "description" : "`sort=hot` is not implemented yet (code `not_implemented`)",
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProblemDetail"
-                }
-              }
-            }
-          },
           "401" : {
             "description" : "Missing, expired or invalid token (code `unauthenticated`)",
             "content" : {
@@ -3316,7 +3306,7 @@
           },
           "code" : {
             "type" : "string",
-            "enum" : [ "validation_failed", "html_not_allowed", "image_not_allowed", "link_not_allowed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "notification_not_found", "rate_limited", "not_implemented", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
+            "enum" : [ "validation_failed", "html_not_allowed", "image_not_allowed", "link_not_allowed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "notification_not_found", "rate_limited", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
           },
           "errors" : {
             "type" : "array",

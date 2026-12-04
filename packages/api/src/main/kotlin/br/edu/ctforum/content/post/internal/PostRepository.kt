@@ -57,6 +57,20 @@ interface PostRepository : JpaRepository<Post, UUID> {
         page: Pageable,
     ): List<Post>
 
+    /** Feed `hot`, first page: `hot_rank` then id (AD-045). Backed by `post_category_hot_idx`. */
+    @Query(
+        """
+            SELECT p FROM Post p
+            WHERE p.categoryId = :category AND p.status = :status
+            ORDER BY p.hotRank DESC, p.id DESC
+        """,
+    )
+    fun findHot(
+        @Param("category") categoryId: UUID,
+        @Param("status") status: ContentStatus,
+        page: Pageable,
+    ): List<Post>
+
     /** Moderator removal as one conditional UPDATE (AD-012): 1 when it changed an `ACTIVE` row, 0 otherwise. */
     @Modifying
     @Query(

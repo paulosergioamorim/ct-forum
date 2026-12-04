@@ -10,7 +10,7 @@ enum class FeedSort(
     NEW("new"),
     TOP("top"),
 
-    /** Accepted by the parameter but not built yet (ROADMAP, deferred): the feed answers 501 `not_implemented`. */
+    /** Votes and age together, by `post.hot_rank` (AD-045); `period` does not apply. */
     HOT("hot"),
     ;
 

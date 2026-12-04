@@ -142,7 +142,7 @@ class PostService(
             when (sort) {
                 FeedSort.NEW -> findNew(categoryId, cursor, page)
                 FeedSort.TOP -> findTop(categoryId, period, cursor, page)
-                FeedSort.HOT -> findHot(categoryId, cursor, page)
+                FeedSort.HOT -> findHot(categoryId, page)
             }
         val items = found.take(limit)
         val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
@@ -184,24 +184,18 @@ class PostService(
 
     private fun findHot(
         categoryId: UUID,
-        cursor: String?,
         page: Pageable,
-    ): List<Post> {
-        // TODO: rank by score with time decay, with a keyset cursor that stays stable between pages (ROADMAP, deferred).
-        throw hotNotImplemented()
-    }
+    ): List<Post> = posts.findHot(categoryId, ContentStatus.ACTIVE, page)
 
     private fun nextCursor(
         sort: FeedSort,
         last: Post,
-    ): String =
+    ): String? =
         when (sort) {
             FeedSort.NEW -> FeedCursor.encode(last.getId())
             FeedSort.TOP -> FeedCursor.encodeTop(last.score, last.getId())
-            FeedSort.HOT -> throw hotNotImplemented()
+            FeedSort.HOT -> null
         }
-
-    private fun hotNotImplemented() = ApiException(HttpStatus.NOT_IMPLEMENTED, "not_implemented", "sort `hot` is not implemented yet.")
 
     /**
      * Search (criteria 7-14): validates `q` and `limit`, one search statement, one batch of authors. The category

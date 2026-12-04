@@ -136,7 +136,6 @@ class PostController(
         description = "Bad `limit`, `sort` or `period` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
     )
     @ApiResponse(responseCode = "404", description = "Unknown category (code `category_not_found`)")
-    @ApiResponse(responseCode = "501", description = "`sort=hot` is not implemented yet (code `not_implemented`)")
     fun feed(
         @PathVariable categoryId: UUID,
         @AuthenticationPrincipal jwt: Jwt,

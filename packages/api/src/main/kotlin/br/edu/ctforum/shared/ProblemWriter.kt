@@ -84,7 +84,6 @@ class ProblemWriter(
                 "report_already_resolved",
                 "notification_not_found",
                 "rate_limited",
-                "not_implemented",
                 "method_not_allowed",
                 "not_acceptable",
                 "unsupported_media_type",
