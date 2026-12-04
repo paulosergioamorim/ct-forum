@@ -178,6 +178,8 @@ class RateLimitActionsTest {
             "POST /api/v1/moderation/posts/{id}/removal",
             "POST /api/v1/moderation/comments/{id}/removal",
             "POST /api/v1/moderation/reports/{id}/resolution",
+            "POST /api/v1/notifications/{id}/read",
+            "POST /api/v1/notifications/read-all",
         )
 
     @Test

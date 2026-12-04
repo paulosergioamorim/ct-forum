@@ -2,12 +2,17 @@ package br.edu.ctforum.notification
 
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
 
 /** Every route acts on the caller's own notifications; there is no way to name another user. */
 @RestController
@@ -22,4 +27,25 @@ class NotificationController(
         @RequestParam(required = false) cursor: String?,
         @RequestParam(required = false) limit: Int?,
     ): NotificationPage = notifications.list(jwt.subjectId, cursor, limit)
+
+    @GetMapping("/notifications/unread-count", produces = ["application/json"])
+    fun unreadCount(
+        @AuthenticationPrincipal jwt: Jwt,
+    ): UnreadCountResponse = notifications.unreadCount(jwt.subjectId)
+
+    @PostMapping("/notifications/{id}/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
+    @ApiResponse(responseCode = "404", description = "Unknown or another user's notification (code `notification_not_found`)")
+    fun markRead(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: UUID,
+    ) = notifications.markRead(jwt.subjectId, id)
+
+    @PostMapping("/notifications/read-all")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
+    fun markAllRead(
+        @AuthenticationPrincipal jwt: Jwt,
+    ) = notifications.markAllRead(jwt.subjectId)
 }

@@ -15,6 +15,32 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         page: Pageable,
     ): List<Notification>
 
+    fun countByRecipientSubAndReadAtIsNull(recipientSub: UUID): Long
+
+    fun existsByIdAndRecipientSub(
+        id: UUID,
+        recipientSub: UUID,
+    ): Boolean
+
+    /** Only an unread one of this recipient changes, so the date of the first reading stays. Returns 0 or 1. */
+    @Modifying
+    @Query(
+        value = "UPDATE notification SET read_at = :now WHERE id = :id AND recipient_sub = :recipient AND read_at IS NULL",
+        nativeQuery = true,
+    )
+    fun markRead(
+        @Param("id") id: UUID,
+        @Param("recipient") recipientSub: UUID,
+        @Param("now") now: Instant,
+    ): Int
+
+    @Modifying
+    @Query(value = "UPDATE notification SET read_at = :now WHERE recipient_sub = :recipient AND read_at IS NULL", nativeQuery = true)
+    fun markAllRead(
+        @Param("recipient") recipientSub: UUID,
+        @Param("now") now: Instant,
+    ): Int
+
     /** The unique `(recipient_sub, source_type, source_id)` makes a repeated delivery a no-op (plan door 4). */
     @Modifying
     @Query(

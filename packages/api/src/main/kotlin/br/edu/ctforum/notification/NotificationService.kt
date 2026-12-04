@@ -13,6 +13,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
@@ -30,6 +31,7 @@ class NotificationService(
     private val notifications: NotificationRepository,
     private val content: ContentModerationService,
     private val profiles: ProfileService,
+    private val clock: Clock,
 ) {
     /** One notification per recipient and source; a recipient who already has one for this source keeps it as it is. */
     @Transactional
@@ -58,6 +60,28 @@ class NotificationService(
         val found = notifications.findByRecipientSubAndIdLessThanOrderByIdDesc(recipientSub, before, PageRequest.ofSize(size + 1))
         val items = found.take(size)
         return NotificationPage(toResponses(items), if (found.size > size) IdCursor.encode(items.last().id) else null)
+    }
+
+    /** Every unread one counts, whatever the state of its source (criterion 28). */
+    @Transactional(readOnly = true)
+    fun unreadCount(recipientSub: UUID): UnreadCountResponse =
+        UnreadCountResponse(notifications.countByRecipientSubAndReadAtIsNull(recipientSub))
+
+    /** Another user's notification is as good as absent (criterion 30); reading twice changes nothing (criterion 29). */
+    @Transactional
+    fun markRead(
+        recipientSub: UUID,
+        id: UUID,
+    ) {
+        if (notifications.markRead(id, recipientSub, clock.instant()) == 1) return
+        if (!notifications.existsByIdAndRecipientSub(id, recipientSub)) {
+            throw ApiException(HttpStatus.NOT_FOUND, "notification_not_found", "Notification not found.")
+        }
+    }
+
+    @Transactional
+    fun markAllRead(recipientSub: UUID) {
+        notifications.markAllRead(recipientSub, clock.instant())
     }
 
     private fun toResponses(items: List<Notification>): List<NotificationResponse> {
@@ -113,4 +137,8 @@ data class NotificationResponse(
 data class NotificationPage(
     val items: List<NotificationResponse>,
     val nextCursor: String?,
+)
+
+data class UnreadCountResponse(
+    val count: Long,
 )
