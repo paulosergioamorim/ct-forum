@@ -193,4 +193,30 @@ class NotificationReplyTest : NotificationFixture() {
         assertEquals(3, one)
         assertEquals(one, ten)
     }
+
+    @Test
+    fun `criterion 8 - a page of posts and comments by many actors costs a fixed number of statements`() {
+        val me = user()
+        val postId = publish(user())
+        repeat(5) {
+            publish(user(), "@${me.nickname}")
+            settle()
+            comment(postId, user(), "@${me.nickname}")
+            settle()
+        }
+        val stats = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
+        stats.isStatisticsEnabled = true
+
+        stats.clear()
+        list(me, "?limit=2").andExpect { status { isOk() } }
+        val two = stats.prepareStatementCount
+        stats.clear()
+        val page = list(me, "?limit=10").andExpect { status { isOk() } }.body()
+        val ten = stats.prepareStatementCount
+
+        assertEquals(10, page["items"].size())
+        // the page + one batch of posts + one of comments + one of actors
+        assertEquals(4, two)
+        assertEquals(two, ten)
+    }
 }

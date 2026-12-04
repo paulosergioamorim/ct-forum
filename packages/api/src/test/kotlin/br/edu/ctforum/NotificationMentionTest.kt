@@ -145,4 +145,30 @@ class NotificationMentionTest : NotificationFixture() {
         assertEquals(1, inbox(original).size)
         assertTrue(inbox(newcomer).isEmpty())
     }
+
+    @Test
+    fun `criterion 17 - a nickname stored with capitals is mentioned in any case`() {
+        val mentioned = user()
+        val stored = "MiXed${UUID.randomUUID().toString().replace("-", "").takeLast(12)}"
+        jdbc.update("update user_profile set nickname = ? where sub = ?", stored, mentioned.sub)
+        publish(user(), "@${stored.lowercase()}")
+
+        assertEquals(1, inbox(mentioned).size)
+    }
+
+    @Test
+    fun `criterion 6 - the cut of the preview does not split a character in two`() {
+        val mentioned = user()
+        val author = user()
+        val start = "@${mentioned.nickname} "
+        val postId = publish(author)
+        comment(postId, author, start + "x".repeat(199 - start.length) + "\uD83D\uDE00 fim")
+        settle()
+        val title = "Dúvida"
+        publish(author, start + "x".repeat(199 - title.length - 1 - start.length) + "\uD83D\uDE00 fim", title = title)
+
+        val previews = inbox(mentioned).map { it["preview"].asString() }
+        assertEquals(listOf(199, 199), previews.map { it.length })
+        assertTrue(previews.all { it.endsWith("x") })
+    }
 }

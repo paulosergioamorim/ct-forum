@@ -1,14 +1,21 @@
 package br.edu.ctforum
 
+import br.edu.ctforum.content.CommentEdited
+import br.edu.ctforum.content.CommentPublished
+import br.edu.ctforum.content.PostEdited
+import br.edu.ctforum.content.PostPublished
 import br.edu.ctforum.notification.NotificationPolicy
 import br.edu.ctforum.notification.NotificationService
 import br.edu.ctforum.notification.NotificationSource
 import br.edu.ctforum.notification.NotificationType
 import br.edu.ctforum.notification.Recipient
 import br.edu.ctforum.notification.SourceType
+import br.edu.ctforum.shared.DomainEvent
+import br.edu.ctforum.shared.FailedEventResubmission
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
+import org.springframework.modulith.events.core.EventSerializer
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CyclicBarrier
@@ -23,6 +30,12 @@ import kotlin.test.assertTrue
 class NotificationMentionCapTest : NotificationFixture() {
     @Autowired
     lateinit var notifications: NotificationService
+
+    @Autowired
+    lateinit var resubmission: FailedEventResubmission
+
+    @Autowired
+    lateinit var serializer: EventSerializer
 
     private fun at(people: List<TestUser>) = people.joinToString(" ") { "@${it.nickname}" }
 
@@ -115,5 +128,64 @@ class NotificationMentionCapTest : NotificationFixture() {
         assertEquals(10, mentionsOf(sourceId))
         // These rows point at no content: they must not stay for another suite to list.
         jdbc.update("delete from notification where source_id = ?", sourceId)
+    }
+
+    @Test
+    fun `an edit sent again after a failure still fills the places left in the order of the body`() {
+        val author = user()
+        val first = List(8) { user() }
+        val added = List(10) { user() }
+        val postId = publish(author, at(first))
+        settle()
+        jdbc.execute(
+            """
+            create or replace function refuse_edit() returns trigger language plpgsql as
+            ${'$'}${'$'} begin raise exception 'listener failure for the test'; end ${'$'}${'$'}
+            """,
+        )
+        jdbc.execute(
+            """
+            create trigger refuse_edit before insert on notification for each row
+            when (new.source_id = '$postId') execute function refuse_edit()
+            """,
+        )
+        try {
+            editRequest("posts", postId, author, "body" to at(added)).andExpect { status { isOk() } }
+            await("the publication to fail") { count("select count(*) from event_publication where status = 'FAILED'") == 1 }
+        } finally {
+            jdbc.execute("drop trigger refuse_edit on notification")
+        }
+        jdbc.update("update event_publication set publication_date = now() - interval '2 minutes'")
+
+        resubmission.resubmit()
+
+        assertEquals(listOf(1, 1) + List(8) { 0 }, added.map { inbox(it).size })
+    }
+
+    @Test
+    fun `every event keeps the order of its mentions through the registry's serialization`() {
+        val mentioned: Set<UUID> = LinkedHashSet(List(10) { UUID.randomUUID() })
+        val id = UUID.randomUUID()
+        val now = Instant.now()
+        val events: List<DomainEvent> =
+            listOf(
+                PostPublished(id, id, mentioned, now),
+                PostEdited(id, id, mentioned, now),
+                CommentPublished(id, id, id, id, mentioned, now),
+                CommentEdited(id, id, id, id, mentioned, now),
+            )
+
+        for (event in events) {
+            val read = serializer.deserialize(serializer.serialize(event), event.javaClass)
+            val order =
+                when (read) {
+                    is PostPublished -> read.mentionedSubs
+                    is PostEdited -> read.mentionedSubs
+                    is CommentPublished -> read.mentionedSubs
+                    is CommentEdited -> read.mentionedSubs
+                    else -> error("unexpected $read")
+                }
+            assertEquals(mentioned.toList(), order.toList(), event.javaClass.simpleName)
+        }
     }
 }
