@@ -1,0 +1,107 @@
+package br.edu.ctforum
+
+import br.edu.ctforum.shared.DomainEvent
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.annotation.Import
+import org.springframework.test.context.event.ApplicationEvents
+import org.springframework.test.context.event.RecordApplicationEvents
+import org.springframework.test.web.servlet.get
+import java.util.UUID
+import kotlin.test.assertEquals
+
+/** Plan markdown S2 over HTTP, criteria 7, 8, 10 and 11; the reading cases are in `MarkdownAcceptTest`. */
+@IntegrationTest
+@RecordApplicationEvents
+@Import(TestJwtConfig::class)
+class MarkdownWriteTest : NotificationFixture() {
+    @Autowired
+    lateinit var published: ApplicationEvents
+
+    private fun events(): Long = published.stream(DomainEvent::class.java).count()
+
+    private fun rows(author: TestUser): Int =
+        count("select count(*) from post where author_sub = ?", author.sub) +
+            count("select count(*) from comment where author_sub = ?", author.sub)
+
+    private fun bodyOf(
+        table: String,
+        id: String,
+    ): String? = jdbc.queryForObject("select body from $table where id = ?", String::class.java, UUID.fromString(id))
+
+    @Test
+    fun `criterion 7 - HTML is refused on create and edit, nothing is stored or published`() {
+        val author = user()
+        val postId = publish(author, "antes")
+        val commentId = comment(postId, author, "antes")
+        val stored = rows(author)
+        val sent = events()
+
+        postRequest(author, "<script>x()</script>").isProblem(400, "html_not_allowed")
+        commentRequest(postId, author, "List<String>").isProblem(400, "html_not_allowed")
+        editRequest("posts", postId, author, "title" to "Outro título", "body" to "<b>a</b>").isProblem(400, "html_not_allowed")
+        editRequest("comments", commentId, author, "body" to "<br/>").isProblem(400, "html_not_allowed")
+
+        assertEquals(stored, rows(author))
+        assertEquals(sent, events())
+        assertEquals("antes", bodyOf("post", postId))
+        assertEquals("antes", bodyOf("comment", commentId))
+        mvc.get("/api/v1/posts/$postId") { header("Authorization", author.auth) }.andExpect {
+            jsonPath("$.title") { value("Um título") }
+            jsonPath("$.editedAt") { value(null) }
+        }
+    }
+
+    @Test
+    fun `criterion 8 - HTML in code is stored as sent`() {
+        val author = user()
+        val body = "`List<String>`\n\n```\n<script>x()</script>\n```"
+        val postId = publish(author, body)
+
+        assertEquals(body, bodyOf("post", postId))
+        assertEquals(body, bodyOf("comment", comment(postId, author, body)))
+    }
+
+    @Test
+    fun `criterion 10 - authorship, state and window are answered before the HTML`() {
+        val author = user()
+        val other = user()
+        val postId = publish(author)
+        val commentId = comment(postId, author)
+        for ((target, id) in listOf("posts" to postId, "comments" to commentId)) {
+            for (body in listOf("<b>a</b>", "![a](https://x/y.png)")) {
+                editRequest(target, id, other, "body" to body).isProblem(403, "not_author")
+            }
+        }
+
+        jdbc.update("update post set created_at = now() - interval '16 minutes' where id = ?", UUID.fromString(postId))
+        jdbc.update("update comment set created_at = now() - interval '16 minutes' where id = ?", UUID.fromString(commentId))
+        for ((target, id) in listOf("posts" to postId, "comments" to commentId)) {
+            for (body in listOf("<b>a</b>", "![a](https://x/y.png)")) {
+                editRequest(target, id, author, "body" to body).isProblem(422, "edit_window_closed")
+            }
+        }
+
+        delete("comments", commentId, author)
+        delete("posts", postId, author)
+        for ((target, id) in listOf("posts" to postId, "comments" to commentId)) {
+            for (body in listOf("<b>a</b>", "![a](https://x/y.png)")) {
+                editRequest(target, id, author, "body" to body).isProblem(409, "content_removed")
+            }
+        }
+    }
+
+    @Test
+    fun `criterion 11 - the title of an old post with HTML or an image is edited alone`() {
+        val author = user()
+        val postId = publish(author)
+        val old = "<b>antigo</b> ![a](https://x/y.png)"
+        jdbc.update("update post set body = ? where id = ?", old, UUID.fromString(postId))
+
+        editRequest("posts", postId, author, "title" to "Título novo").andExpect {
+            status { isOk() }
+            jsonPath("$.title") { value("Título novo") }
+            jsonPath("$.body") { value(old) }
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package br.edu.ctforum.content
 
+import br.edu.ctforum.shared.ApiException
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TableCell
@@ -23,6 +24,7 @@ import org.commonmark.parser.PostProcessor
 import org.commonmark.parser.beta.InlineContentParser
 import org.commonmark.parser.beta.InlineContentParserFactory
 import org.commonmark.parser.beta.ParsedInline
+import org.springframework.http.HttpStatus
 
 /**
  * How the body of a post or a comment is read (AD-039): CommonMark with the GFM extensions tables, strikethrough and
@@ -49,6 +51,25 @@ object Markdown {
         if (first < 0) return ""
         return end.substring(end.lastIndexOfAny(charArrayOf('\n', '\r'), first) + 1)
     }
+
+    /**
+     * The body as it may be stored. HTML outside code is 400 `html_not_allowed` (AD-039). An edit calls this after its
+     * own checks, so authorship, state and window are answered first.
+     */
+    fun accept(body: String): String {
+        var html = false
+        walk(parser.parse(body)) {
+            html = html || it is HtmlInline || it is HtmlBlock
+            true
+        }
+        if (html) throw refused("html_not_allowed", "HTML is not allowed in a body; put code between backticks.")
+        return body
+    }
+
+    private fun refused(
+        code: String,
+        detail: String,
+    ) = ApiException(HttpStatus.BAD_REQUEST, code, detail)
 
     /**
      * The displayed text of a body where a mention can be written: code, automatic links, the address of a link, HTML,

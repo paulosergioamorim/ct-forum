@@ -78,7 +78,7 @@ class CommentController(
 ) {
     @PostMapping("/posts/{postId}/comments", produces = ["application/json"])
     @ResponseStatus(HttpStatus.CREATED)
-    @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
+    @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`) or HTML outside code (`html_not_allowed`)")
     @ApiResponse(
         responseCode = "403",
         description = "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
@@ -104,7 +104,7 @@ class CommentController(
     ): CommentPageResponse = comments.list(postId, jwt.subjectId, cursor, limit)
 
     @PatchMapping("/comments/{id}", produces = ["application/json"])
-    @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
+    @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`) or HTML outside code (`html_not_allowed`)")
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown comment (code `comment_not_found`)")
     @ApiResponse(responseCode = "409", description = "Comment deleted or removed (code `content_removed`)")

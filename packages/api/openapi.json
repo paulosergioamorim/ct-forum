@@ -575,7 +575,7 @@
         },
         "responses" : {
           "400" : {
-            "description" : "Invalid body (code `validation_failed`)",
+            "description" : "Invalid body (`validation_failed`) or HTML outside code (`html_not_allowed`)",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -1609,7 +1609,7 @@
         },
         "responses" : {
           "400" : {
-            "description" : "Invalid body (code `validation_failed`)",
+            "description" : "Invalid body (`validation_failed`) or HTML outside code (`html_not_allowed`)",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -1837,7 +1837,7 @@
         },
         "responses" : {
           "400" : {
-            "description" : "Invalid body or neither title nor body sent (code `validation_failed`)",
+            "description" : "Invalid body or neither title nor body sent (`validation_failed`), or HTML outside code (`html_not_allowed`)",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2218,7 +2218,7 @@
         },
         "responses" : {
           "400" : {
-            "description" : "Invalid body (code `validation_failed`)",
+            "description" : "Invalid body (`validation_failed`) or HTML outside code (`html_not_allowed`)",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -3312,7 +3312,7 @@
           },
           "code" : {
             "type" : "string",
-            "enum" : [ "validation_failed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "notification_not_found", "rate_limited", "not_implemented", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
+            "enum" : [ "validation_failed", "html_not_allowed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "notification_not_found", "rate_limited", "not_implemented", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
           }
         },
         "required" : [ "code", "detail", "status", "title" ]

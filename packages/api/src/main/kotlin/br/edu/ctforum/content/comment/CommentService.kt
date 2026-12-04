@@ -6,6 +6,7 @@ import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.content.Mentions
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.comment.internal.Comment
@@ -50,9 +51,10 @@ class CommentService(
         val parent = parentId?.let { findInPost(it, postId) }
         parent?.let { ContentPolicy.requireActive(it.status) }
         val depth = ContentPolicy.childDepth(parent?.depth)
+        val accepted = Markdown.accept(body)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val comment =
-            Comment(postId, parent?.getId(), parent?.rootId, depth, authorSub, body, clock.instant().truncatedTo(ChronoUnit.MICROS))
+            Comment(postId, parent?.getId(), parent?.rootId, depth, authorSub, accepted, clock.instant().truncatedTo(ChronoUnit.MICROS))
         val saved = comments.saveAndFlush(comment)
         val repliedToSub = repliedTo(postId, parent)
         events.publish(
@@ -61,7 +63,7 @@ class CommentService(
                 postId = postId,
                 authorSub = authorSub,
                 repliedToSub = repliedToSub,
-                mentionedSubs = mentions.resolve(body, authorSub, repliedToSub),
+                mentionedSubs = mentions.resolve(accepted, authorSub, repliedToSub),
                 occurredAt = saved.createdAt,
             ),
         )
@@ -130,8 +132,9 @@ class CommentService(
     ): CommentResponse {
         val comment = find(id)
         ContentPolicy.requireEditable(comment.authorSub, actorSub, comment.status, comment.createdAt, clock.instant())
+        val accepted = Markdown.accept(body)
         val previousBody = comment.body
-        comment.body = body
+        comment.body = accepted
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         comment.editedAt = editedAt
         val repliedToSub = repliedTo(comment.postId, comment.parentId?.let(::find))
@@ -141,7 +144,7 @@ class CommentService(
                 postId = comment.postId,
                 authorSub = actorSub,
                 repliedToSub = repliedToSub,
-                mentionedSubs = mentions.resolve(body, actorSub, repliedToSub, previousBody),
+                mentionedSubs = mentions.resolve(accepted, actorSub, repliedToSub, previousBody),
                 occurredAt = editedAt,
             ),
         )

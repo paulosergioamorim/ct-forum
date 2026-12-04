@@ -4,6 +4,7 @@ import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.content.Mentions
 import br.edu.ctforum.content.PostEdited
 import br.edu.ctforum.content.PostPublished
@@ -46,9 +47,10 @@ class PostService(
     ): PostResponse {
         if (!categories.exists(categoryId)) throw categoryNotFound()
         categories.requireCanContribute(categoryId, authorSub, isStaff)
+        val accepted = Markdown.accept(body)
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
-        val post = posts.saveAndFlush(Post(categoryId, authorSub, title, body, clock.instant().truncatedTo(ChronoUnit.MICROS)))
-        events.publish(PostPublished(post.getId(), authorSub, mentions.resolve(body, authorSub), post.createdAt))
+        val post = posts.saveAndFlush(Post(categoryId, authorSub, title, accepted, clock.instant().truncatedTo(ChronoUnit.MICROS)))
+        events.publish(PostPublished(post.getId(), authorSub, mentions.resolve(accepted, authorSub), post.createdAt))
         return toResponse(post, authorSub)
     }
 
@@ -107,12 +109,13 @@ class PostService(
         if (title == null && body == null) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a title, a body, or both.")
         }
+        val accepted = body?.let(Markdown::accept)
         val previousBody = post.body
         title?.let { post.title = it }
-        body?.let { post.body = it }
+        accepted?.let { post.body = it }
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         post.editedAt = editedAt
-        val added = body?.let { mentions.resolve(it, actorSub, previousBody = previousBody) }.orEmpty()
+        val added = accepted?.let { mentions.resolve(it, actorSub, previousBody = previousBody) }.orEmpty()
         events.publish(PostEdited(id, actorSub, added, editedAt))
         return toResponse(post, actorSub)
     }
