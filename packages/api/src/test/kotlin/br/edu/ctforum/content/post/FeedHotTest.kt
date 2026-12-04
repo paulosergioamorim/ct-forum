@@ -21,8 +21,10 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
+import java.util.Base64
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Sort `hot` (plan feed-hot). */
 @IntegrationTest
@@ -198,5 +200,80 @@ class FeedHotTest {
         jdbc.update("UPDATE post SET category_id = ? WHERE id = ?", UUID.fromString(createCategory()), UUID.fromString(elsewhere))
 
         assertEquals(listOf(keep), hot().body().ids())
+    }
+
+    private fun cursorOf(query: String) =
+        mvc
+            .get("/api/v1/categories/$categoryId/posts$query") { header("Authorization", reader) }
+            .body()["nextCursor"]
+            .asString()
+
+    @Test
+    fun `criteria 8 and 9 - 45 posts with limit 20 give pages of 20, 20 and 5, ties across the boundaries`() {
+        // Five posts at each of nine ages: ties of `hot_rank` straddle the page boundaries when limit is 7 too.
+        val ids = List(45) { post("post $it", ageDays = (it / 5).toLong()) }
+        val expected = ids.chunked(5).flatMap { it.reversed() }
+
+        for ((limit, sizes) in listOf(20 to listOf(20, 20, 5), 7 to listOf(7, 7, 7, 7, 7, 7, 3))) {
+            val pages = mutableListOf(hot("&limit=$limit").body())
+            while (!pages.last()["nextCursor"].isNull) {
+                pages.add(hot("&limit=$limit&cursor=${pages.last()["nextCursor"].asString()}").body())
+            }
+            assertEquals(sizes, pages.map { it["items"].size() })
+            assertEquals(expected, pages.flatMap { it.ids() })
+        }
+    }
+
+    @Test
+    fun `criterion 9 - an empty category has no items and no cursor`() {
+        val page = hot().body()
+
+        assertEquals(0, page["items"].size())
+        assertTrue(page["nextCursor"].isNull)
+    }
+
+    @Test
+    fun `criterion 10 - cursors of new and top, and any other text, are invalid_cursor on hot`() {
+        post("post a")
+        post("post b")
+        val garbage = listOf("abc", "hot:1.0:not-a-uuid", "hot:NaN:${UUID.randomUUID()}", "hot:1E999:${UUID.randomUUID()}")
+        val encoded = garbage.map { Base64.getUrlEncoder().withoutPadding().encodeToString(it.toByteArray()) }
+
+        for (bad in listOf(cursorOf("?limit=1"), cursorOf("?sort=top&limit=1"), "%%%") + encoded) {
+            hot("&cursor=$bad").isProblem(400, "invalid_cursor")
+        }
+    }
+
+    @Test
+    fun `criterion 11 - a hot cursor on new or top is invalid_cursor`() {
+        post("post a")
+        post("post b")
+        val cursor = cursorOf("?sort=hot&limit=1")
+
+        for (sort in listOf("new", "top")) {
+            mvc
+                .get("/api/v1/categories/$categoryId/posts?sort=$sort&cursor=$cursor") { header("Authorization", reader) }
+                .isProblem(400, "invalid_cursor")
+        }
+    }
+
+    @Test
+    fun `criterion 12 - a hot page of 20 posts by 20 authors costs the same statements as a page of 1`() {
+        val stats = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
+        stats.isStatisticsEnabled = true
+        post("Primeiro", score = 1)
+        stats.clear()
+        hot("&limit=1").andExpect { status { isOk() } }
+        val onePost = stats.prepareStatementCount
+
+        repeat(19) { post("Autor distinto $it", score = it) }
+        stats.clear()
+        val page = hot("&limit=20").andExpect { status { isOk() } }.body()
+        val twentyPosts = stats.prepareStatementCount
+
+        assertEquals(20, page["items"].size())
+        // category exists + posts + authors (one batch) + the reader's votes (one batch)
+        assertEquals(4, onePost)
+        assertEquals(onePost, twentyPosts)
     }
 }

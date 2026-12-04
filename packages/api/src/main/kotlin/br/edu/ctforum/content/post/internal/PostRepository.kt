@@ -71,6 +71,23 @@ interface PostRepository : JpaRepository<Post, UUID> {
         page: Pageable,
     ): List<Post>
 
+    /** Feed `hot` after the keyset `(hot_rank, id)` of the last item sent. */
+    @Query(
+        """
+            SELECT p FROM Post p
+            WHERE p.categoryId = :category AND p.status = :status
+                AND (p.hotRank < :rank OR (p.hotRank = :rank AND p.id < :id))
+            ORDER BY p.hotRank DESC, p.id DESC
+        """,
+    )
+    fun findHotAfter(
+        @Param("category") categoryId: UUID,
+        @Param("status") status: ContentStatus,
+        @Param("rank") rank: Double,
+        @Param("id") id: UUID,
+        page: Pageable,
+    ): List<Post>
+
     /** Moderator removal as one conditional UPDATE (AD-012): 1 when it changed an `ACTIVE` row, 0 otherwise. */
     @Modifying
     @Query(

@@ -7,12 +7,14 @@ import java.util.UUID
 
 /**
  * Opaque cursors of the feed (plan phase-1 door 6), base64url without padding. `new` carries the id of the last item
- * sent; `top` carries `score:id`. A cursor of the other shape, or any text that is not one, is `invalid_cursor`.
+ * sent; `top` carries `score:id`; `hot` carries `hot:rank:id` (AD-045). A cursor of another shape, or any text that is not one, is `invalid_cursor`.
  */
 object FeedCursor {
     private const val UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
     private val newShape = Regex("^$UUID_PATTERN$")
     private val topShape = Regex("^(-?[0-9]{1,10}):($UUID_PATTERN)$")
+
+    private val hotShape = Regex("^hot:(-?[0-9]+(?:\\.[0-9]+)?(?:E-?[0-9]+)?):($UUID_PATTERN)$")
 
     private val searchShape = Regex("^([0-9]+(?:\\.[0-9]+)?(?:E-?[0-9]+)?):($UUID_PATTERN)$")
 
@@ -33,6 +35,18 @@ object FeedCursor {
         val match = topShape.matchEntire(text(cursor)) ?: throw invalid()
         val score = match.groupValues[1].toIntOrNull() ?: throw invalid()
         return score to UUID.fromString(match.groupValues[2])
+    }
+
+    /** `hot` cursor: the `hot_rank` of the last item as the database stores it, then its id. */
+    fun encodeHot(
+        rank: Double,
+        id: UUID,
+    ): String = base64("hot:$rank:$id")
+
+    fun decodeHot(cursor: String): Pair<Double, UUID> {
+        val match = hotShape.matchEntire(text(cursor)) ?: throw invalid()
+        val rank = match.groupValues[1].toDoubleOrNull()?.takeIf { it.isFinite() } ?: throw invalid()
+        return rank to UUID.fromString(match.groupValues[2])
     }
 
     /** Search cursor `rank:id` (phase 2 door 1): the `ts_rank` of the last item as a double, then its id. */

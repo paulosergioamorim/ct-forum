@@ -142,7 +142,7 @@ class PostService(
             when (sort) {
                 FeedSort.NEW -> findNew(categoryId, cursor, page)
                 FeedSort.TOP -> findTop(categoryId, period, cursor, page)
-                FeedSort.HOT -> findHot(categoryId, page)
+                FeedSort.HOT -> findHot(categoryId, cursor, page)
             }
         val items = found.take(limit)
         val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
@@ -182,19 +182,28 @@ class PostService(
         }
     }
 
+    /** `hot_rank` descending, then newest first (AD-045); `period` does not apply. */
     private fun findHot(
         categoryId: UUID,
+        cursor: String?,
         page: Pageable,
-    ): List<Post> = posts.findHot(categoryId, ContentStatus.ACTIVE, page)
+    ): List<Post> {
+        val after = cursor?.let { FeedCursor.decodeHot(it) }
+        return if (after == null) {
+            posts.findHot(categoryId, ContentStatus.ACTIVE, page)
+        } else {
+            posts.findHotAfter(categoryId, ContentStatus.ACTIVE, after.first, after.second, page)
+        }
+    }
 
     private fun nextCursor(
         sort: FeedSort,
         last: Post,
-    ): String? =
+    ): String =
         when (sort) {
             FeedSort.NEW -> FeedCursor.encode(last.getId())
             FeedSort.TOP -> FeedCursor.encodeTop(last.score, last.getId())
-            FeedSort.HOT -> null
+            FeedSort.HOT -> FeedCursor.encodeHot(last.hotRank, last.getId())
         }
 
     /**
