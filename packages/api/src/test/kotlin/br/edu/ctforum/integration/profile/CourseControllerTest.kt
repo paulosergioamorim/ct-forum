@@ -16,12 +16,11 @@ import org.springframework.test.web.servlet.post
 import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
-/** Criteria 16-24 (S3). */
+/** `CourseController`: HTTP contract of courses. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
-class CourseTest {
+class CourseControllerTest {
     @Autowired
     lateinit var mvc: MockMvc
 
@@ -73,15 +72,6 @@ class CourseTest {
         return mapper.readTree(response.contentAsString)["id"].asString()
     }
 
-    private fun me(
-        auth: String,
-        body: String,
-    ) = mvc.patch("/api/v1/me") {
-        header("Authorization", auth)
-        contentType = MediaType.APPLICATION_JSON
-        content = body
-    }
-
     private fun ResultActionsDsl.isProblem(
         status: Int,
         code: String,
@@ -110,14 +100,6 @@ class CourseTest {
             }.isProblem(400, "validation_failed")
         create(unique("x").padEnd(81, 'x')).isProblem(400, "validation_failed")
         create(unique("y").padEnd(80, 'y')).andExpect { status { isCreated() } }
-    }
-
-    @Test
-    fun `criterion 17 - a name taken in another case is 409 course_name_taken`() {
-        val name = unique("Direito")
-        createdId(name)
-        create(name.lowercase()).isProblem(409, "course_name_taken")
-        create(name.uppercase()).isProblem(409, "course_name_taken")
     }
 
     @Test
@@ -168,57 +150,5 @@ class CourseTest {
             jsonPath("$.length()") { value(0) }
         }
         mvc.get("/api/v1/courses").andExpect { status { isUnauthorized() } }
-    }
-
-    @Test
-    fun `criterion 21 - patch me stores the course and me returns it, null before any choice`() {
-        val id = createdId(unique("Curso"))
-        val sub = UUID.randomUUID()
-        val auth = bearer("STUDENT", sub = sub)
-        mvc.get("/api/v1/me") { header("Authorization", auth) }.andExpect { jsonPath("$.courseId") { value(null) } }
-        me(auth, json("courseId" to id)).andExpect {
-            status { isOk() }
-            jsonPath("$.courseId") { value(id) }
-        }
-        mvc.get("/api/v1/me") { header("Authorization", auth) }.andExpect { jsonPath("$.courseId") { value(id) } }
-    }
-
-    @Test
-    fun `criterion 22 - an unknown course is 404 and the profile is unchanged`() {
-        val id = createdId(unique("Curso"))
-        val sub = UUID.randomUUID()
-        val auth = bearer("STUDENT", sub = sub)
-        me(auth, json("courseId" to id)).andExpect { status { isOk() } }
-        me(auth, json("courseId" to UUID.randomUUID())).isProblem(404, "course_not_found")
-        me(auth, json("courseId" to UUID.randomUUID(), "nickname" to unique("nick_"))).isProblem(404, "course_not_found")
-        assertEquals(UUID.fromString(id), jdbc.queryForObject("SELECT course_id FROM user_profile WHERE sub = ?", UUID::class.java, sub))
-        assertTrue(jdbc.queryForObject("SELECT nickname FROM user_profile WHERE sub = ?", String::class.java, sub)!!.startsWith("u_"))
-    }
-
-    @Test
-    fun `criterion 23 - each field is optional, neither is 400`() {
-        val id = createdId(unique("Curso"))
-        val auth = bearer("STUDENT")
-        val nick = unique("nick_")
-        me(auth, json("courseId" to id)).andExpect {
-            status { isOk() }
-            jsonPath("$.nickname") { isNotEmpty() }
-        }
-        me(auth, json("nickname" to nick)).andExpect {
-            status { isOk() }
-            jsonPath("$.nickname") { value(nick) }
-            jsonPath("$.courseId") { value(id) }
-        }
-        me(auth, json("nickname" to null, "courseId" to null)).isProblem(400, "validation_failed")
-        me(auth, "{}").isProblem(400, "validation_failed")
-        me(auth, json("nickname" to "a b")).isProblem(400, "validation_failed")
-    }
-
-    @Test
-    fun `criterion 24 - a banned user gets 403 user_banned on PATCH me`() {
-        val id = createdId(unique("Curso"))
-        val sub = UUID.randomUUID()
-        jdbc.update("INSERT INTO user_profile (sub, nickname, created_at, banned_at) VALUES (?, ?, now(), now())", sub, unique("ban_"))
-        me(bearer("STUDENT", sub = sub), json("courseId" to id)).isProblem(403, "user_banned")
     }
 }

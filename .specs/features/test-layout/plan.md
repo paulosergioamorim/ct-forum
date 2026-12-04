@@ -55,7 +55,8 @@ Caminhos relativos a `packages/api/src/test/kotlin/br/edu/ctforum/`.
 | `content/comment/CommentTest` | `integration/content/comment/CommentControllerTest`, `CommentServiceTest` |
 | `content/comment/CommentVoteTest` | `integration/content/comment/CommentVoteControllerTest`, `CommentVoteServiceTest` |
 | `content/category/CategoryTest`, `CategoryCourseTest` | `integration/content/category/CategoryControllerTest`, `CategoryServiceTest` |
-| `content/EditWindowTest`, `markdown/MarkdownWriteTest`, `MarkdownPreviewTest`, `MarkdownSearchTest` | repartidos entre os arquivos de `PostController`, `PostService`, `CommentController` e `CommentService` acima |
+| `content/EditWindowTest`, `markdown/MarkdownWriteTest`, `MarkdownSearchTest` | repartidos entre `PostService`, `PostServiceSearch`, `PostServiceMarkdown`, `CommentService` e `CommentServiceMarkdown`; o recuo da primeira linha vai para `integration/content/post/PostControllerMarkdownTest` |
+| `content/markdown/MarkdownPreviewTest` | `integration/content/markdown/`, mesmo nome: cobre notificações e fila de moderação, não é de um Controller nem de um Service |
 | `content/markdown/MarkdownSearchMigrationTest` | `integration/content/markdown/`, mesmo nome |
 | `moderation/ModerationPolicyTest`, `ReportPolicyTest` | `moderation/`, sem mudança |
 | `moderation/BanTest`, `RemovalTest` | `integration/moderation/ModerationControllerTest`, `ModerationServiceTest` |
@@ -63,7 +64,7 @@ Caminhos relativos a `packages/api/src/test/kotlin/br/edu/ctforum/`.
 | `moderation/ReportQueueTest` | `integration/moderation/ReportQueueControllerTest`, `ReportQueueServiceTest` |
 | `notification/NotificationPolicyTest` | `notification/`, sem mudança |
 | `notification/NotificationReadTest` | `integration/notification/NotificationControllerTest`, `NotificationServiceTest` |
-| `notification/NotificationReplyTest`, `NotificationMentionTest`, `NotificationMentionCapTest`, `NotificationEditTest`, `NotificationDeliveryTest`, `content/markdown/MarkdownMentionNotificationTest` | `integration/notification/NotificationListenerReplyTest`, `NotificationListenerMentionTest`, `NotificationListenerMentionCapTest`, `NotificationListenerEditTest`, `NotificationListenerDeliveryTest` (os testes de Markdown entram no de menção) |
+| `notification/NotificationReplyTest`, `NotificationMentionTest`, `NotificationMentionCapTest`, `NotificationEditTest`, `NotificationDeliveryTest`, `content/markdown/MarkdownMentionNotificationTest` | `integration/notification/NotificationListenerReplyTest`, `NotificationListenerMentionTest`, `NotificationListenerMentionCapTest`, `NotificationListenerEditTest`, `NotificationListenerDeliveryTest` (os testes de menção em Markdown e o da tabela grande entram no de menção) |
 | `notification/NotificationReadRateLimitTest` | `integration/notification/`, mesmo nome |
 | `profile/NicknameGeneratorTest`, `ProfilePolicyTest` | `profile/`, sem mudança |
 | `profile/CourseTest` | `integration/profile/CourseControllerTest`, `CourseServiceTest` |

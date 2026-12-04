@@ -297,6 +297,16 @@ class ModerationControllerTest {
     }
 
     @Test
+    fun `a moderator and an admin may each ban, remove a post and remove a comment`() {
+        for ((role, who) in listOf("MODERATOR" to moderator, "ADMIN" to admin)) {
+            val postId = publish()
+            remove("comments", comment(postId), who).andExpect { status { isNoContent() } }
+            remove("posts", postId, who).andExpect { status { isNoContent() } }
+            ban(UUID.randomUUID(), student(), roles = arrayOf(role)).andExpect { status { isNoContent() } }
+        }
+    }
+
+    @Test
     fun `removing a comment and unbanning answer 204`() {
         remove("comments", comment(publish())).andExpect { status { isNoContent() } }
         val target = student()
