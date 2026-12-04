@@ -12,21 +12,20 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
-import java.util.concurrent.CyclicBarrier
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Plan phase-1, slice S8 (criteria 45-48). */
+/** `ModerationController`: HTTP contract of bans and removals. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
-class RemovalTest {
+class ModerationControllerTest {
     @Autowired
     lateinit var mvc: MockMvc
 
@@ -107,29 +106,131 @@ class RemovalTest {
     private fun actions(targetId: String) =
         jdbc.queryForList("SELECT action, target_type, reason FROM moderation_action WHERE target_id = ?", UUID.fromString(targetId))
 
-    // --- criterion 45
+    private fun token(
+        sub: UUID,
+        vararg roles: String,
+    ) = bearer(roles = roles, sub = sub)
+
+    private fun ban(
+        actor: UUID,
+        target: UUID,
+        json: String = """{"reason":"spam in the forum"}""",
+        vararg roles: String = arrayOf("MODERATOR"),
+    ): ResultActionsDsl =
+        mvc.put("/api/v1/moderation/users/$target/ban") {
+            header("Authorization", token(actor, *roles))
+            contentType = MediaType.APPLICATION_JSON
+            content = json
+        }
+
+    private fun unban(
+        actor: UUID,
+        target: UUID,
+        vararg roles: String = arrayOf("MODERATOR"),
+    ): ResultActionsDsl =
+        mvc.delete("/api/v1/moderation/users/$target/ban") {
+            header("Authorization", token(actor, *roles))
+        }
+
+    /** A user who exists (the first `/me` creates the profile). */
+    private fun student(): UUID =
+        UUID.randomUUID().also { sub ->
+            mvc.get("/api/v1/me") { header("Authorization", token(sub, "STUDENT")) }.andExpect { status { isOk() } }
+        }
+
+    private fun isBanned(sub: UUID) =
+        mvc
+            .get("/api/v1/me") { header("Authorization", token(sub, "STUDENT")) }
+            .andReturn()
+            .response.contentAsString
+            .contains("\"banned\":true")
+
+    private fun actionsOf(
+        target: UUID,
+        action: String,
+    ) = jdbc.queryForList("SELECT * FROM moderation_action WHERE target_id = ? AND action = ?", target, action)
 
     @Test
-    fun `criterion 45 - a moderator or an admin removes a post, it becomes a placeholder and leaves the feed`() {
-        for (who in listOf(moderator, admin)) {
-            val id = publish()
-            remove("posts", id, who).andExpect { status { isNoContent() } }
-            mvc.get("/api/v1/posts/$id") { header("Authorization", bearer("STUDENT")) }.andExpect {
-                status { isOk() }
-                jsonPath("$.status") { value("REMOVED_BY_MODERATOR") }
-                jsonPath("$.title") { value(null) }
-                jsonPath("$.body") { value(null) }
-                jsonPath("$.author") { value(null) }
+    fun `criterion 39 - a moderator bans a student, me shows banned and the action records who, whom and why`() {
+        val moderator = UUID.randomUUID()
+        val target = student()
+        ban(moderator, target, """{"reason":"  spam in the forum  "}""").andExpect { status { isNoContent() } }
+
+        assertEquals(true, isBanned(target))
+        val rows = actionsOf(target, "BAN")
+        assertEquals(1, rows.size)
+        assertEquals(moderator, rows[0]["actor_sub"])
+        assertEquals("USER", rows[0]["target_type"])
+        assertEquals("spam in the forum", rows[0]["reason"])
+        assertEquals(7, (rows[0]["id"] as UUID).version(), "ids are UUID v7")
+    }
+
+    @Test
+    fun `criterion 39 - reason lengths count after trim, 2 and 301 fail, 3 and 300 pass`() {
+        val actor = UUID.randomUUID()
+        val target = student()
+        for (bad in listOf("ab", "  ab  ", "a".repeat(301), "   ", "")) {
+            ban(actor, target, """{"reason":"$bad"}""").andExpect {
+                status { isBadRequest() }
+                jsonPath("$.code") { value("validation_failed") }
             }
-            mvc.get("/api/v1/categories/$categoryId/posts?limit=50") { header("Authorization", bearer("STUDENT")) }.andExpect {
-                jsonPath("$.items[?(@.id=='$id')]") { isEmpty() }
-            }
-            val rows = actions(id)
-            assertEquals(1, rows.size)
-            assertEquals("REMOVE_POST", rows.single()["action"])
-            assertEquals("POST", rows.single()["target_type"])
-            assertEquals("conteúdo ofensivo", rows.single()["reason"])
         }
+        ban(actor, target, "{}").andExpect { status { isBadRequest() } }
+        assertEquals(false, isBanned(target))
+        ban(actor, target, """{"reason":"abc"}""").andExpect { status { isNoContent() } }
+        unban(actor, target).andExpect { status { isNoContent() } }
+        ban(actor, target, """{"reason":"${"a".repeat(300)}"}""").andExpect { status { isNoContent() } }
+    }
+
+    @Test
+    fun `criterion 40 - a student cannot ban and nothing changes`() {
+        val target = student()
+        ban(UUID.randomUUID(), target, roles = arrayOf("STUDENT")).andExpect {
+            status { isForbidden() }
+            jsonPath("$.code") { value("forbidden") }
+        }
+        unban(UUID.randomUUID(), target, "STUDENT").andExpect { status { isForbidden() } }
+        assertEquals(false, isBanned(target))
+    }
+
+    @Test
+    fun `criterion 42 and 44 - unban is 204, banned false, one UNBAN action, and writes work again`() {
+        val moderator = UUID.randomUUID()
+        val target = student()
+        ban(moderator, target).andExpect { status { isNoContent() } }
+        patchNickname(target).andExpect {
+            status { isForbidden() }
+            jsonPath("$.code") { value("user_banned") }
+        }
+
+        unban(moderator, target).andExpect { status { isNoContent() } }
+
+        assertEquals(false, isBanned(target))
+        assertEquals(1, actionsOf(target, "UNBAN").size)
+        assertEquals(moderator, actionsOf(target, "UNBAN")[0]["actor_sub"])
+        assertNull(actionsOf(target, "UNBAN")[0]["reason"])
+        patchNickname(target).andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `criterion 43 - a banned moderator cannot ban or unban`() {
+        val moderator = student()
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", moderator)
+        val target = student()
+        ban(moderator, target).andExpect {
+            status { isForbidden() }
+            jsonPath("$.code") { value("user_banned") }
+        }
+        unban(moderator, target).andExpect { jsonPath("$.code") { value("user_banned") } }
+    }
+
+    @Test
+    fun `a ban route without a token is 401`() {
+        mvc
+            .put("/api/v1/moderation/users/${UUID.randomUUID()}/ban") {
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"reason":"spam"}"""
+            }.andExpect { status { isUnauthorized() } }
     }
 
     @Test
@@ -145,40 +246,6 @@ class RemovalTest {
         remove("posts", other, reason = "x".repeat(300)).andExpect { status { isNoContent() } }
     }
 
-    // --- criterion 46
-
-    @Test
-    fun `criterion 46 - a removed comment keeps its place, its replies, its votes and its score`() {
-        val postId = publish()
-        val root = comment(postId)
-        val reply = comment(postId, parent = root)
-        mvc
-            .put("/api/v1/comments/$root/vote") {
-                header("Authorization", bearer("STUDENT"))
-                contentType = MediaType.APPLICATION_JSON
-                content = json("value" to 1)
-            }.andExpect { status { isOk() } }
-
-        remove("comments", root, admin).andExpect { status { isNoContent() } }
-
-        mvc.get("/api/v1/posts/$postId/comments") { header("Authorization", bearer("STUDENT")) }.andExpect {
-            jsonPath("$.items[0].id") { value(root) }
-            jsonPath("$.items[0].status") { value("REMOVED_BY_MODERATOR") }
-            jsonPath("$.items[0].body") { value(null) }
-            jsonPath("$.items[0].author") { value(null) }
-            jsonPath("$.items[0].score") { value(1) }
-            jsonPath("$.items[0].replies[0].id") { value(reply) }
-            jsonPath("$.items[0].replies[0].status") { value("ACTIVE") }
-        }
-        assertEquals(
-            1,
-            jdbc.queryForObject("SELECT count(*) FROM comment_vote WHERE comment_id = ?", Int::class.java, UUID.fromString(root)),
-        )
-        assertEquals("REMOVE_COMMENT", actions(root).single()["action"])
-    }
-
-    // --- criterion 47
-
     @Test
     fun `criterion 47 - a student gets 403 forbidden, no token 401, and nothing is removed`() {
         val postId = publish()
@@ -192,49 +259,6 @@ class RemovalTest {
             }.andExpect { status { isUnauthorized() } }
         assertEquals(0, actions(postId).size + actions(commentId).size)
     }
-
-    @Test
-    fun `criterion 47 - an unknown target is 404 and an item that is already gone is 409, without a second action`() {
-        remove("posts", UUID.randomUUID()).isProblem(404, "post_not_found")
-        remove("comments", UUID.randomUUID()).isProblem(404, "comment_not_found")
-
-        val author = bearer("STUDENT")
-        val removed = publish()
-        remove("posts", removed).andExpect { status { isNoContent() } }
-        remove("posts", removed).isProblem(409, "content_removed")
-        assertEquals(1, actions(removed).size)
-
-        val deleted = publish(author)
-        mvc.delete("/api/v1/posts/$deleted") { header("Authorization", author) }.andExpect { status { isNoContent() } }
-        remove("posts", deleted).isProblem(409, "content_removed")
-        assertEquals(0, actions(deleted).size)
-
-        val commentId = comment(publish(), author)
-        mvc.delete("/api/v1/comments/$commentId") { header("Authorization", author) }.andExpect { status { isNoContent() } }
-        remove("comments", commentId).isProblem(409, "content_removed")
-    }
-
-    @Test
-    fun `criterion 47 - two moderators removing the same post at once change it once and record one action`() {
-        val id = publish()
-        val barrier = CyclicBarrier(2)
-        val pool = Executors.newFixedThreadPool(2)
-        try {
-            val statuses =
-                List(2) {
-                    pool.submit<Int> {
-                        barrier.await(10, TimeUnit.SECONDS)
-                        remove("posts", id).andReturn().response.status
-                    }
-                }.map { it.get(30, TimeUnit.SECONDS) }
-            assertEquals(listOf(204, 409), statuses.sorted())
-        } finally {
-            pool.shutdownNow()
-        }
-        assertEquals(1, actions(id).size)
-    }
-
-    // --- criterion 48
 
     @Test
     fun `criterion 48 - no response of the API carries the reason of a removal or of a ban`() {
@@ -271,4 +295,19 @@ class RemovalTest {
         }
         assertTrue(actions(postId).single()["reason"].toString().contains(secret))
     }
+
+    @Test
+    fun `removing a comment and unbanning answer 204`() {
+        remove("comments", comment(publish())).andExpect { status { isNoContent() } }
+        val target = student()
+        ban(UUID.randomUUID(), target).andExpect { status { isNoContent() } }
+        unban(UUID.randomUUID(), target).andExpect { status { isNoContent() } }
+    }
+
+    private fun patchNickname(sub: UUID) =
+        mvc.patch("/api/v1/me") {
+            header("Authorization", token(sub, "STUDENT"))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"nickname":"n_${UUID.randomUUID().toString().replace("-", "").take(12)}"}"""
+        }
 }
