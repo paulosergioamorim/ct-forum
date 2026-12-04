@@ -192,8 +192,8 @@ class SearchTest {
         val kept = publish(cat, word, auth = author)
         val deleted = publish(cat, word)
         val removed = publish(cat, word)
-        jdbc.update("update post set status = 'DELETED_BY_AUTHOR' where id = ?", UUID.fromString(deleted))
-        jdbc.update("update post set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(removed))
+        jdbc.update("UPDATE post SET status = 'DELETED_BY_AUTHOR' WHERE id = ?", UUID.fromString(deleted))
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
         mvc
             .put("/api/v1/moderation/users/$authorSub/ban") {
                 header("Authorization", bearer("MODERATOR"))

@@ -57,6 +57,6 @@ class ProfileConcurrencyTest {
         assertEquals(1, first.get(10, TimeUnit.SECONDS))
         assertEquals(0, second.get(10, TimeUnit.SECONDS))
         pool.shutdown()
-        assertEquals(1, jdbc.queryForObject("select count(*) from user_profile where sub = ?", Int::class.java, sub))
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM user_profile WHERE sub = ?", Int::class.java, sub))
     }
 }

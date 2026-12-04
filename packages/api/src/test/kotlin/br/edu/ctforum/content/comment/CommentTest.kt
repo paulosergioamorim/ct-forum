@@ -144,7 +144,7 @@ class CommentTest {
     private fun setStatus(
         id: String,
         status: String,
-    ) = jdbc.update("update comment set status = ? where id = ?", status, UUID.fromString(id))
+    ) = jdbc.update("UPDATE comment SET status = ? WHERE id = ?", status, UUID.fromString(id))
 
     private fun JsonNode.ids(): List<String> = (0 until size()).map { get(it)["id"].asString() }
 
@@ -169,7 +169,7 @@ class CommentTest {
     fun `criterion 24 - a user who never called me comments on a post and gets the full Comment shape at depth 1`() {
         val postId = newPost()
         val sub = UUID.randomUUID()
-        assertEquals(0, jdbc.queryForObject("select count(*) from user_profile where sub = ?", Int::class.java, sub))
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM user_profile WHERE sub = ?", Int::class.java, sub))
         val response =
             comment(postId, bearer("STUDENT", sub = sub, username = "Bia.Souza"), json("body" to "Primeiro!"))
                 .andExpect {
@@ -190,8 +190,8 @@ class CommentTest {
                 .response.contentAsString
         val id = UUID.fromString(mapper.readTree(response)["id"].asString())
         assertEquals(7, id.version())
-        assertEquals(id, jdbc.queryForObject("select root_id from comment where id = ?", UUID::class.java, id))
-        assertEquals(sub, jdbc.queryForObject("select author_sub from comment where id = ?", UUID::class.java, id))
+        assertEquals(id, jdbc.queryForObject("SELECT root_id FROM comment WHERE id = ?", UUID::class.java, id))
+        assertEquals(sub, jdbc.queryForObject("SELECT author_sub FROM comment WHERE id = ?", UUID::class.java, id))
     }
 
     @Test
@@ -199,7 +199,7 @@ class CommentTest {
         val postId = newPost()
         val ids = chain(postId, 3)
         for ((index, id) in ids.withIndex()) {
-            val row = jdbc.queryForMap("select depth, parent_id, root_id from comment where id = ?", UUID.fromString(id))
+            val row = jdbc.queryForMap("SELECT depth, parent_id, root_id FROM comment WHERE id = ?", UUID.fromString(id))
             assertEquals(index + 1, (row["depth"] as Number).toInt())
             assertEquals(if (index == 0) null else UUID.fromString(ids[index - 1]), row["parent_id"])
             assertEquals(UUID.fromString(ids[0]), row["root_id"])
@@ -230,7 +230,7 @@ class CommentTest {
         val sub = UUID.randomUUID()
         val auth = bearer("STUDENT", sub = sub)
         add(postId, "antes do ban", auth = auth)
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", sub)
         comment(postId, auth, "{}").isProblem(403, "user_banned")
     }
 
@@ -272,7 +272,7 @@ class CommentTest {
         val postB = newPost()
         val inA = add(postA, "em A")
         comment(postB, bearer("STUDENT"), json("body" to "cruzado", "parentId" to inA)).isProblem(404, "comment_not_found")
-        assertEquals(0, jdbc.queryForObject("select count(*) from comment where post_id = ?", Int::class.java, UUID.fromString(postB)))
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM comment WHERE post_id = ?", Int::class.java, UUID.fromString(postB)))
     }
 
     @Test
@@ -291,7 +291,7 @@ class CommentTest {
             status { isUnprocessableContent() }
             jsonPath("$.code") { value("max_depth_exceeded") }
         }
-        assertEquals(6, jdbc.queryForObject("select count(*) from comment where post_id = ?", Int::class.java, UUID.fromString(postId)))
+        assertEquals(6, jdbc.queryForObject("SELECT count(*) FROM comment WHERE post_id = ?", Int::class.java, UUID.fromString(postId)))
     }
 
     // --- criterion 27
@@ -305,7 +305,7 @@ class CommentTest {
     fun `criterion 27 - a deleted or removed post is 409 content_removed`() {
         for (status in listOf("DELETED_BY_AUTHOR", "REMOVED_BY_MODERATOR")) {
             val postId = newPost()
-            jdbc.update("update post set status = ? where id = ?", status, UUID.fromString(postId))
+            jdbc.update("UPDATE post SET status = ? WHERE id = ?", status, UUID.fromString(postId))
             comment(postId, bearer("STUDENT"), json("body" to "tarde demais")).isProblem(409, "content_removed")
         }
     }
@@ -451,7 +451,7 @@ class CommentTest {
             val child = add(postId, "resposta", root)
             val grandchild = add(postId, "neta", child)
             val after = add(postId, "depois")
-            jdbc.update("update comment set score = 7 where id = ?", UUID.fromString(child))
+            jdbc.update("UPDATE comment SET score = 7 WHERE id = ?", UUID.fromString(child))
             setStatus(child, status)
 
             val items = page(postId)["items"]
@@ -522,8 +522,8 @@ class CommentTest {
             edit(id, auth, json("body" to "invadido")).isProblem(403, "not_author")
             remove(id, auth).isProblem(403, "not_author")
         }
-        assertEquals("ACTIVE", jdbc.queryForObject("select status from comment where id = ?", String::class.java, UUID.fromString(id)))
-        assertEquals("meu", jdbc.queryForObject("select body from comment where id = ?", String::class.java, UUID.fromString(id)))
+        assertEquals("ACTIVE", jdbc.queryForObject("SELECT status FROM comment WHERE id = ?", String::class.java, UUID.fromString(id)))
+        assertEquals("meu", jdbc.queryForObject("SELECT body FROM comment WHERE id = ?", String::class.java, UUID.fromString(id)))
     }
 
     @Test
@@ -535,7 +535,7 @@ class CommentTest {
         remove(id, auth).andExpect { status { isNoContent() } }
         assertEquals(
             "DELETED_BY_AUTHOR",
-            jdbc.queryForObject("select status from comment where id = ?", String::class.java, UUID.fromString(id)),
+            jdbc.queryForObject("SELECT status FROM comment WHERE id = ?", String::class.java, UUID.fromString(id)),
         )
         val item = page(postId)["items"][0]
         assertEquals("DELETED_BY_AUTHOR", item["status"].asString())
@@ -567,7 +567,7 @@ class CommentTest {
         val sub = UUID.randomUUID()
         val banned = bearer("STUDENT", sub = sub)
         val id = add(postId, "meu", auth = banned)
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", sub)
         edit(id, banned, json("body" to "x")).isProblem(403, "user_banned")
         remove(id, banned).isProblem(403, "user_banned")
     }

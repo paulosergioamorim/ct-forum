@@ -101,13 +101,13 @@ class ReportTest {
 
     private fun openCases(targetId: String) =
         jdbc.queryForObject(
-            "select count(*) from report_case where target_id = ? and status = 'OPEN'",
+            "SELECT count(*) FROM report_case WHERE target_id = ? AND status = 'OPEN'",
             Int::class.java,
             UUID.fromString(targetId),
         )!!
 
     private fun reports(targetId: String) =
-        jdbc.queryForObject("select count(*) from report where target_id = ?", Int::class.java, UUID.fromString(targetId))!!
+        jdbc.queryForObject("SELECT count(*) FROM report WHERE target_id = ?", Int::class.java, UUID.fromString(targetId))!!
 
     // --- criteria 34 and 35
 
@@ -129,7 +129,7 @@ class ReportTest {
         assertEquals(
             "detalhe",
             jdbc.queryForObject(
-                "select details from report where target_id = ? and reason = 'OTHER'",
+                "SELECT details FROM report WHERE target_id = ? AND reason = 'OTHER'",
                 String::class.java,
                 UUID.fromString(postId),
             ),
@@ -162,7 +162,7 @@ class ReportTest {
         assertEquals(3, reports(postId))
         assertEquals(
             1,
-            jdbc.queryForObject("select count(distinct case_id) from report where target_id = ?", Int::class.java, UUID.fromString(postId)),
+            jdbc.queryForObject("SELECT count(DISTINCT case_id) FROM report WHERE target_id = ?", Int::class.java, UUID.fromString(postId)),
         )
     }
 
@@ -189,7 +189,7 @@ class ReportTest {
             assertEquals(
                 1,
                 jdbc.queryForObject(
-                    "select count(distinct case_id) from report where target_id = ?",
+                    "SELECT count(DISTINCT case_id) FROM report WHERE target_id = ?",
                     Int::class.java,
                     UUID.fromString(postId),
                 ),
@@ -214,7 +214,7 @@ class ReportTest {
         val postId = publish()
         val me = bearer("STUDENT")
         report("posts", postId, me).andExpect { status { isNoContent() } }
-        jdbc.update("update report_case set status = 'RESOLVED', resolution = 'DISMISSED' where target_id = ?", UUID.fromString(postId))
+        jdbc.update("UPDATE report_case SET status = 'RESOLVED', resolution = 'DISMISSED' WHERE target_id = ?", UUID.fromString(postId))
         report("posts", postId, me).isProblem(409, "already_reported")
         assertEquals(0, openCases(postId))
     }
@@ -260,8 +260,8 @@ class ReportTest {
         // A category of its own, restricted to a course nobody has: only staff can post in it.
         val restricted = createCategory()
         val courseId = UUID.randomUUID()
-        jdbc.update("insert into course (id, name) values (?, ?)", courseId, "Curso restrito $courseId")
-        jdbc.update("insert into category_course (category_id, course_id) values (?, ?)", UUID.fromString(restricted), courseId)
+        jdbc.update("INSERT INTO course (id, name) VALUES (?, ?)", courseId, "Curso restrito $courseId")
+        jdbc.update("INSERT INTO category_course (category_id, course_id) VALUES (?, ?)", UUID.fromString(restricted), courseId)
         val postId =
             idOf(
                 mvc
@@ -284,7 +284,7 @@ class ReportTest {
         val sub = UUID.randomUUID()
         val token = bearer("STUDENT", sub = sub)
         report("posts", publish(), token).andExpect { status { isNoContent() } }
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", sub)
         report("posts", UUID.randomUUID(), token, "reason" to "bad").isProblem(403, "user_banned")
         report("comments", publish(), token).isProblem(403, "user_banned")
     }
@@ -304,13 +304,13 @@ class ReportTest {
     fun `criterion 43 - a new user reporting after a resolved case opens a new OPEN case`() {
         val postId = publish()
         report("posts", postId).andExpect { status { isNoContent() } }
-        jdbc.update("update report_case set status = 'RESOLVED', resolution = 'DISMISSED' where target_id = ?", UUID.fromString(postId))
+        jdbc.update("UPDATE report_case SET status = 'RESOLVED', resolution = 'DISMISSED' WHERE target_id = ?", UUID.fromString(postId))
         report("posts", postId).andExpect { status { isNoContent() } }
         assertEquals(1, openCases(postId))
         assertEquals(
             1,
             jdbc.queryForObject(
-                "select count(*) from report r join report_case c on c.id = r.case_id where c.target_id = ? and c.status = 'OPEN'",
+                "SELECT count(*) FROM report r JOIN report_case c ON c.id = r.case_id WHERE c.target_id = ? AND c.status = 'OPEN'",
                 Int::class.java,
                 UUID.fromString(postId),
             ),

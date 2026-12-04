@@ -8,7 +8,7 @@ import java.util.UUID
 
 interface UserProfileRepository : JpaRepository<UserProfile, UUID> {
     /** [nicknames] already lowercased; served by the unique index on `lower(nickname)`. */
-    @Query("select p from UserProfile p where lower(p.nickname) in :nicknames")
+    @Query("SELECT p FROM UserProfile p WHERE lower(p.nickname) IN :nicknames")
     fun findByLowerNickname(
         @Param("nicknames") nicknames: Collection<String>,
     ): List<UserProfile>

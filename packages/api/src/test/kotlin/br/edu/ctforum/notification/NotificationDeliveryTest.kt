@@ -50,29 +50,29 @@ class NotificationDeliveryTest : NotificationFixture() {
     @AfterEach
     fun cleanUp() {
         repair()
-        jdbc.update("delete from event_publication")
+        jdbc.update("DELETE FROM event_publication")
     }
 
     private fun breakNotificationsOf(recipient: TestUser) {
         jdbc.execute(
             """
-            create or replace function refuse_notification() returns trigger language plpgsql as
-            ${'$'}${'$'} begin raise exception 'listener failure for the test'; end ${'$'}${'$'}
+            CREATE OR REPLACE FUNCTION refuse_notification() RETURNS TRIGGER LANGUAGE plpgsql AS
+            ${'$'}${'$'} BEGIN RAISE EXCEPTION 'listener failure for the test'; END ${'$'}${'$'}
             """,
         )
         jdbc.execute(
             """
-            create trigger refuse_notification before insert on notification for each row
-            when (new.recipient_sub = '${recipient.sub}') execute function refuse_notification()
+            CREATE TRIGGER refuse_notification BEFORE INSERT ON notification FOR EACH ROW
+            WHEN (NEW.recipient_sub = '${recipient.sub}') EXECUTE FUNCTION refuse_notification()
             """,
         )
     }
 
-    private fun repair() = jdbc.execute("drop trigger if exists refuse_notification on notification")
+    private fun repair() = jdbc.execute("DROP TRIGGER IF EXISTS refuse_notification ON notification")
 
-    private fun failedPublications() = count("select count(*) from event_publication where status = 'FAILED'")
+    private fun failedPublications() = count("SELECT count(*) FROM event_publication WHERE status = 'FAILED'")
 
-    private fun notificationsOf(user: TestUser) = count("select count(*) from notification where recipient_sub = ?", user.sub)
+    private fun notificationsOf(user: TestUser) = count("SELECT count(*) FROM notification WHERE recipient_sub = ?", user.sub)
 
     /** A comment whose notification failed: the author of the post, and the publication left behind. */
     private fun failedComment(): TestUser {
@@ -89,8 +89,8 @@ class NotificationDeliveryTest : NotificationFixture() {
         minutes: Int,
         attempts: Int? = null,
     ) {
-        jdbc.update("update event_publication set publication_date = now() - make_interval(mins => ?)", minutes)
-        attempts?.let { jdbc.update("update event_publication set completion_attempts = ?", it) }
+        jdbc.update("UPDATE event_publication SET publication_date = now() - make_interval(mins => ?)", minutes)
+        attempts?.let { jdbc.update("UPDATE event_publication SET completion_attempts = ?", it) }
     }
 
     @Test
@@ -102,7 +102,7 @@ class NotificationDeliveryTest : NotificationFixture() {
         val commentId = comment(postId, user())
 
         await("the publication to fail") { failedPublications() == 1 }
-        assertEquals(1, count("select count(*) from comment where id = ?", UUID.fromString(commentId)))
+        assertEquals(1, count("SELECT count(*) FROM comment WHERE id = ?", UUID.fromString(commentId)))
         assertEquals(0, notificationsOf(author))
     }
 
@@ -173,7 +173,7 @@ class NotificationDeliveryTest : NotificationFixture() {
     fun `criterion 13 - with 10 attempts it stays FAILED and a warning is logged`(output: CapturedOutput) {
         val author = failedComment()
         age(minutes = 2, attempts = 10)
-        val id = jdbc.queryForObject("select id from event_publication", UUID::class.java)
+        val id = jdbc.queryForObject("SELECT id FROM event_publication", UUID::class.java)
 
         resubmission.resubmit()
 
@@ -189,10 +189,10 @@ class NotificationDeliveryTest : NotificationFixture() {
         age(minutes = 2)
         jdbc.update(
             """
-            insert into event_publication
+            INSERT INTO event_publication
                 (id, listener_id, event_type, serialized_event, publication_date, status, completion_attempts)
-            select gen_random_uuid(), listener_id, event_type, serialized_event, now() - interval '1 day', 'FAILED', 10
-            from event_publication, generate_series(1, 120)
+            SELECT gen_random_uuid(), listener_id, event_type, serialized_event, now() - INTERVAL '1 day', 'FAILED', 10
+            FROM event_publication, generate_series(1, 120)
             """,
         )
 
@@ -211,7 +211,7 @@ class NotificationDeliveryTest : NotificationFixture() {
             assertEquals(0, failedPublications(), "$status after 4 minutes")
             setHalfWay(status, minutes = 6)
             await("a $status publication of 6 minutes to be FAILED") { failedPublications() == 1 }
-            jdbc.update("delete from event_publication")
+            jdbc.update("DELETE FROM event_publication")
         }
     }
 
@@ -220,7 +220,7 @@ class NotificationDeliveryTest : NotificationFixture() {
         minutes: Int,
     ) = jdbc.update(
         """
-        update event_publication set status = ?, publication_date = now() - make_interval(mins => ?),
+        UPDATE event_publication SET status = ?, publication_date = now() - make_interval(mins => ?),
             last_resubmission_date = now() - make_interval(mins => ?)
         """,
         status,
@@ -258,10 +258,10 @@ class NotificationDeliveryTest : NotificationFixture() {
         copies: Int = 1,
     ) = jdbc.update(
         """
-        insert into event_publication
+        INSERT INTO event_publication
             (id, listener_id, event_type, serialized_event, publication_date, status, completion_attempts)
-        select gen_random_uuid(), listener_id, event_type, ?, publication_date - interval '1 day', 'FAILED', ?
-        from event_publication, generate_series(1, ?) where serialized_event like '%commentId%'
+        SELECT gen_random_uuid(), listener_id, event_type, ?, publication_date - INTERVAL '1 day', 'FAILED', ?
+        FROM event_publication, generate_series(1, ?) WHERE serialized_event LIKE '%commentId%'
         """,
         payload,
         attempts,
@@ -269,7 +269,7 @@ class NotificationDeliveryTest : NotificationFixture() {
     )
 
     private fun abandoned(attempts: Int) =
-        count("select count(*) from event_publication where status = 'ABANDONED' and completion_attempts = ?", attempts)
+        count("SELECT count(*) FROM event_publication WHERE status = 'ABANDONED' AND completion_attempts = ?", attempts)
 
     @Test
     fun `unreadable publications are set aside and do not hold back a newer one`(output: CapturedOutput) {
@@ -283,7 +283,7 @@ class NotificationDeliveryTest : NotificationFixture() {
         assertEquals(1, notificationsOf(author))
         // Set aside without spending an attempt, and said so once each.
         assertEquals(3, abandoned(attempts = 1))
-        val ids = jdbc.queryForList("select id from event_publication", UUID::class.java)
+        val ids = jdbc.queryForList("SELECT id FROM event_publication", UUID::class.java)
         assertTrue(ids.all { id -> output.all.lines().count { "ERROR" in it && "$id" in it && "ABANDONED" in it } == 1 })
     }
 
@@ -304,12 +304,12 @@ class NotificationDeliveryTest : NotificationFixture() {
     fun `a publication set aside is sent again once it is readable and marked FAILED`() {
         val author = failedComment()
         age(minutes = 2)
-        val good = jdbc.queryForObject("select serialized_event from event_publication", String::class.java)
-        jdbc.update("update event_publication set serialized_event = '{}'")
+        val good = jdbc.queryForObject("SELECT serialized_event FROM event_publication", String::class.java)
+        jdbc.update("UPDATE event_publication SET serialized_event = '{}'")
         resubmission.resubmit()
-        assertEquals(1, abandoned(attempts = jdbc.queryForObject("select completion_attempts from event_publication", Int::class.java)!!))
+        assertEquals(1, abandoned(attempts = jdbc.queryForObject("SELECT completion_attempts FROM event_publication", Int::class.java)!!))
 
-        jdbc.update("update event_publication set serialized_event = ?, status = 'FAILED'", good)
+        jdbc.update("UPDATE event_publication SET serialized_event = ?, status = 'FAILED'", good)
         resubmission.resubmit()
 
         await("the publication to be consumed") { publications() == 0 }

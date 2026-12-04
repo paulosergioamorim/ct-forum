@@ -79,7 +79,7 @@ class FeedTopTest {
                 .response
         val id = mapper.readTree(response.contentAsString)["id"].asString()
         jdbc.update(
-            "update post set score = ?, created_at = now() - make_interval(mins => ?) where id = ?",
+            "UPDATE post SET score = ?, created_at = now() - make_interval(mins => ?) WHERE id = ?",
             score,
             ageMinutes.toInt(),
             UUID.fromString(id),
@@ -145,7 +145,7 @@ class FeedTopTest {
     fun `criterion 21 - deleted and removed posts are left out of top`() {
         val keep = post("fica", score = 3)
         val gone = post("some", score = 9)
-        jdbc.update("update post set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(gone))
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(gone))
 
         assertEquals(listOf(keep), top().body().ids())
     }

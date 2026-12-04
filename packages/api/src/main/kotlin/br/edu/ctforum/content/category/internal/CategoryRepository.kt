@@ -6,16 +6,16 @@ import org.springframework.data.repository.query.Param
 import java.util.UUID
 
 interface CategoryRepository : JpaRepository<Category, UUID> {
-    @Query("select c from Category c order by lower(c.name), c.id")
+    @Query("SELECT c FROM Category c ORDER BY lower(c.name), c.id")
     fun findAllOrdered(): List<Category>
 
-    @Query("select count(c) > 0 from Category c where lower(c.name) = lower(:name) and (:excludeId is null or c.id <> :excludeId)")
+    @Query("SELECT count(c) > 0 FROM Category c WHERE lower(c.name) = lower(:name) AND (:excludeId IS NULL OR c.id <> :excludeId)")
     fun nameExists(
         @Param("name") name: String,
         @Param("excludeId") excludeId: UUID?,
     ): Boolean
 
-    @Query("select count(c) > 0 from Category c where lower(c.slug) = lower(:slug)")
+    @Query("SELECT count(c) > 0 FROM Category c WHERE lower(c.slug) = lower(:slug)")
     fun slugExists(
         @Param("slug") slug: String,
     ): Boolean

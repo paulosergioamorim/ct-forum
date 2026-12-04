@@ -73,7 +73,7 @@ class EditWindowTest {
         seconds: Long = 0,
     ) {
         jdbc.update(
-            "update $table set created_at = now() - make_interval(mins => ?, secs => ?) where id = ?",
+            "UPDATE $table SET created_at = now() - make_interval(mins => ?, secs => ?) WHERE id = ?",
             minutes.toInt(),
             seconds.toDouble(),
             UUID.fromString(id),
@@ -114,10 +114,10 @@ class EditWindowTest {
             status { isUnprocessableContent() }
             jsonPath("$.code") { value("edit_window_closed") }
         }
-        assertEquals("Novo título", jdbc.queryForObject("select title from post where id = ?", String::class.java, UUID.fromString(id)))
-        jdbc.update("update post set title = 'Um título' where id = ?", UUID.fromString(id))
+        assertEquals("Novo título", jdbc.queryForObject("SELECT title FROM post WHERE id = ?", String::class.java, UUID.fromString(id)))
+        jdbc.update("UPDATE post SET title = 'Um título' WHERE id = ?", UUID.fromString(id))
         editPost(id).andExpect { status { isUnprocessableContent() } }
-        assertEquals("Um título", jdbc.queryForObject("select title from post where id = ?", String::class.java, UUID.fromString(id)))
+        assertEquals("Um título", jdbc.queryForObject("SELECT title FROM post WHERE id = ?", String::class.java, UUID.fromString(id)))
     }
 
     @Test
@@ -132,9 +132,9 @@ class EditWindowTest {
             status { isUnprocessableContent() }
             jsonPath("$.code") { value("edit_window_closed") }
         }
-        assertEquals("texto", jdbc.queryForObject("select body from comment where id = ?", String::class.java, UUID.fromString(outside)))
+        assertEquals("texto", jdbc.queryForObject("SELECT body FROM comment WHERE id = ?", String::class.java, UUID.fromString(outside)))
         assertNull(
-            jdbc.queryForObject("select edited_at from comment where id = ?", java.sql.Timestamp::class.java, UUID.fromString(outside)),
+            jdbc.queryForObject("SELECT edited_at FROM comment WHERE id = ?", java.sql.Timestamp::class.java, UUID.fromString(outside)),
         )
     }
 
@@ -157,7 +157,7 @@ class EditWindowTest {
             status { isForbidden() }
             jsonPath("$.code") { value("not_author") }
         }
-        jdbc.update("update post set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(id))
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(id))
         editPost(id).andExpect {
             status { isConflict() }
             jsonPath("$.code") { value("content_removed") }

@@ -105,7 +105,7 @@ class RemovalTest {
     }
 
     private fun actions(targetId: String) =
-        jdbc.queryForList("select action, target_type, reason from moderation_action where target_id = ?", UUID.fromString(targetId))
+        jdbc.queryForList("SELECT action, target_type, reason FROM moderation_action WHERE target_id = ?", UUID.fromString(targetId))
 
     // --- criterion 45
 
@@ -172,7 +172,7 @@ class RemovalTest {
         }
         assertEquals(
             1,
-            jdbc.queryForObject("select count(*) from comment_vote where comment_id = ?", Int::class.java, UUID.fromString(root)),
+            jdbc.queryForObject("SELECT count(*) FROM comment_vote WHERE comment_id = ?", Int::class.java, UUID.fromString(root)),
         )
         assertEquals("REMOVE_COMMENT", actions(root).single()["action"])
     }

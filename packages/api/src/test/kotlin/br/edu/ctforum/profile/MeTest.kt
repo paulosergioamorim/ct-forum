@@ -32,7 +32,7 @@ class MeTest {
         header("Authorization", "Bearer ${TestTokens.token(sub = sub.toString(), username = username, roles = roles)}")
     }
 
-    private fun count(sub: UUID) = jdbc.queryForObject("select count(*) from user_profile where sub = ?", Int::class.java, sub)
+    private fun count(sub: UUID) = jdbc.queryForObject("SELECT count(*) FROM user_profile WHERE sub = ?", Int::class.java, sub)
 
     @Test
     fun `first call creates the profile and returns id, nickname and sorted roles without prefix`() {

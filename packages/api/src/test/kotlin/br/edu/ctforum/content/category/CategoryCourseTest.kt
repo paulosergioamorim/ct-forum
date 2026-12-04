@@ -213,9 +213,9 @@ class CategoryCourseTest {
                 jsonPath("$.code") { value("course_not_found") }
             }
         assertEquals(listOf(ads), allowedOf(id))
-        assertEquals("", jdbc.queryForObject("select description from category where id = ?", String::class.java, UUID.fromString(id)))
+        assertEquals("", jdbc.queryForObject("SELECT description FROM category WHERE id = ?", String::class.java, UUID.fromString(id)))
 
-        val before = jdbc.queryForObject("select count(*) from category", Int::class.java)
+        val before = jdbc.queryForObject("SELECT count(*) FROM category", Int::class.java)
         val name = unique("sem")
         mvc
             .post("/api/v1/categories") {
@@ -226,7 +226,7 @@ class CategoryCourseTest {
                 status { isNotFound() }
                 jsonPath("$.code") { value("course_not_found") }
             }
-        assertEquals(before, jdbc.queryForObject("select count(*) from category", Int::class.java))
+        assertEquals(before, jdbc.queryForObject("SELECT count(*) FROM category", Int::class.java))
     }
 
     @Test
@@ -247,8 +247,8 @@ class CategoryCourseTest {
         val (_, insider) = student(ads)
         val post = idOf(newPost(id, insider))
         val comment = idOf(newComment(post, insider))
-        val posts = jdbc.queryForObject("select count(*) from post", Int::class.java)
-        val comments = jdbc.queryForObject("select count(*) from comment", Int::class.java)
+        val posts = jdbc.queryForObject("SELECT count(*) FROM post", Int::class.java)
+        val comments = jdbc.queryForObject("SELECT count(*) FROM comment", Int::class.java)
 
         for (outsider in listOf(student(course()).second, student(null).second)) {
             newPost(id, outsider).notAllowed()
@@ -256,10 +256,10 @@ class CategoryCourseTest {
             votePost(post, outsider).notAllowed()
             voteComment(comment, outsider).notAllowed()
         }
-        assertEquals(posts, jdbc.queryForObject("select count(*) from post", Int::class.java))
-        assertEquals(comments, jdbc.queryForObject("select count(*) from comment", Int::class.java))
-        assertEquals(0, jdbc.queryForObject("select count(*) from post_vote where post_id = ?", Int::class.java, UUID.fromString(post)))
-        assertEquals(0, jdbc.queryForObject("select score from post where id = ?", Int::class.java, UUID.fromString(post)))
+        assertEquals(posts, jdbc.queryForObject("SELECT count(*) FROM post", Int::class.java))
+        assertEquals(comments, jdbc.queryForObject("SELECT count(*) FROM comment", Int::class.java))
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM post_vote WHERE post_id = ?", Int::class.java, UUID.fromString(post)))
+        assertEquals(0, jdbc.queryForObject("SELECT score FROM post WHERE id = ?", Int::class.java, UUID.fromString(post)))
 
         val open = category()
         val (_, nobody) = student(null)
@@ -285,7 +285,7 @@ class CategoryCourseTest {
         val post = idOf(newPost(id, auth))
         val comment = idOf(newComment(post, auth))
         val gone = idOf(newComment(post, auth))
-        student(course()).let { jdbc.update("update user_profile set course_id = ? where sub = ?", UUID.fromString(course()), sub) }
+        student(course()).let { jdbc.update("UPDATE user_profile SET course_id = ? WHERE sub = ?", UUID.fromString(course()), sub) }
 
         mvc
             .patch("/api/v1/posts/$post") {
@@ -319,7 +319,7 @@ class CategoryCourseTest {
     fun `criterion 33 - a banned user gets user_banned, not course_not_allowed`() {
         val id = category(course())
         val sub = UUID.randomUUID()
-        jdbc.update("insert into user_profile (sub, nickname, created_at, banned_at) values (?, ?, now(), now())", sub, unique("ban_"))
+        jdbc.update("INSERT INTO user_profile (sub, nickname, created_at, banned_at) VALUES (?, ?, now(), now())", sub, unique("ban_"))
         newPost(id, bearer("STUDENT", sub = sub)).andExpect {
             status { isForbidden() }
             jsonPath("$.code") { value("user_banned") }

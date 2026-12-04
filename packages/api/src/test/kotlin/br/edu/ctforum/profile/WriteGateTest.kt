@@ -31,14 +31,14 @@ class WriteGateTest {
     fun `a write by someone who never called me creates the profile and goes through`() {
         val sub = UUID.randomUUID()
         write(sub).andExpect { status { isOk() } }
-        assertEquals(1, jdbc.queryForObject("select count(*) from user_profile where sub = ?", Int::class.java, sub))
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM user_profile WHERE sub = ?", Int::class.java, sub))
     }
 
     @Test
     fun `a banned user gets 403 user_banned on a write but can still read`() {
         val sub = UUID.randomUUID()
         write(sub).andExpect { status { isOk() } }
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", sub)
 
         write(sub).andExpect {
             status { isForbidden() }
@@ -51,9 +51,9 @@ class WriteGateTest {
     fun `writes work again right after the ban is lifted`() {
         val sub = UUID.randomUUID()
         write(sub).andExpect { status { isOk() } }
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", sub)
         write(sub).andExpect { status { isForbidden() } }
-        jdbc.update("update user_profile set banned_at = null where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = NULL WHERE sub = ?", sub)
         write(sub).andExpect { status { isOk() } }
     }
 

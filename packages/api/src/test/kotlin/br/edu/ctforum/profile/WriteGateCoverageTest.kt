@@ -69,7 +69,7 @@ class WriteGateCoverageTest {
     fun `criterion 43 - a banned STUDENT gets 403 user_banned on every non-GET route, admin and moderation ones included`() {
         val sub = UUID.randomUUID()
         jdbc.update(
-            "insert into user_profile (sub, nickname, created_at, banned_at) values (?, ?, now(), now())",
+            "INSERT INTO user_profile (sub, nickname, created_at, banned_at) VALUES (?, ?, now(), now())",
             sub,
             "banned_${sub.toString().take(8)}",
         )

@@ -61,7 +61,7 @@ class RateLimitPostTest {
     }
 
     private fun postCount(category: String) =
-        jdbc.queryForObject("select count(*) from post where category_id = ?::uuid", Int::class.java, category)
+        jdbc.queryForObject("SELECT count(*) FROM post WHERE category_id = ?::uuid", Int::class.java, category)
 
     @Test
     fun `criteria 1 and 4 - three posts pass, the fourth is 429 rate_limited and creates nothing`() {

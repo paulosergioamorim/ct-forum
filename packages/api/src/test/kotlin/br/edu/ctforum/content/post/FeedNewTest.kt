@@ -257,7 +257,7 @@ class FeedNewTest {
         val removed = publish("Removido")
         val keep2 = publish("Fica 2")
         mvc.delete("/api/v1/posts/$deleted") { header("Authorization", author) }.andExpect { status { isNoContent() } }
-        jdbc.update("update post set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(removed))
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
 
         assertEquals(listOf(keep2, keep1), feed().body().ids())
         val first = feed("?limit=1").body()

@@ -109,7 +109,7 @@ class PostTest {
     @Test
     fun `criterion 10 - a user who never called me publishes a post and gets the full Post shape`() {
         val sub = UUID.randomUUID()
-        assertEquals(0, jdbc.queryForObject("select count(*) from user_profile where sub = ?", Int::class.java, sub))
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM user_profile WHERE sub = ?", Int::class.java, sub))
         val auth = bearer("STUDENT", sub = sub, username = "Ana.Lima")
         val response =
             createPost(auth, json("title" to "Primeiro post", "body" to "olá"))
@@ -129,8 +129,8 @@ class PostTest {
                 .response.contentAsString
         val id = UUID.fromString(mapper.readTree(response)["id"].asString())
         assertEquals(7, id.version())
-        assertEquals(1, jdbc.queryForObject("select count(*) from user_profile where sub = ?", Int::class.java, sub))
-        assertEquals(sub, jdbc.queryForObject("select author_sub from post where id = ?", UUID::class.java, id))
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM user_profile WHERE sub = ?", Int::class.java, sub))
+        assertEquals(sub, jdbc.queryForObject("SELECT author_sub FROM post WHERE id = ?", UUID::class.java, id))
     }
 
     @Test
@@ -145,7 +145,7 @@ class PostTest {
         val sub = UUID.randomUUID()
         val auth = bearer("STUDENT", sub = sub)
         publish(auth)
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", sub)
         createPost(auth, "{}").andExpect {
             status { isForbidden() }
             jsonPath("$.code") { value("user_banned") }
@@ -325,7 +325,7 @@ class PostTest {
         val deleted = publish(auth)
         remove(deleted, auth).andExpect { status { isNoContent() } }
         val removed = publish(auth)
-        jdbc.update("update post set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(removed))
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
         for (id in listOf(deleted, removed)) {
             edit(id, auth, json("title" to "Ressuscitado")).andExpect {
                 status { isConflict() }
@@ -348,10 +348,10 @@ class PostTest {
         val auth = bearer("STUDENT")
         val id = publish(auth)
         remove(id, auth).andExpect { status { isNoContent() } }
-        val before = jdbc.queryForObject("select status from post where id = ?", String::class.java, UUID.fromString(id))
+        val before = jdbc.queryForObject("SELECT status FROM post WHERE id = ?", String::class.java, UUID.fromString(id))
         remove(id, auth).andExpect { status { isConflict() } }
-        assertEquals(before, jdbc.queryForObject("select status from post where id = ?", String::class.java, UUID.fromString(id)))
-        assertNull(jdbc.queryForObject("select edited_at from post where id = ?", java.sql.Timestamp::class.java, UUID.fromString(id)))
+        assertEquals(before, jdbc.queryForObject("SELECT status FROM post WHERE id = ?", String::class.java, UUID.fromString(id)))
+        assertNull(jdbc.queryForObject("SELECT edited_at FROM post WHERE id = ?", java.sql.Timestamp::class.java, UUID.fromString(id)))
         assertNotEquals("ACTIVE", before)
     }
 }

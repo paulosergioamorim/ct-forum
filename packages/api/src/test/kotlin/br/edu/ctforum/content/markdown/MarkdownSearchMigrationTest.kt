@@ -29,16 +29,16 @@ class MarkdownSearchMigrationTest {
             DriverManager.getConnection(db.jdbcUrl, db.username, db.password).use { connection ->
                 val category = UUID.randomUUID()
                 connection.createStatement().use {
-                    it.execute("insert into category (id, name, slug) values ('$category', 'antiga', 'antiga')")
+                    it.execute("INSERT INTO category (id, name, slug) VALUES ('$category', 'antiga', 'antiga')")
                 }
                 // more than one batch of the backfill
                 connection
                     .prepareStatement(
                         """
-                        insert into post (id, category_id, author_sub, title, body, status, created_at)
-                        select uuidv7(), '$category', gen_random_uuid(), 'Antigo ' || n, ?,
-                               case when n = 1 then 'DELETED_BY_AUTHOR' else 'ACTIVE' end, now()
-                        from generate_series(1, 1201) n
+                        INSERT INTO post (id, category_id, author_sub, title, body, status, created_at)
+                        SELECT uuidv7(), '$category', gen_random_uuid(), 'Antigo ' || n, ?,
+                               CASE WHEN n = 1 THEN 'DELETED_BY_AUTHOR' ELSE 'ACTIVE' END, now()
+                        FROM generate_series(1, 1201) n
                         """,
                     ).use {
                         it.setString(1, old)
@@ -50,8 +50,8 @@ class MarkdownSearchMigrationTest {
                 connection
                     .prepareStatement(
                         """
-                        insert into post (id, category_id, author_sub, title, body, created_at)
-                        values (uuidv7(), '$category', gen_random_uuid(), 'Tabela', ?, now())
+                        INSERT INTO post (id, category_id, author_sub, title, body, created_at)
+                        VALUES (uuidv7(), '$category', gen_random_uuid(), 'Tabela', ?, now())
                         """,
                     ).use {
                         it.setString(1, huge)
@@ -61,15 +61,15 @@ class MarkdownSearchMigrationTest {
                 flyway.target("latest").load().migrate()
 
                 fun matching(word: String) =
-                    connection.one("select count(*) from post where search_vector @@ websearch_to_tsquery('portuguese_unaccent', '$word')")
+                    connection.one("SELECT count(*) FROM post WHERE search_vector @@ websearch_to_tsquery('portuguese_unaccent', '$word')")
                 assertEquals("1", matching("tabelagigante"))
                 assertEquals("1201", matching("calculo"))
                 assertEquals("1201", matching("trecho"))
                 assertEquals("1201", matching("negrito"))
                 assertEquals("1", matching("1201"))
                 assertEquals("0", matching("enderecoescondido"))
-                assertEquals("1201", connection.one("select count(*) from post where body_text = 'cálculo aqui negrito trecho'"))
-                connection.prepareStatement("select count(*) from post where body = ?").use {
+                assertEquals("1201", connection.one("SELECT count(*) FROM post WHERE body_text = 'cálculo aqui negrito trecho'"))
+                connection.prepareStatement("SELECT count(*) FROM post WHERE body = ?").use {
                     it.setString(1, old)
                     it.executeQuery().use { rows ->
                         rows.next()

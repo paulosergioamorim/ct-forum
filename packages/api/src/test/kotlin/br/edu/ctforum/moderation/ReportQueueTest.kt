@@ -118,7 +118,7 @@ class ReportQueueTest {
 
     private fun caseOf(targetId: String): String =
         jdbc.queryForObject(
-            "select id::text from report_case where target_id = ? order by created_at desc limit 1",
+            "SELECT id::text FROM report_case WHERE target_id = ? ORDER BY created_at DESC LIMIT 1",
             String::class.java,
             UUID.fromString(targetId),
         )!!
@@ -182,7 +182,7 @@ class ReportQueueTest {
             .asString()
 
     private fun actions(targetId: String) =
-        jdbc.queryForObject("select count(*) from moderation_action where target_id = ?", Int::class.java, UUID.fromString(targetId))!!
+        jdbc.queryForObject("SELECT count(*) FROM moderation_action WHERE target_id = ?", Int::class.java, UUID.fromString(targetId))!!
 
     // --- criterion 44
 
@@ -331,7 +331,7 @@ class ReportQueueTest {
         assertEquals(0, actions(id))
         val row =
             jdbc.queryForMap(
-                "select status, resolution, resolved_by, resolved_at from report_case where target_id = ?",
+                "SELECT status, resolution, resolved_by, resolved_at FROM report_case WHERE target_id = ?",
                 UUID.fromString(id),
             )
         assertEquals("RESOLVED", row["status"])
@@ -351,17 +351,17 @@ class ReportQueueTest {
         assertEquals("REMOVED_BY_MODERATOR", postStatus(postId))
         assertEquals(
             "REMOVED_BY_MODERATOR",
-            jdbc.queryForObject("select status from comment where id = ?", String::class.java, UUID.fromString(commentId)),
+            jdbc.queryForObject("SELECT status FROM comment WHERE id = ?", String::class.java, UUID.fromString(commentId)),
         )
         val post =
             jdbc.queryForMap(
-                "select action, target_type, reason from moderation_action where target_id = ?",
+                "SELECT action, target_type, reason FROM moderation_action WHERE target_id = ?",
                 UUID.fromString(postId),
             )
         assertEquals(mapOf("action" to "REMOVE_POST", "target_type" to "POST", "reason" to "ofensivo"), post)
         assertEquals(
             "REMOVE_COMMENT",
-            jdbc.queryForObject("select action from moderation_action where target_id = ?", String::class.java, UUID.fromString(commentId)),
+            jdbc.queryForObject("SELECT action FROM moderation_action WHERE target_id = ?", String::class.java, UUID.fromString(commentId)),
         )
         assertEquals("ACTIONED", item("RESOLVED", postId)!!["resolution"].asString())
         assertEquals("REMOVED_BY_MODERATOR", item("RESOLVED", postId)!!["targetStatus"].asString())
@@ -489,7 +489,7 @@ class ReportQueueTest {
         val id = reportedPost("SPAM")
         val sub = UUID.randomUUID()
         jdbc.update(
-            "insert into user_profile (sub, nickname, created_at, banned_at) values (?, ?, now(), now())",
+            "INSERT INTO user_profile (sub, nickname, created_at, banned_at) VALUES (?, ?, now(), now())",
             sub,
             "banned_${sub.toString().take(8)}",
         )

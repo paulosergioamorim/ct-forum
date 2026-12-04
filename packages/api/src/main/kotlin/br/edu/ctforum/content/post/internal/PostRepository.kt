@@ -27,9 +27,9 @@ interface PostRepository : JpaRepository<Post, UUID> {
     /** Feed `top`, first page: score then id, only posts created at or after [since] (criterion 21). Backed by `post_category_top_idx`. */
     @Query(
         """
-            select p from Post p
-            where p.categoryId = :category and p.status = :status and p.createdAt >= :since
-            order by p.score desc, p.id desc
+            SELECT p FROM Post p
+            WHERE p.categoryId = :category AND p.status = :status AND p.createdAt >= :since
+            ORDER BY p.score DESC, p.id DESC
         """,
     )
     fun findTop(
@@ -42,10 +42,10 @@ interface PostRepository : JpaRepository<Post, UUID> {
     /** Feed `top` after the keyset `(score, id)` of the last item sent. */
     @Query(
         """
-            select p from Post p
-            where p.categoryId = :category and p.status = :status and p.createdAt >= :since
-                and (p.score < :score or (p.score = :score and p.id < :id))
-            order by p.score desc, p.id desc
+            SELECT p FROM Post p
+            WHERE p.categoryId = :category AND p.status = :status AND p.createdAt >= :since
+                AND (p.score < :score OR (p.score = :score AND p.id < :id))
+            ORDER BY p.score DESC, p.id DESC
         """,
     )
     fun findTopAfter(

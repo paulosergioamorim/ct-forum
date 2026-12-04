@@ -124,7 +124,7 @@ abstract class NotificationFixture {
         author: TestUser,
     ) = mvc.delete("/api/v1/$target/$id") { header("Authorization", author.auth) }.andExpect { status { isNoContent() } }
 
-    protected fun publications(): Int = count("select count(*) from event_publication")
+    protected fun publications(): Int = count("SELECT count(*) FROM event_publication")
 
     protected fun count(
         sql: String,

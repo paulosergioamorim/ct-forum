@@ -84,13 +84,13 @@ class NotificationEditTest : NotificationFixture() {
         val root = comment(postId, other)
         settle()
         // As if the reply notices were still to be created, so the edit is what reaches the storage first.
-        jdbc.update("delete from notification where source_id in (?, ?)", UUID.fromString(reply), UUID.fromString(root))
+        jdbc.update("DELETE FROM notification WHERE source_id IN (?, ?)", UUID.fromString(reply), UUID.fromString(root))
 
         edit("comments", reply, other, "@${parentAuthor.nickname}")
         edit("comments", root, other, "@${postAuthor.nickname}")
         settle()
 
-        assertEquals(0, count("select count(*) from notification where source_id in (?, ?)", UUID.fromString(reply), UUID.fromString(root)))
+        assertEquals(0, count("SELECT count(*) FROM notification WHERE source_id IN (?, ?)", UUID.fromString(reply), UUID.fromString(root)))
     }
 
     @Test
@@ -113,7 +113,7 @@ class NotificationEditTest : NotificationFixture() {
         val deletedId = comment(postId, author)
         delete("comments", deletedId, author)
         val oldId = comment(postId, author)
-        jdbc.update("update comment set created_at = now() - interval '16 minutes' where id = ?", UUID.fromString(oldId))
+        jdbc.update("UPDATE comment SET created_at = now() - INTERVAL '16 minutes' WHERE id = ?", UUID.fromString(oldId))
         val body = "body" to "@${mentioned.nickname}"
 
         editRequest("posts", postId, stranger, body).isProblem(403, "not_author")
@@ -131,7 +131,7 @@ class NotificationEditTest : NotificationFixture() {
     private fun rename(
         user: TestUser,
         nickname: String,
-    ) = jdbc.update("update user_profile set nickname = ? where sub = ?", nickname, user.sub)
+    ) = jdbc.update("UPDATE user_profile SET nickname = ? WHERE sub = ?", nickname, user.sub)
 
     @Test
     fun `an edit that keeps a mention of a nickname nobody had tells nobody once someone takes it`() {

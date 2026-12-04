@@ -12,7 +12,7 @@ interface CategoryCourseRepository : JpaRepository<CategoryCourse, CategoryCours
 
     /** Runs at once (not at flush), so the inserts that follow in the same transaction see an empty list. */
     @Modifying(flushAutomatically = true)
-    @Query("delete from CategoryCourse cc where cc.categoryId = :categoryId")
+    @Query("DELETE FROM CategoryCourse cc WHERE cc.categoryId = :categoryId")
     fun deleteAllByCategory(
         @Param("categoryId") categoryId: UUID,
     ): Int

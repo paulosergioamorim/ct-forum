@@ -24,7 +24,7 @@ class ProfileLookupTest {
         val bob = UUID.randomUUID()
         profiles.ensureProfile(ana, "lookup_ana")
         profiles.ensureProfile(bob, "lookup_bob")
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", bob)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", bob)
 
         val found = profiles.findDtos(setOf(ana, bob, UUID.randomUUID()))
 

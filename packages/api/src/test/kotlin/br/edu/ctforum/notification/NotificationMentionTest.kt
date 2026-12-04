@@ -106,7 +106,7 @@ class NotificationMentionTest : NotificationFixture() {
                 .asString()
         val restricted = createCategory()
         jdbc.update(
-            "insert into category_course (category_id, course_id) values (?, ?)",
+            "INSERT INTO category_course (category_id, course_id) VALUES (?, ?)",
             UUID.fromString(restricted),
             UUID.fromString(courseId),
         )
@@ -123,25 +123,25 @@ class NotificationMentionTest : NotificationFixture() {
         val newcomer = user()
         jdbc.execute(
             """
-            create or replace function refuse_mention() returns trigger language plpgsql as
-            ${'$'}${'$'} begin raise exception 'listener failure for the test'; end ${'$'}${'$'}
+            CREATE OR REPLACE FUNCTION refuse_mention() RETURNS TRIGGER LANGUAGE plpgsql AS
+            ${'$'}${'$'} BEGIN RAISE EXCEPTION 'listener failure for the test'; END ${'$'}${'$'}
             """,
         )
         jdbc.execute(
             """
-            create trigger refuse_mention before insert on notification for each row
-            when (new.recipient_sub = '${original.sub}') execute function refuse_mention()
+            CREATE TRIGGER refuse_mention BEFORE INSERT ON notification FOR EACH ROW
+            WHEN (NEW.recipient_sub = '${original.sub}') EXECUTE FUNCTION refuse_mention()
             """,
         )
         try {
             publish(user(), "@${original.nickname}")
-            await("the publication to fail") { count("select count(*) from event_publication where status = 'FAILED'") == 1 }
+            await("the publication to fail") { count("SELECT count(*) FROM event_publication WHERE status = 'FAILED'") == 1 }
         } finally {
-            jdbc.execute("drop trigger refuse_mention on notification")
+            jdbc.execute("DROP TRIGGER refuse_mention ON notification")
         }
-        jdbc.update("update user_profile set nickname = ? where sub = ?", "old_${original.nickname}".take(30), original.sub)
-        jdbc.update("update user_profile set nickname = ? where sub = ?", original.nickname, newcomer.sub)
-        jdbc.update("update event_publication set publication_date = now() - interval '2 minutes'")
+        jdbc.update("UPDATE user_profile SET nickname = ? WHERE sub = ?", "old_${original.nickname}".take(30), original.sub)
+        jdbc.update("UPDATE user_profile SET nickname = ? WHERE sub = ?", original.nickname, newcomer.sub)
+        jdbc.update("UPDATE event_publication SET publication_date = now() - INTERVAL '2 minutes'")
 
         resubmission.resubmit()
 
@@ -153,7 +153,7 @@ class NotificationMentionTest : NotificationFixture() {
     fun `criterion 17 - a nickname stored with capitals is mentioned in any case`() {
         val mentioned = user()
         val stored = "MiXed${UUID.randomUUID().toString().replace("-", "").takeLast(12)}"
-        jdbc.update("update user_profile set nickname = ? where sub = ?", stored, mentioned.sub)
+        jdbc.update("UPDATE user_profile SET nickname = ? WHERE sub = ?", stored, mentioned.sub)
         publish(user(), "@${stored.lowercase()}")
 
         assertEquals(1, inbox(mentioned).size)

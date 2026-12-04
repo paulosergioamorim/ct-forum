@@ -70,7 +70,7 @@ class BanTest {
     private fun actions(
         target: UUID,
         action: String,
-    ) = jdbc.queryForList("select * from moderation_action where target_id = ? and action = ?", target, action)
+    ) = jdbc.queryForList("SELECT * FROM moderation_action WHERE target_id = ? AND action = ?", target, action)
 
     @Test
     fun `criterion 39 - a moderator bans a student, me shows banned and the action records who, whom and why`() {
@@ -185,7 +185,7 @@ class BanTest {
     @Test
     fun `criterion 43 - a banned moderator cannot ban or unban`() {
         val moderator = student()
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", moderator)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", moderator)
         val target = student()
         ban(moderator, target).andExpect {
             status { isForbidden() }

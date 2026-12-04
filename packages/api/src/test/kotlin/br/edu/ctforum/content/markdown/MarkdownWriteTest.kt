@@ -25,13 +25,13 @@ class MarkdownWriteTest : NotificationFixture() {
     private fun events(): Long = published.stream(DomainEvent::class.java).count()
 
     private fun rows(author: TestUser): Int =
-        count("select count(*) from post where author_sub = ?", author.sub) +
-            count("select count(*) from comment where author_sub = ?", author.sub)
+        count("SELECT count(*) FROM post WHERE author_sub = ?", author.sub) +
+            count("SELECT count(*) FROM comment WHERE author_sub = ?", author.sub)
 
     private fun bodyOf(
         table: String,
         id: String,
-    ): String? = jdbc.queryForObject("select body from $table where id = ?", String::class.java, UUID.fromString(id))
+    ): String? = jdbc.queryForObject("SELECT body FROM $table WHERE id = ?", String::class.java, UUID.fromString(id))
 
     @Test
     fun `criterion 7 - HTML is refused on create and edit, nothing is stored or published`() {
@@ -78,8 +78,8 @@ class MarkdownWriteTest : NotificationFixture() {
             }
         }
 
-        jdbc.update("update post set created_at = now() - interval '16 minutes' where id = ?", UUID.fromString(postId))
-        jdbc.update("update comment set created_at = now() - interval '16 minutes' where id = ?", UUID.fromString(commentId))
+        jdbc.update("UPDATE post SET created_at = now() - INTERVAL '16 minutes' WHERE id = ?", UUID.fromString(postId))
+        jdbc.update("UPDATE comment SET created_at = now() - INTERVAL '16 minutes' WHERE id = ?", UUID.fromString(commentId))
         for ((target, id) in listOf("posts" to postId, "comments" to commentId)) {
             for (body in listOf("<b>a</b>", "![a](https://x/y.png)")) {
                 editRequest(target, id, author, "body" to body).isProblem(422, "edit_window_closed")
@@ -100,7 +100,7 @@ class MarkdownWriteTest : NotificationFixture() {
         val author = user()
         val postId = publish(author)
         val old = "<b>antigo</b> ![a](https://x/y.png)"
-        jdbc.update("update post set body = ? where id = ?", old, UUID.fromString(postId))
+        jdbc.update("UPDATE post SET body = ? WHERE id = ?", old, UUID.fromString(postId))
 
         editRequest("posts", postId, author, "title" to "Título novo").andExpect {
             status { isOk() }
@@ -187,7 +187,7 @@ class MarkdownWriteTest : NotificationFixture() {
         editRequest("comments", commentId, author, "body" to huge).isProblem(400, "validation_failed")
 
         settle()
-        jdbc.update("update comment set body = ? where id = ?", huge, UUID.fromString(commentId))
+        jdbc.update("UPDATE comment SET body = ? WHERE id = ?", huge, UUID.fromString(commentId))
         assertEquals(1, inbox(mentioned).size)
     }
 

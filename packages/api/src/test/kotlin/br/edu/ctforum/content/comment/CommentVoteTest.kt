@@ -114,10 +114,10 @@ class CommentVoteTest {
         jsonPath("$.code") { value(code) }
     }
 
-    private fun scoreOf(id: String) = jdbc.queryForObject("select score from comment where id = ?", Int::class.java, UUID.fromString(id))!!
+    private fun scoreOf(id: String) = jdbc.queryForObject("SELECT score FROM comment WHERE id = ?", Int::class.java, UUID.fromString(id))!!
 
     private fun voteRows(id: String) =
-        jdbc.queryForObject("select count(*) from comment_vote where comment_id = ?", Int::class.java, UUID.fromString(id))!!
+        jdbc.queryForObject("SELECT count(*) FROM comment_vote WHERE comment_id = ?", Int::class.java, UUID.fromString(id))!!
 
     // --- criterion 31 on comments
 
@@ -187,7 +187,7 @@ class CommentVoteTest {
         val deleted = comment(author)
         val removed = comment(author)
         mvc.delete("/api/v1/comments/$deleted") { header("Authorization", author) }.andExpect { status { isNoContent() } }
-        jdbc.update("update comment set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(removed))
+        jdbc.update("UPDATE comment SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
         for (id in listOf(deleted, removed)) {
             voteOf(id, bearer("STUDENT"), 1).isProblem(409, "content_removed")
             unvote(id, bearer("STUDENT")).isProblem(409, "content_removed")
@@ -200,7 +200,7 @@ class CommentVoteTest {
         val sub = UUID.randomUUID()
         val banned = bearer("STUDENT", sub = sub)
         voteOf(id, banned, 1).andExpect { status { isOk() } }
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", sub)
         mvc
             .put("/api/v1/comments/$id/vote") {
                 header("Authorization", banned)
@@ -267,15 +267,15 @@ class CommentVoteTest {
     /** Sleeps inside every write to the vote and score tables, so a read-then-write implementation always loses updates. */
     private fun <T> withSlowWrites(block: () -> T): T {
         jdbc.execute(
-            "create or replace function slow_write() returns trigger as \$\$ begin perform pg_sleep(0.1); return new; end \$\$ language plpgsql",
+            "CREATE OR REPLACE FUNCTION slow_write() RETURNS TRIGGER AS \$\$ BEGIN PERFORM pg_sleep(0.1); RETURN NEW; END \$\$ LANGUAGE plpgsql",
         )
-        jdbc.execute("create trigger slow_cvote before insert or update on comment_vote for each row execute function slow_write()")
-        jdbc.execute("create trigger slow_cscore before update on comment for each row execute function slow_write()")
+        jdbc.execute("CREATE TRIGGER slow_cvote BEFORE INSERT OR UPDATE ON comment_vote FOR EACH ROW EXECUTE FUNCTION slow_write()")
+        jdbc.execute("CREATE TRIGGER slow_cscore BEFORE UPDATE ON comment FOR EACH ROW EXECUTE FUNCTION slow_write()")
         try {
             return block()
         } finally {
-            jdbc.execute("drop trigger slow_cvote on comment_vote")
-            jdbc.execute("drop trigger slow_cscore on comment")
+            jdbc.execute("DROP TRIGGER slow_cvote ON comment_vote")
+            jdbc.execute("DROP TRIGGER slow_cscore ON comment")
         }
     }
 
@@ -314,7 +314,7 @@ class CommentVoteTest {
         val me = bearer("STUDENT")
         withSlowWrites { allAtOnce(2) { voteOf(id, me, if (it == 0) 1 else -1).andExpect { status { isOk() } } } }
         assertEquals(1, voteRows(id))
-        val value = jdbc.queryForObject("select value from comment_vote where comment_id = ?", Int::class.java, UUID.fromString(id))!!
+        val value = jdbc.queryForObject("SELECT value FROM comment_vote WHERE comment_id = ?", Int::class.java, UUID.fromString(id))!!
         assertEquals(value, scoreOf(id))
     }
 
@@ -331,7 +331,7 @@ class CommentVoteTest {
             voteOf(id, bearer("STUDENT"), -1)
         }
         mvc.delete("/api/v1/comments/$deleted") { header("Authorization", author) }.andExpect { status { isNoContent() } }
-        jdbc.update("update comment set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(removed))
+        jdbc.update("UPDATE comment SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
         for (id in listOf(deleted, removed)) {
             assertEquals(3, voteRows(id))
             assertEquals(1, scoreOf(id))

@@ -64,7 +64,7 @@ class RateLimitPrecedenceTest {
         val auth = bearer(sub, "STUDENT")
         repeat(10) { comment(auth).andExpect { status { isNotFound() } } }
         comment(auth).andExpect { status { isTooManyRequests() } }
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", sub)
         comment(auth).andExpect {
             status { isForbidden() }
             jsonPath("$.code") { value("user_banned") }
@@ -73,9 +73,9 @@ class RateLimitPrecedenceTest {
         val other = UUID.randomUUID()
         val otherAuth = bearer(other, "STUDENT")
         comment(otherAuth).andExpect { status { isNotFound() } }
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", other)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", other)
         repeat(20) { comment(otherAuth).andExpect { status { isForbidden() } } }
-        jdbc.update("update user_profile set banned_at = null where sub = ?", other)
+        jdbc.update("UPDATE user_profile SET banned_at = NULL WHERE sub = ?", other)
         repeat(9) { comment(otherAuth).andExpect { status { isNotFound() } } }
     }
 

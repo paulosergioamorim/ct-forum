@@ -111,10 +111,10 @@ class PostVoteTest {
         jsonPath("$.code") { value(code) }
     }
 
-    private fun scoreOf(id: String) = jdbc.queryForObject("select score from post where id = ?", Int::class.java, UUID.fromString(id))!!
+    private fun scoreOf(id: String) = jdbc.queryForObject("SELECT score FROM post WHERE id = ?", Int::class.java, UUID.fromString(id))!!
 
     private fun voteRows(id: String) =
-        jdbc.queryForObject("select count(*) from post_vote where post_id = ?", Int::class.java, UUID.fromString(id))!!
+        jdbc.queryForObject("SELECT count(*) FROM post_vote WHERE post_id = ?", Int::class.java, UUID.fromString(id))!!
 
     // --- criterion 31
 
@@ -191,7 +191,7 @@ class PostVoteTest {
         val deleted = publish(author)
         mvc.delete("/api/v1/posts/$deleted") { header("Authorization", author) }.andExpect { status { isNoContent() } }
         val removed = publish(author)
-        jdbc.update("update post set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(removed))
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
         val me = bearer("STUDENT")
         for (id in listOf(deleted, removed)) {
             voteOf(id, me, 1).isProblem(409, "content_removed")
@@ -217,7 +217,7 @@ class PostVoteTest {
         val sub = UUID.randomUUID()
         val banned = bearer("STUDENT", sub = sub)
         voteOf(id, banned, 1).isVote(score = 1, myVote = 1)
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", sub)
         vote(id, banned, "{}").isProblem(403, "user_banned")
         voteOf(id, banned, -1).isProblem(403, "user_banned")
         unvote(id, banned).isProblem(403, "user_banned")
@@ -253,7 +253,7 @@ class PostVoteTest {
         }
         assertEquals(
             1,
-            jdbc.queryForObject("select sum(value) from post_vote where post_id = ?", Int::class.java, UUID.fromString(id)),
+            jdbc.queryForObject("SELECT sum(value) FROM post_vote WHERE post_id = ?", Int::class.java, UUID.fromString(id)),
         )
     }
 
@@ -278,15 +278,15 @@ class PostVoteTest {
     /** Sleeps inside every write to the vote and score tables, so a read-then-write implementation always loses updates. */
     private fun <T> withSlowWrites(block: () -> T): T {
         jdbc.execute(
-            "create or replace function slow_write() returns trigger as \$\$ begin perform pg_sleep(0.1); return new; end \$\$ language plpgsql",
+            "CREATE OR REPLACE FUNCTION slow_write() RETURNS TRIGGER AS \$\$ BEGIN PERFORM pg_sleep(0.1); RETURN NEW; END \$\$ LANGUAGE plpgsql",
         )
-        jdbc.execute("create trigger slow_vote before insert or update on post_vote for each row execute function slow_write()")
-        jdbc.execute("create trigger slow_score before update on post for each row execute function slow_write()")
+        jdbc.execute("CREATE TRIGGER slow_vote BEFORE INSERT OR UPDATE ON post_vote FOR EACH ROW EXECUTE FUNCTION slow_write()")
+        jdbc.execute("CREATE TRIGGER slow_score BEFORE UPDATE ON post FOR EACH ROW EXECUTE FUNCTION slow_write()")
         try {
             return block()
         } finally {
-            jdbc.execute("drop trigger slow_vote on post_vote")
-            jdbc.execute("drop trigger slow_score on post")
+            jdbc.execute("DROP TRIGGER slow_vote ON post_vote")
+            jdbc.execute("DROP TRIGGER slow_score ON post")
         }
     }
 
@@ -319,7 +319,7 @@ class PostVoteTest {
         }
         assertEquals(20, scoreOf(id))
         assertEquals(20, voteRows(id))
-        assertEquals(20, jdbc.queryForObject("select sum(value) from post_vote where post_id = ?", Int::class.java, UUID.fromString(id)))
+        assertEquals(20, jdbc.queryForObject("SELECT sum(value) FROM post_vote WHERE post_id = ?", Int::class.java, UUID.fromString(id)))
     }
 
     @Test
@@ -338,7 +338,7 @@ class PostVoteTest {
         }
         val sum =
             jdbc.queryForObject(
-                "select coalesce(sum(value), 0) from post_vote where post_id = ?",
+                "SELECT coalesce(sum(value), 0) FROM post_vote WHERE post_id = ?",
                 Int::class.java,
                 UUID.fromString(id),
             )
@@ -354,7 +354,7 @@ class PostVoteTest {
             allAtOnce(2) { voteOf(id, me, if (it == 0) 1 else -1).andExpect { status { isOk() } } }
         }
         assertEquals(1, voteRows(id))
-        val value = jdbc.queryForObject("select value from post_vote where post_id = ?", Int::class.java, UUID.fromString(id))!!
+        val value = jdbc.queryForObject("SELECT value FROM post_vote WHERE post_id = ?", Int::class.java, UUID.fromString(id))!!
         assertEquals(value, scoreOf(id))
     }
 
@@ -380,7 +380,7 @@ class PostVoteTest {
             voteOf(id, bearer("STUDENT"), -1)
         }
         mvc.delete("/api/v1/posts/$deleted") { header("Authorization", author) }.andExpect { status { isNoContent() } }
-        jdbc.update("update post set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(removed))
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
         for ((id, status) in listOf(deleted to "DELETED_BY_AUTHOR", removed to "REMOVED_BY_MODERATOR")) {
             assertEquals(3, voteRows(id))
             assertEquals(1, scoreOf(id))

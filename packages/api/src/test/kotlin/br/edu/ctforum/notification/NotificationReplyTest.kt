@@ -129,7 +129,7 @@ class NotificationReplyTest : NotificationFixture() {
         comment(postId, other, "x".repeat(199) + "yz")
         settle()
         val renamed = "r${UUID.randomUUID().toString().replace("-", "").takeLast(16)}"
-        jdbc.update("update user_profile set nickname = ? where sub = ?", renamed, other.sub)
+        jdbc.update("UPDATE user_profile SET nickname = ? WHERE sub = ?", renamed, other.sub)
 
         val item = inbox(author).single()
         assertEquals(renamed, item["actor"]["nickname"].asString())
@@ -146,7 +146,7 @@ class NotificationReplyTest : NotificationFixture() {
         val removed = comment(postId, other, "vão remover")
         settle()
         delete("comments", deleted, other)
-        jdbc.update("update comment set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(removed))
+        jdbc.update("UPDATE comment SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
 
         val items = inbox(author)
         assertEquals(listOf("REMOVED_BY_MODERATOR", "DELETED_BY_AUTHOR"), items.map { it["status"].asString() })
@@ -162,7 +162,7 @@ class NotificationReplyTest : NotificationFixture() {
         val postId = publish(author)
         comment(postId, user(), "continua ativa")
         settle()
-        jdbc.update("update post set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(postId))
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(postId))
 
         assertEquals("ACTIVE", inbox(author).single()["status"].asString())
     }

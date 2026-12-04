@@ -43,7 +43,7 @@ class NotificationMentionCapTest : NotificationFixture() {
 
     private fun at(people: List<TestUser>) = people.joinToString(" ") { "@${it.nickname}" }
 
-    private fun mentionsOf(sourceId: Any) = count("select count(*) from notification where source_id = ? and type = 'MENTION'", sourceId)
+    private fun mentionsOf(sourceId: Any) = count("SELECT count(*) FROM notification WHERE source_id = ? AND type = 'MENTION'", sourceId)
 
     private fun edit(
         target: String,
@@ -104,14 +104,14 @@ class NotificationMentionCapTest : NotificationFixture() {
         val barrier = CyclicBarrier(2)
         jdbc.execute(
             """
-            create or replace function slow_notification() returns trigger language plpgsql as
-            ${'$'}${'$'} begin perform pg_sleep(0.05); return new; end ${'$'}${'$'}
+            CREATE OR REPLACE FUNCTION slow_notification() RETURNS TRIGGER LANGUAGE plpgsql AS
+            ${'$'}${'$'} BEGIN PERFORM pg_sleep(0.05); RETURN NEW; END ${'$'}${'$'}
             """,
         )
         jdbc.execute(
             """
-            create trigger slow_notification before insert on notification for each row
-            when (new.source_id = '$sourceId') execute function slow_notification()
+            CREATE TRIGGER slow_notification BEFORE INSERT ON notification FOR EACH ROW
+            WHEN (NEW.source_id = '$sourceId') EXECUTE FUNCTION slow_notification()
             """,
         )
         val pool = Executors.newFixedThreadPool(2)
@@ -126,12 +126,12 @@ class NotificationMentionCapTest : NotificationFixture() {
             }.forEach { it.get(30, TimeUnit.SECONDS) }
         } finally {
             pool.shutdown()
-            jdbc.execute("drop trigger slow_notification on notification")
+            jdbc.execute("DROP TRIGGER slow_notification ON notification")
         }
 
         assertEquals(10, mentionsOf(sourceId))
         // These rows point at no content: they must not stay for another suite to list.
-        jdbc.update("delete from notification where source_id = ?", sourceId)
+        jdbc.update("DELETE FROM notification WHERE source_id = ?", sourceId)
     }
 
     @Test
@@ -143,23 +143,23 @@ class NotificationMentionCapTest : NotificationFixture() {
         settle()
         jdbc.execute(
             """
-            create or replace function refuse_edit() returns trigger language plpgsql as
-            ${'$'}${'$'} begin raise exception 'listener failure for the test'; end ${'$'}${'$'}
+            CREATE OR REPLACE FUNCTION refuse_edit() RETURNS TRIGGER LANGUAGE plpgsql AS
+            ${'$'}${'$'} BEGIN RAISE EXCEPTION 'listener failure for the test'; END ${'$'}${'$'}
             """,
         )
         jdbc.execute(
             """
-            create trigger refuse_edit before insert on notification for each row
-            when (new.source_id = '$postId') execute function refuse_edit()
+            CREATE TRIGGER refuse_edit BEFORE INSERT ON notification FOR EACH ROW
+            WHEN (NEW.source_id = '$postId') EXECUTE FUNCTION refuse_edit()
             """,
         )
         try {
             editRequest("posts", postId, author, "body" to at(added)).andExpect { status { isOk() } }
-            await("the publication to fail") { count("select count(*) from event_publication where status = 'FAILED'") == 1 }
+            await("the publication to fail") { count("SELECT count(*) FROM event_publication WHERE status = 'FAILED'") == 1 }
         } finally {
-            jdbc.execute("drop trigger refuse_edit on notification")
+            jdbc.execute("DROP TRIGGER refuse_edit ON notification")
         }
-        jdbc.update("update event_publication set publication_date = now() - interval '2 minutes'")
+        jdbc.update("UPDATE event_publication SET publication_date = now() - INTERVAL '2 minutes'")
 
         resubmission.resubmit()
 

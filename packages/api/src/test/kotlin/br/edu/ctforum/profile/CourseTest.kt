@@ -149,7 +149,7 @@ class CourseTest {
 
     @Test
     fun `criterion 20 - everyone logged in lists all courses in case insensitive alphabetical order`() {
-        jdbc.update("delete from course")
+        jdbc.update("DELETE FROM course")
         val b = createdId("bravo")
         val a = createdId("Alfa")
         val c = createdId("Charlie")
@@ -162,7 +162,7 @@ class CourseTest {
                 .map { it["id"].asString() }
                 .toList()
         assertEquals(listOf(a, b, c), ids)
-        jdbc.update("delete from course")
+        jdbc.update("DELETE FROM course")
         mvc.get("/api/v1/courses") { header("Authorization", bearer("STUDENT")) }.andExpect {
             status { isOk() }
             jsonPath("$.length()") { value(0) }
@@ -191,8 +191,8 @@ class CourseTest {
         me(auth, json("courseId" to id)).andExpect { status { isOk() } }
         me(auth, json("courseId" to UUID.randomUUID())).isProblem(404, "course_not_found")
         me(auth, json("courseId" to UUID.randomUUID(), "nickname" to unique("nick_"))).isProblem(404, "course_not_found")
-        assertEquals(UUID.fromString(id), jdbc.queryForObject("select course_id from user_profile where sub = ?", UUID::class.java, sub))
-        assertTrue(jdbc.queryForObject("select nickname from user_profile where sub = ?", String::class.java, sub)!!.startsWith("u_"))
+        assertEquals(UUID.fromString(id), jdbc.queryForObject("SELECT course_id FROM user_profile WHERE sub = ?", UUID::class.java, sub))
+        assertTrue(jdbc.queryForObject("SELECT nickname FROM user_profile WHERE sub = ?", String::class.java, sub)!!.startsWith("u_"))
     }
 
     @Test
@@ -218,7 +218,7 @@ class CourseTest {
     fun `criterion 24 - a banned user gets 403 user_banned on PATCH me`() {
         val id = createdId(unique("Curso"))
         val sub = UUID.randomUUID()
-        jdbc.update("insert into user_profile (sub, nickname, created_at, banned_at) values (?, ?, now(), now())", sub, unique("ban_"))
+        jdbc.update("INSERT INTO user_profile (sub, nickname, created_at, banned_at) VALUES (?, ?, now(), now())", sub, unique("ban_"))
         me(bearer("STUDENT", sub = sub), json("courseId" to id)).isProblem(403, "user_banned")
     }
 }

@@ -31,7 +31,7 @@ class NotificationReadTest : NotificationFixture() {
     private fun readAll(user: TestUser) = mvc.post("/api/v1/notifications/read-all") { header("Authorization", user.auth) }
 
     private fun readAt(id: String) =
-        jdbc.queryForObject("select read_at from notification where id = ?", Timestamp::class.java, UUID.fromString(id))
+        jdbc.queryForObject("SELECT read_at FROM notification WHERE id = ?", Timestamp::class.java, UUID.fromString(id))
 
     /** A user with [howMany] notifications, each from its own comment. */
     private fun notified(howMany: Int): TestUser {
@@ -48,7 +48,7 @@ class NotificationReadTest : NotificationFixture() {
         val me = notified(3)
         notified(1)
         val newest = inbox(me).first()
-        jdbc.update("update comment set status = 'REMOVED_BY_MODERATOR' where id = ?", UUID.fromString(newest["sourceId"].asString()))
+        jdbc.update("UPDATE comment SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(newest["sourceId"].asString()))
 
         assertEquals(3, unread(me))
         assertEquals(0, unread(user()))
@@ -101,7 +101,7 @@ class NotificationReadTest : NotificationFixture() {
     fun `criterion 32 - a banned user reads but does not mark`() {
         val me = notified(1)
         val id = inbox(me).single()["id"].asString()
-        jdbc.update("update user_profile set banned_at = now() where sub = ?", me.sub)
+        jdbc.update("UPDATE user_profile SET banned_at = now() WHERE sub = ?", me.sub)
 
         read(me, id).isProblem(403, "user_banned")
         readAll(me).isProblem(403, "user_banned")

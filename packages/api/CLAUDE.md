@@ -30,6 +30,7 @@ Gotchas: Kotlin 2.4 does not support a Java 27 target yet (AD-007); ktlint 1.8.0
 - **No Hibernate associations.** Do not use `@OneToMany`, `@ManyToOne`, `@OneToOne`, `@ManyToMany` or `@ElementCollection`; reference other aggregates by id and load related data with batch/bulk repository queries (`IN (:ids)`, projections, one query per tree level) so a page costs a fixed number of statements, never one per row. An exception needs a justification in the plan or an AD (what it saves, why a batch loader does not, `LAZY`, statements counted by a test). `EntityAssociationTest` fails on any association not in its allow-list; the N+1 guards are the statement-count tests (`FeedNewTest`, `FeedTopTest`).
   `ModularityTest` (Spring Modulith `verify()`) enforces the boundaries and `internal` subpackages; cross-module types are `<Entity>Dto` (AD-009).
 - Multi-line SQL/JPQL uses raw strings (`"""`), never `+` concatenation; no `trimIndent()` inside annotations.
+- SQL, PL/pgSQL and JPQL keywords are upper case, in migrations, application code and tests: `SELECT id FROM table WHERE id = :id`. Table, column, entity, function and type names, and parameters, stay as declared (`SELECT count(*), value FROM post_vote`). Never edit an applied migration to restyle it: Flyway checks its checksum.
 
 ## Architecture notes (intended)
 
