@@ -15,8 +15,9 @@ class Mentions(
     fun resolve(
         body: String,
         authorSub: UUID,
+        repliedToSub: UUID? = null,
     ): Set<UUID> {
         val nicknames = ContentPolicy.mentionedNicknames(body)
-        return ContentPolicy.mentionedUsers(nicknames, profiles.findSubsByNickname(nicknames.toSet()), authorSub)
+        return ContentPolicy.mentionedUsers(nicknames, profiles.findSubsByNickname(nicknames.toSet()), authorSub, repliedToSub)
     }
 }

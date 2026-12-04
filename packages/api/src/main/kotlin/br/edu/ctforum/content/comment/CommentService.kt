@@ -54,13 +54,14 @@ class CommentService(
         val comment =
             Comment(postId, parent?.getId(), parent?.rootId, depth, authorSub, body, clock.instant().truncatedTo(ChronoUnit.MICROS))
         val saved = comments.saveAndFlush(comment)
+        val repliedToSub = repliedTo(postId, parent)
         events.publish(
             CommentPublished(
                 commentId = saved.getId(),
                 postId = postId,
                 authorSub = authorSub,
-                repliedToSub = repliedTo(postId, parent),
-                mentionedSubs = mentions.resolve(body, authorSub),
+                repliedToSub = repliedToSub,
+                mentionedSubs = mentions.resolve(body, authorSub, repliedToSub),
                 occurredAt = saved.createdAt,
             ),
         )
@@ -132,13 +133,14 @@ class CommentService(
         comment.body = body
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         comment.editedAt = editedAt
+        val repliedToSub = repliedTo(comment.postId, comment.parentId?.let(::find))
         events.publish(
             CommentEdited(
                 commentId = id,
                 postId = comment.postId,
                 authorSub = actorSub,
-                repliedToSub = repliedTo(comment.postId, comment.parentId?.let(::find)),
-                mentionedSubs = mentions.resolve(body, actorSub),
+                repliedToSub = repliedToSub,
+                mentionedSubs = mentions.resolve(body, actorSub, repliedToSub),
                 occurredAt = editedAt,
             ),
         )

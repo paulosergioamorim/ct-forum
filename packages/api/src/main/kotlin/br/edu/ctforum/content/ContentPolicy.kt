@@ -102,20 +102,19 @@ object ContentPolicy {
 
     /**
      * Who a body mentions (criteria 19 and 20): [nicknames] in order of appearance, the ones that belong to nobody and
-     * the author left out, then the first [MAX_MENTIONS].
+     * the author left out, then the first [MAX_MENTIONS]. [repliedToSub], whom a comment answers, is told by the reply:
+     * when mentioned it stays in the result without taking one of those places.
      */
     fun mentionedUsers(
         nicknames: List<String>,
         ownerOf: Map<String, UUID>,
         authorSub: UUID,
-    ): Set<UUID> =
-        nicknames
-            .asSequence()
-            .mapNotNull { ownerOf[it] }
-            .filter { it != authorSub }
-            .distinct()
-            .take(MAX_MENTIONS)
-            .toCollection(LinkedHashSet())
+        repliedToSub: UUID?,
+    ): Set<UUID> {
+        val found = nicknames.mapNotNull { ownerOf[it] }.filter { it != authorSub }.distinct()
+        val counted = found.filter { it != repliedToSub }.take(MAX_MENTIONS).toSet()
+        return found.filter { it == repliedToSub || it in counted }.toCollection(LinkedHashSet())
+    }
 
     /** Placeholders hide title, body and author whenever the status is not `ACTIVE` (plan Surface). */
     fun isVisible(status: ContentStatus): Boolean = status == ContentStatus.ACTIVE

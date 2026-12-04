@@ -27,8 +27,19 @@ class ContentPolicyMentionTest {
         val owners = (1..12).associate { "u$it" to UUID.randomUUID() } + ("me" to author)
         val body = "@me @ghost @u1 @U1 " + (2..12).joinToString(" ") { "@u$it" }
 
-        val mentioned = ContentPolicy.mentionedUsers(nicknames(body), owners, author)
+        val mentioned = ContentPolicy.mentionedUsers(nicknames(body), owners, author, null)
 
         assertEquals((1..10).map { owners.getValue("u$it") }, mentioned.toList())
+    }
+
+    @Test
+    fun `the person answered stays mentioned without taking one of the ten places`() {
+        val owners = (1..12).associate { "u$it" to UUID.randomUUID() }
+        val answered = owners.getValue("u1")
+        val body = (1..12).joinToString(" ") { "@u$it" }
+
+        val mentioned = ContentPolicy.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), answered)
+
+        assertEquals((1..11).map { owners.getValue("u$it") }, mentioned.toList())
     }
 }

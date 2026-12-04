@@ -188,4 +188,23 @@ class NotificationMentionCapTest : NotificationFixture() {
             assertEquals(mentioned.toList(), order.toList(), event.javaClass.simpleName)
         }
     }
+
+    @Test
+    fun `the person answered, when mentioned, takes none of the ten places, on a new comment or an edit`() {
+        val postAuthor = user()
+        val postId = publish(postAuthor)
+        val other = user()
+        val onCreate = List(10) { user() }
+        val onEdit = List(10) { user() }
+
+        val created = comment(postId, other, at(listOf(postAuthor) + onCreate))
+        val edited = comment(postId, other)
+        settle()
+        edit("comments", edited, other, at(listOf(postAuthor) + onEdit))
+
+        assertEquals(10, mentionsOf(UUID.fromString(created)))
+        assertEquals(10, mentionsOf(UUID.fromString(edited)))
+        assertTrue((onCreate + onEdit).all { inbox(it).size == 1 })
+        assertEquals(listOf("REPLY", "REPLY"), inbox(postAuthor).map { it["type"].asString() })
+    }
 }
