@@ -138,4 +138,50 @@ class PostServiceTest {
         assertNull(jdbc.queryForObject("SELECT edited_at FROM post WHERE id = ?", java.sql.Timestamp::class.java, id))
         assertNotEquals("ACTIVE", before)
     }
+
+    private fun age(
+        table: String,
+        id: UUID,
+        minutes: Int,
+        seconds: Double = 0.0,
+    ) = jdbc.update("UPDATE $table SET created_at = now() - make_interval(mins => ?, secs => ?) WHERE id = ?", minutes, seconds, id)
+
+    @Test
+    fun `criterion 1 - a post edited inside the window is accepted`() {
+        val author = content.user()
+        val id = content.publish(categoryId, author = author)
+        age("post", id, 14, 50.0)
+        posts.edit(id, author, "Novo título", null)
+    }
+
+    @Test
+    fun `criterion 2 - a post edited after the window is 422 and unchanged, and an earlier edit does not extend it`() {
+        val author = content.user()
+        val id = content.publish(categoryId, author = author)
+        posts.edit(id, author, "Novo título", null)
+        age("post", id, 16)
+        assertRefused(422, "edit_window_closed") { posts.edit(id, author, "Outro título", null) }
+        assertEquals("Novo título", jdbc.queryForObject("SELECT title FROM post WHERE id = ?", String::class.java, id))
+        jdbc.update("UPDATE post SET title = 'Um título' WHERE id = ?", id)
+        assertRefused(422, "edit_window_closed") { posts.edit(id, author, "Novo título", null) }
+        assertEquals("Um título", jdbc.queryForObject("SELECT title FROM post WHERE id = ?", String::class.java, id))
+    }
+
+    @Test
+    fun `criterion 4 - deleting a two day old post is allowed`() {
+        val author = content.user()
+        val id = content.publish(categoryId, author = author)
+        age("post", id, 2 * 24 * 60)
+        posts.delete(id, author)
+    }
+
+    @Test
+    fun `criterion 5 - not_author and content_removed come before the window`() {
+        val author = content.user()
+        val id = content.publish(categoryId, author = author)
+        age("post", id, 24 * 60)
+        assertRefused(403, "not_author") { posts.edit(id, content.user(), "Novo título", null) }
+        jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", id)
+        assertRefused(409, "content_removed") { posts.edit(id, author, "Novo título", null) }
+    }
 }

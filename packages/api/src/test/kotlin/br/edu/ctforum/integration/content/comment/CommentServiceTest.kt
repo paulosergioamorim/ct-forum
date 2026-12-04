@@ -295,4 +295,33 @@ class CommentServiceTest {
         assertRefused(409, "content_removed") { comments.edit(removed, author, "volta") }
         assertRefused(409, "content_removed") { comments.delete(removed, author) }
     }
+
+    private fun age(
+        table: String,
+        id: UUID,
+        minutes: Int,
+        seconds: Double = 0.0,
+    ) = jdbc.update("UPDATE $table SET created_at = now() - make_interval(mins => ?, secs => ?) WHERE id = ?", minutes, seconds, id)
+
+    @Test
+    fun `criterion 3 - comments follow the same window`() {
+        val author = content.user()
+        val inside = add(newPost(), "texto", author = author)
+        age("comment", inside, 14, 50.0)
+        comments.edit(inside, author, "novo")
+
+        val outside = add(newPost(), "texto", author = author)
+        age("comment", outside, 16)
+        assertRefused(422, "edit_window_closed") { comments.edit(outside, author, "novo") }
+        assertEquals("texto", jdbc.queryForObject("SELECT body FROM comment WHERE id = ?", String::class.java, outside))
+        assertNull(jdbc.queryForObject("SELECT edited_at FROM comment WHERE id = ?", java.sql.Timestamp::class.java, outside))
+    }
+
+    @Test
+    fun `criterion 4 - deleting a two day old comment is allowed`() {
+        val author = content.user()
+        val id = add(newPost(), author = author)
+        age("comment", id, 2 * 24 * 60)
+        comments.delete(id, author)
+    }
 }

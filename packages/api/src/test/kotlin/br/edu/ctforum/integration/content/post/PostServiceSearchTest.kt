@@ -226,4 +226,38 @@ class PostServiceSearchTest {
         assertEquals(3, onePost)
         assertEquals(onePost, twentyPosts)
     }
+
+    @Test
+    fun `criterion 22 - a term only in a link address finds nothing`() {
+        val cat = content.category()
+        val (path, host, reference, title) = List(4) { token() }
+        publish(cat, "Um título", "[aqui](https://x.com/$path) e [ali](https://$host.com \"$title\") [r]\n\n[r]: /$reference")
+
+        for (word in listOf(path, host, reference, title, "$host.com")) assertEquals(emptyList(), search(word, cat).ids(), word)
+    }
+
+    @Test
+    fun `criterion 23 - a term in the displayed text or in code finds the post, without accents`() {
+        val cat = content.category()
+        val (bold, linked, inline, fenced) = List(4) { token() }
+        val id = publish(cat, "Um título", "**$bold** [$linked](https://x.com) `$inline`\n\n```\n$fenced\n```\n\n*cál*culo")
+
+        for (word in listOf(bold, linked, inline, fenced, "calculo", "cálculo")) assertEquals(listOf(id), search(word, cat).ids(), word)
+    }
+
+    @Test
+    fun `criterion 25 - an edit moves the search to the new text`() {
+        val cat = content.category()
+        val (old, new) = List(2) { token() }
+        val author = content.user()
+        val id = publish(cat, "Um título", "texto $old", author)
+        assertEquals(listOf(id), search(old, cat).ids())
+
+        posts.edit(id, author, null, "**$new** [x](https://x.com/$old)")
+
+        assertEquals(emptyList(), search(old, cat).ids())
+        assertEquals(listOf(id), search(new, cat).ids())
+        posts.edit(id, author, "Só o título", null)
+        assertEquals(listOf(id), search(new, cat).ids())
+    }
 }

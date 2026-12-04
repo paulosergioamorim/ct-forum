@@ -319,4 +319,12 @@ class CommentControllerTest {
         edit(id, banned, json("body" to "x")).isProblem(403, "user_banned")
         remove(id, banned).isProblem(403, "user_banned")
     }
+
+    @Test
+    fun `a body the markdown rules refuse is a 400 problem over HTTP`() {
+        comment(newPost(), bearer("STUDENT"), json("body" to "<b>a</b>")).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("html_not_allowed") }
+        }
+    }
 }

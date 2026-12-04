@@ -370,4 +370,12 @@ class PostControllerTest {
             jsonPath("$.author") { value(null) }
         }
     }
+
+    @Test
+    fun `a body the markdown rules refuse is a 400 problem over HTTP`() {
+        createPost(bearer("STUDENT"), json("title" to "Com HTML", "body" to "<b>a</b>")).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("html_not_allowed") }
+        }
+    }
 }

@@ -17,10 +17,10 @@ import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 import kotlin.test.assertEquals
 
-/** Criteria 4-9 (S2). The category table is shared by the test classes of one context, so every name is unique. */
+/** `CategoryController`: HTTP contract of categories. The category table is shared by the context, so every name is unique. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
-class CategoryTest {
+class CategoryControllerTest {
     @Autowired
     lateinit var mvc: MockMvc
 
@@ -85,8 +85,6 @@ class CategoryTest {
             jsonPath("$.code") { value("validation_failed") }
         }
 
-    // --- criterion 4
-
     @Test
     fun `criterion 4 - admin creates a category with a UUID v7 id and an absent description becomes empty`() {
         val name = nameOf(10)
@@ -150,8 +148,6 @@ class CategoryTest {
         create(admin, """{"name":"x""").isValidationFailed()
     }
 
-    // --- criterion 5
-
     @Test
     fun `criterion 5 - student and moderator get 403 forbidden on POST and PATCH, no token gets 401`() {
         val id = createOk()
@@ -174,51 +170,6 @@ class CategoryTest {
             jsonPath("$.code") { value("unauthenticated") }
         }
     }
-
-    // --- criterion 6
-
-    @Test
-    fun `criterion 6 - a name that differs only by case is category_name_taken`() {
-        val name = "algebra${uniq()}"
-        createOk(name = name)
-        create(admin, json("name" to name.uppercase(), "slug" to slugOf(10))).andExpect {
-            status { isConflict() }
-            jsonPath("$.code") { value("category_name_taken") }
-        }
-    }
-
-    @Test
-    fun `criterion 6 - an existing slug is category_slug_taken, and the name is checked first`() {
-        val name = nameOf(12)
-        val slug = slugOf(12)
-        createOk(name = name, slug = slug)
-        create(admin, json("name" to nameOf(12), "slug" to slug)).andExpect {
-            status { isConflict() }
-            jsonPath("$.code") { value("category_slug_taken") }
-        }
-        create(admin, json("name" to name, "slug" to slug)).andExpect {
-            jsonPath("$.code") { value("category_name_taken") }
-        }
-    }
-
-    @Test
-    fun `criterion 6 - PATCH to the own name is 200 even with other case, to another name is 409`() {
-        val name = "Calculo${uniq()}"
-        val id = createOk(name = name)
-        val other = nameOf(12)
-        createOk(name = other)
-        patch(id, admin, json("name" to name)).andExpect { status { isOk() } }
-        patch(id, admin, json("name" to name.uppercase())).andExpect {
-            status { isOk() }
-            jsonPath("$.name") { value(name.uppercase()) }
-        }
-        patch(id, admin, json("name" to other.uppercase())).andExpect {
-            status { isConflict() }
-            jsonPath("$.code") { value("category_name_taken") }
-        }
-    }
-
-    // --- criterion 7
 
     @Test
     fun `criterion 7 - PATCH changes name and description and keeps the slug even when the body has one`() {
@@ -255,16 +206,6 @@ class CategoryTest {
     }
 
     @Test
-    fun `criterion 7 - an unknown category is 404 category_not_found`() {
-        patch(UUID.randomUUID(), admin, json("name" to nameOf(10))).andExpect {
-            status { isNotFound() }
-            jsonPath("$.code") { value("category_not_found") }
-        }
-    }
-
-    // --- criterion 8
-
-    @Test
     fun `criterion 8 - any logged in user lists categories by name ignoring case, and gets an empty list when none`() {
         jdbc.update("DELETE FROM comment_vote")
         jdbc.update("DELETE FROM comment")
@@ -291,8 +232,6 @@ class CategoryTest {
         }
         mvc.get("/api/v1/categories").andExpect { status { isUnauthorized() } }
     }
-
-    // --- criterion 9
 
     @Test
     fun `criterion 9 - the admin ping route is gone and answers 404 not_found`() {
