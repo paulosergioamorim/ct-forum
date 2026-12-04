@@ -1,6 +1,5 @@
 package br.edu.ctforum.profile.internal
 
-import br.edu.ctforum.profile.UserProfileDto
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Id
@@ -23,5 +22,3 @@ class UserProfile(
     @Column(name = "course_id")
     var courseId: UUID? = null,
 )
-
-fun UserProfile.toDto() = UserProfileDto(sub = sub, nickname = nickname, banned = bannedAt != null, courseId = courseId)

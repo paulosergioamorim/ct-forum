@@ -1,8 +1,8 @@
 package br.edu.ctforum.profile
 
 import br.edu.ctforum.profile.internal.CourseRepository
+import br.edu.ctforum.profile.internal.UserProfile
 import br.edu.ctforum.profile.internal.UserProfileRepository
-import br.edu.ctforum.profile.internal.toDto
 import br.edu.ctforum.shared.ApiException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
@@ -89,4 +89,6 @@ class ProfileService(
     }
 
     private fun userNotFound() = ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user.")
+
+    private fun UserProfile.toDto() = UserProfileDto(sub = sub, nickname = nickname, banned = bannedAt != null, courseId = courseId)
 }
