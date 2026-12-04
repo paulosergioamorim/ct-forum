@@ -208,7 +208,7 @@ class CommentService(
 }
 
 /** Placeholder rule: a comment that is not `ACTIVE` shows no body or author, but keeps its place, `score` and replies. */
-fun Comment.toResponse(
+private fun Comment.toResponse(
     authors: Map<UUID, UserProfileDto>,
     myVote: Int,
     replies: List<CommentResponse>?,

@@ -282,7 +282,7 @@ class PostService(
 }
 
 /** Placeholder rule: a post that is not `ACTIVE` shows no title, body or author (plan Surface). */
-fun Post.toResponse(
+private fun Post.toResponse(
     authors: Map<UUID, UserProfileDto>,
     myVote: Int,
 ): PostResponse {
