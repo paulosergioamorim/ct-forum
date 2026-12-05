@@ -134,6 +134,15 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         purgeAt: Instant,
     ): Int
 
+    /** Those of [keys] that some row still names. */
+    @Query(
+        """
+        SELECT a.storageKey FROM Attachment a
+        WHERE a.storageKey IN :keys
+        """,
+    )
+    fun knownKeys(keys: Collection<String>): Set<String>
+
     /** The files the cleanup may delete at [now]: past their end date, and their upload url past its own. */
     @Query(
         """

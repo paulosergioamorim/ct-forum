@@ -40,7 +40,7 @@ class AttachmentServiceImpl(
             attachments.save(
                 Attachment(
                     ownerSub = ownerSub,
-                    storageKey = "attachments/${UUID.randomUUID()}",
+                    storageKey = KEY_PREFIX + UUID.randomUUID(),
                     fileName = fileName,
                     contentType = contentType,
                     size = size,

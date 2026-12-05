@@ -13,6 +13,7 @@ import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import java.net.URI
 import java.time.Duration
+import java.time.Instant
 
 /** Where the files are (plan attachments door 4). [pathStyle] is what RustFS needs. */
 @ConfigurationProperties("forum.storage")
@@ -29,6 +30,12 @@ data class StorageProperties(
 data class PresignedUpload(
     val url: String,
     val headers: Map<String, String>,
+)
+
+/** An object of the bucket and when it was written, by the clock of the storage. */
+data class StoredObject(
+    val key: String,
+    val writtenAt: Instant,
 )
 
 /** The one place that talks to the S3 compatible storage. */
@@ -121,6 +128,13 @@ class ObjectStorage(
     fun delete(key: String) {
         client.deleteObject { it.bucket(properties.bucket).key(key) }
     }
+
+    /** Every object whose key starts with [prefix], read a page of at most 1000 at a time. */
+    fun pages(prefix: String): Sequence<List<StoredObject>> =
+        client
+            .listObjectsV2Paginator { it.bucket(properties.bucket).prefix(prefix) }
+            .asSequence()
+            .map { page -> page.contents().map { StoredObject(it.key(), it.lastModified()) } }
 
     @PreDestroy
     fun close() {

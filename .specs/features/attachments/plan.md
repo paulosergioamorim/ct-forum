@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-05 - user: "@.specs/features/attachments/plan.md implemente em worktrees com 2 subagents"
 **Settled mid-build:** none
-**Review:** <written when the review is sent - sent at <HEAD short hash>>
-**Fix pass:** <written when the fix pass is made - done - <what it changed, or no changes needed>>
+**Review:** sent at bcb6d01
+**Fix pass:** done - the cleanup also deletes objects older than 24 h that no row names (door 5, finding 1); the cleanup-versus-link test now fails without the claim condition (finding 2); ROADMAP, README and the production S3 row of Out of scope corrected (findings 3-5)
 
 ## Problem
 
@@ -28,7 +28,7 @@ rules read the injected `Clock` (AD-022).
 5. `POST` and `PATCH` of a post -> `content.post` (exists) - asks `content.attachment` to link the ids to the post
 6. `GET /api/v1/posts/{id}` -> `content.post` (exists) - asks `content.attachment` for the post's attachments with presigned `GET` urls
 7. author deletion and moderator removal -> `content.post` (exists) - tells `content.attachment`, which sets when each file is purged
-8. scheduled cleanup -> `content.attachment` (door 1) - deletes from storage what is due, then the row
+8. scheduled cleanup -> `content.attachment` (door 1) - deletes from storage what is due, then the row; then deletes the objects older than 24 hours that no row names (door 5)
 
 ```mermaid
 sequenceDiagram
@@ -100,6 +100,8 @@ stateDiagram-v2
 | 2. table `attachment` | UUID v7 `id` (AD-018), `owner_sub uuid NOT NULL`, `post_id uuid` null, `storage_key` unique, no Hibernate association (AD-047) | a list of keys inside `post`: an upload exists before its post, and LGPD needs to list files by owner |
 | 3. upload contract | presigned `PUT` signing `Content-Length`, `Content-Type` and `If-None-Match: *`; `uploadHeaders` is what the client must send | bytes through the API: a 100 MB video would hold a request thread and memory; `POST` with policy: signed by hand, since the spike found no need to depend on it |
 | 4. object storage and its client | AWS SDK for Java v2 `s3`, `endpointOverride` and path-style from configuration, private bucket; RustFS `1.0.7` in compose and tests | MinIO client: ties the code to one server while production is S3 |
+
+| 5. the bucket belongs to one database | the cleanup lists `attachments/` and deletes every object older than 24 hours that no row of `attachment` names | keeping the row longer after the url expires: only narrows the window, since an upload has no time limit once started. A bucket lifecycle rule: cannot tell a stray object from a file in use |
 
 - Nothing else in this change is hard to reverse
 
@@ -180,7 +182,7 @@ Nothing stays in storage without a reason.
 | Virus scanning, DOCX, ZIP and other formats | the restricted list was chosen |
 | Multipart upload | one `PUT` covers 100 MB |
 | Attachments in feed and search | user: only in the open post |
-| Production S3, its bucket and CORS | deploy is Fase 4; run the spike script there first |
+| Production S3, its bucket and CORS | deploy is Fase 4; repeat the checks of `spike-rustfs.md` there first |
 | LGPD export and erasure | next roadmap item; `owner_sub` is what it will need |
 
 ## Assumptions

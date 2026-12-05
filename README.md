@@ -60,10 +60,10 @@ Infraestrutura (variáveis lidas pelo `docker compose`):
 | `POSTGRES_PORT` | `5432` |
 | `KEYCLOAK_PORT` | `8180` |
 | `MAILPIT_UI_PORT` / `MAILPIT_SMTP_PORT` | `8025` / `1025` |
-| `STORAGE_PORT` | `9000` |
+| `STORAGE_PORT` | `9000` (a API precisa de `STORAGE_ENDPOINT` na mesma porta) |
 
 ```bash
-KEYCLOAK_PORT=9180 POSTGRES_PORT=5433 docker compose -f packages/infra/docker-compose.yml up -d
+KEYCLOAK_PORT=9180 POSTGRES_PORT=5433 STORAGE_PORT=9100 docker compose -f packages/infra/docker-compose.yml up -d
 ```
 
 API: use `SERVER_PORT` (e aponte a API para as portas novas):
@@ -72,6 +72,7 @@ API: use `SERVER_PORT` (e aponte a API para as portas novas):
 SERVER_PORT=9090 \
 KEYCLOAK_ISSUER_URI=http://localhost:9180/realms/forum \
 DB_URL=jdbc:postgresql://localhost:5433/forum \
+STORAGE_ENDPOINT=http://localhost:9100 \
 ./gradlew bootRun
 ```
 
@@ -84,6 +85,13 @@ Se mudar a porta da API, o login pelo `/docs` só funciona depois de incluir `ht
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8180/realms/forum` |
 | `DB_URL` | `jdbc:postgresql://localhost:5432/forum` |
 | `DB_USERNAME` / `DB_PASSWORD` | `forum` / `forum` |
+| `STORAGE_ENDPOINT` | `http://localhost:9000` |
+| `STORAGE_REGION` | `us-east-1` |
+| `STORAGE_BUCKET` | `forum-attachments` |
+| `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | `forum` / `forum-secret` |
+| `STORAGE_PATH_STYLE` | `true` |
+
+O bucket é de um único banco de dados: a limpeza horária apaga os objetos sob `attachments/` com mais de 24 horas que o banco não conhece. Não aponte dois ambientes para o mesmo bucket.
 
 ## Licença
 

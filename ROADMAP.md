@@ -10,7 +10,7 @@ Cada fase vira uma feature com plano próprio em `.specs/features/<fase>/` (flux
 | Usuários | Restritos ao domínio de e-mail institucional; cadastro no Keycloak com verificação de e-mail. Federação com o SSO da universidade fica para depois. |
 | Autorização | **RBAC na borda** (`STUDENT`, `MODERATOR`, `ADMIN`, vindos do JWT) + **ABAC no domínio** (autoria, usuário banido). Uma `Policy` pura e testável por módulo. |
 | Usuário na API | Tabela `user_profile` com o `sub` do JWT como chave, criada no primeiro acesso. Apelido público no fórum; e-mail e dados pessoais ficam só no Keycloak. |
-| Conteúdo | Categorias criadas pelo admin (vínculo opcional com curso/disciplina). Posts só de texto (Markdown, AD-039). Comentários em árvore com profundidade limitada. Voto positivo e negativo. Edição e soft-delete pelo autor. |
+| Conteúdo | Categorias criadas pelo admin (vínculo opcional com curso/disciplina). Posts em texto (Markdown, AD-039) com anexos à parte. Comentários em árvore com profundidade limitada. Voto positivo e negativo. Edição e soft-delete pelo autor. |
 | Stack | Spring MVC (servlet; devolve JSON para a SPA) + Spring Data JPA, Gradle Kotlin DSL, PostgreSQL + Flyway. |
 | Código | Pacote por módulo de domínio (`posts`, `comments`, `votes`, `moderation`...), sem arquitetura hexagonal completa. |
 | Contrato | OpenAPI code-first com springdoc, visualizador Scalar (confirmar módulo/versão na Fase 0). Spec gerado é commitado e checado no CI. Erros em RFC 9457 (`ProblemDetail`) com `code` estável. IDs públicos UUID v7. |
@@ -55,8 +55,8 @@ Fatias:
 
 - Rate limit e anti-spam na API: limites por usuário (`sub` do JWT) e por ação (posts, comentários, votos, denúncias), resposta 429 com `Retry-After` e `code` estável. O limite por IP fica no Caddy (Fase 4).
 - Notificações (respostas e menções).
-- LGPD: exportação e exclusão de conta e dados.
 - Imagens, vídeos e anexos em armazenamento de objetos compatível com S3: **RustFS** no `docker-compose` e nos testes (Testcontainers) como simulador; S3 real em produção. O corpo em Markdown não aceita imagens nem HTML (AD-039): mídia entra só como anexo próprio. Cliente AWS SDK v2 com `endpointOverride` e path-style. Validar no RustFS: presigned URL (PUT/GET), multipart e CORS; plano B: Garage ou SeaweedFS (só trocar a imagem). Definir no plano se o upload é direto do cliente (presigned) ou via API.
+- LGPD: exportação e exclusão de conta e dados.
 
 **Pronto quando:** cada item tem plano próprio aprovado; LGPD preserva a árvore de comentários (anonimização) e remove dados pessoais do Keycloak e da API.
 
@@ -83,6 +83,6 @@ Subfóruns criados por usuários, federação com o SSO da universidade, Elastic
 
 - Nome e versão do módulo Scalar do springdoc (Fase 0); plano B: página estática apontando para `/v3/api-docs`.
 - Profundidade máxima de comentários e janela do `top` (hoje/semana/mês/sempre): valores definidos no plano da Fase 1.
-- Compatibilidade do RustFS com S3 (presigned, multipart, CORS) ainda não verificada; confirmar antes do plano de anexos (Fase 3).
+- Compatibilidade do RustFS com S3 (presigned, multipart, CORS): verificada no spike do plano `attachments` (`.specs/features/attachments/spike-rustfs.md`); repetir as verificações no S3 real antes de produção.
 - Atributo de curso: claim do Keycloak ou tabela da API (decidido na Fase 2: tabela da API).
 - Rate limit no Caddy exige plugin de terceiros e uma imagem construída com `xcaddy` (o Caddy oficial não traz); confirmar a sintaxe e a versão do `caddy-ratelimit` no início da Fase 4. Plano B: nginx com `limit_req`, que é embutido.

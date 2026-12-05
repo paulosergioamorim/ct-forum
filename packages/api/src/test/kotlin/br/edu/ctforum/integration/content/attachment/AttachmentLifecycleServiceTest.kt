@@ -23,8 +23,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.scheduling.config.FixedDelayTask
 import org.springframework.scheduling.config.ScheduledTaskHolder
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.Executors
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -68,6 +71,9 @@ class AttachmentLifecycleServiceTest {
 
     @Autowired
     lateinit var clock: MovableClock
+
+    @Autowired
+    lateinit var transactions: PlatformTransactionManager
 
     @Autowired
     lateinit var scheduled: List<ScheduledTaskHolder>
@@ -262,19 +268,28 @@ class AttachmentLifecycleServiceTest {
     }
 
     @Test
-    fun `criterion 25 - a file linked while the cleanup runs is either on the post or gone`() {
+    fun `criterion 25 - a file a post takes after the cleanup chose it stays on the post`() {
         val author = content.user()
         val id = files.ready(author)
         val key = files.keyOf(id)
         clock.advance(Duration.ofHours(25))
-        var post: UUID? = null
-        val results = files.together({ post = publish(author, listOf(id)) }, { cleanup.run() })
-        assertTrue(results[1].isSuccess, "$results")
-        if (results[0].isSuccess) {
-            assertNotNull(post)
-            assertHeld(id, key, "LINKED")
-        } else {
-            assertDeleted(id, key)
+        Executors.newSingleThreadExecutor().use { pool ->
+            val running =
+                TransactionTemplate(transactions).execute {
+                    // Not committed yet: the cleanup still reads the file as due, and then waits for its row.
+                    publish(author, listOf(id))
+                    pool.submit { cleanup.run() }.also { awaitBlockedWriter() }
+                }
+            requireNotNull(running).get()
+        }
+        assertHeld(id, key, "LINKED")
+    }
+
+    private fun awaitBlockedWriter() {
+        val deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos()
+        while (jdbc.queryForObject("SELECT count(*) FROM pg_locks WHERE NOT granted", Int::class.java) == 0) {
+            check(System.nanoTime() < deadline) { "The cleanup never reached the row" }
+            Thread.sleep(20)
         }
     }
 
