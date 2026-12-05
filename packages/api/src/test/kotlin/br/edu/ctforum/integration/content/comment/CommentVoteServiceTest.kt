@@ -6,7 +6,7 @@ import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.comment.CommentVoteService
 import br.edu.ctforum.content.post.PostService
-import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -35,7 +35,7 @@ class CommentVoteServiceTest {
     lateinit var categories: CategoryService
 
     @Autowired
-    lateinit var profiles: ProfileService
+    lateinit var profiles: ProfileServiceImpl
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

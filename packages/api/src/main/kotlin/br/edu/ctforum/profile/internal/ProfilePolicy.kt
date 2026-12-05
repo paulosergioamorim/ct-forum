@@ -1,5 +1,6 @@
-package br.edu.ctforum.profile
+package br.edu.ctforum.profile.internal
 
+import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
 

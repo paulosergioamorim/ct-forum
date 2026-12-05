@@ -1,7 +1,7 @@
 package br.edu.ctforum.profile
 
-import br.edu.ctforum.profile.ProfilePolicy
 import br.edu.ctforum.profile.UserProfileDto
+import br.edu.ctforum.profile.internal.ProfilePolicy
 import br.edu.ctforum.shared.ApiException
 import org.junit.jupiter.api.Test
 import java.util.UUID

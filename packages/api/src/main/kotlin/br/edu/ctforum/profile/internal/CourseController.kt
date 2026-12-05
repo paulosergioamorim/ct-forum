@@ -1,5 +1,6 @@
-package br.edu.ctforum.profile
+package br.edu.ctforum.profile.internal
 
+import br.edu.ctforum.profile.CourseDto
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -27,7 +28,7 @@ class CourseRequest(
 @RestController
 @RequestMapping("/api/v1")
 class CourseController(
-    private val courses: CourseService,
+    private val courses: CourseServiceImpl,
 ) {
     @GetMapping("/courses", produces = ["application/json"])
     fun list(): List<CourseDto> = courses.list()

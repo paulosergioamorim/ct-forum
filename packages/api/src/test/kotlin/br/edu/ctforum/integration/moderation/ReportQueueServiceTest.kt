@@ -10,7 +10,7 @@ import br.edu.ctforum.moderation.ReportOutcome
 import br.edu.ctforum.moderation.ReportQueueService
 import br.edu.ctforum.moderation.ReportReason
 import br.edu.ctforum.moderation.ReportService
-import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
@@ -45,7 +45,7 @@ class ReportQueueServiceTest {
     lateinit var comments: CommentService
 
     @Autowired
-    lateinit var profiles: ProfileService
+    lateinit var profiles: ProfileServiceImpl
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

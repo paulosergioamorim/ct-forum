@@ -2,7 +2,7 @@ package br.edu.ctforum.support
 
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.post.PostService
-import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.shared.ApiException
 import java.util.UUID
 import kotlin.test.assertEquals
@@ -12,7 +12,7 @@ import kotlin.test.assertFailsWith
 class ContentFixture(
     private val categories: CategoryService,
     private val posts: PostService,
-    private val profiles: ProfileService,
+    private val profiles: ProfileServiceImpl,
 ) {
     fun category(): UUID {
         val id = UUID.randomUUID().toString().replace("-", "")

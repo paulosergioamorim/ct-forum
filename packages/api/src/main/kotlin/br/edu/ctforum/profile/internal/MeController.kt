@@ -1,5 +1,6 @@
-package br.edu.ctforum.profile
+package br.edu.ctforum.profile.internal
 
+import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.responses.ApiResponse
@@ -33,7 +34,7 @@ data class UpdateMeRequest(
 @RestController
 @RequestMapping("/api/v1")
 class MeController(
-    private val profiles: ProfileService,
+    private val profiles: ProfileServiceImpl,
 ) {
     @GetMapping("/me", produces = ["application/json"])
     fun me(authentication: Authentication): MeResponse {

@@ -1,7 +1,6 @@
 package br.edu.ctforum.security
 
-import br.edu.ctforum.profile.ProfileService
-import br.edu.ctforum.profile.WriteGateFilter
+import br.edu.ctforum.profile.WriteGate
 import br.edu.ctforum.shared.ProblemWriter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -19,7 +18,7 @@ import org.springframework.security.web.access.AccessDeniedHandler
 @Configuration
 class SecurityConfig(
     private val problemWriter: ProblemWriter,
-    private val profiles: ProfileService,
+    private val writeGate: WriteGate,
     private val rateLimiter: RateLimiter,
 ) {
     @Bean
@@ -41,15 +40,16 @@ class SecurityConfig(
                 authenticationEntryPoint = unauthenticated()
                 accessDeniedHandler = forbidden()
             }
-            // After the token is read, before authorization: a banned user is refused ahead of the role check (criterion 43).
-            addFilterAfter<BearerTokenAuthenticationFilter>(WriteGateFilter(profiles, problemWriter))
-            // After the ban check: user_banned wins over rate_limited (plan phase-3 criterion 16).
-            addFilterAfter<WriteGateFilter>(RateLimitFilter(rateLimiter, problemWriter))
             exceptionHandling {
                 authenticationEntryPoint = unauthenticated()
                 accessDeniedHandler = forbidden()
             }
         }
+        val gate = writeGate.filter()
+        // After the token is read, before authorization: a banned user is refused ahead of the role check (criterion 43).
+        http.addFilterAfter(gate, BearerTokenAuthenticationFilter::class.java)
+        // After the ban check: user_banned wins over rate_limited (plan phase-3 criterion 16).
+        http.addFilterAfter(RateLimitFilter(rateLimiter, problemWriter), gate.javaClass)
         return http.build()
     }
 

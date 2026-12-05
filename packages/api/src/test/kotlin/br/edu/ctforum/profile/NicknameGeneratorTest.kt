@@ -1,6 +1,6 @@
 package br.edu.ctforum.profile
 
-import br.edu.ctforum.profile.NicknameGenerator
+import br.edu.ctforum.profile.internal.NicknameGenerator
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals

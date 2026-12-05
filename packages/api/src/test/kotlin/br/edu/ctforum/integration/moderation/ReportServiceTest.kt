@@ -6,7 +6,7 @@ import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.moderation.ModerationService
 import br.edu.ctforum.moderation.ReportReason
 import br.edu.ctforum.moderation.ReportService
-import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
@@ -36,7 +36,7 @@ class ReportServiceTest {
     lateinit var comments: CommentService
 
     @Autowired
-    lateinit var profiles: ProfileService
+    lateinit var profiles: ProfileServiceImpl
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

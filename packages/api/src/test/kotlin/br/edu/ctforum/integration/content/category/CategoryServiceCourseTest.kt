@@ -6,8 +6,8 @@ import br.edu.ctforum.content.comment.CommentVoteService
 import br.edu.ctforum.content.post.FeedSort
 import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.content.post.PostVoteService
-import br.edu.ctforum.profile.CourseService
-import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.profile.internal.CourseServiceImpl
+import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -32,7 +32,7 @@ class CategoryServiceCourseTest {
     lateinit var posts: PostService
 
     @Autowired
-    lateinit var profiles: ProfileService
+    lateinit var profiles: ProfileServiceImpl
 
     @Autowired
     lateinit var jdbc: JdbcTemplate
@@ -40,7 +40,7 @@ class CategoryServiceCourseTest {
     private val content by lazy { ContentFixture(categories, posts, profiles) }
 
     @Autowired
-    lateinit var courses: CourseService
+    lateinit var courses: CourseServiceImpl
 
     @Autowired
     lateinit var comments: CommentService

@@ -2,7 +2,7 @@ package br.edu.ctforum.integration.content.post
 
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.post.PostService
-import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.shared.DomainEvent
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
@@ -30,7 +30,7 @@ class PostServiceMarkdownTest {
     lateinit var categories: CategoryService
 
     @Autowired
-    lateinit var profiles: ProfileService
+    lateinit var profiles: ProfileServiceImpl
 
     @Autowired
     lateinit var jdbc: JdbcTemplate
