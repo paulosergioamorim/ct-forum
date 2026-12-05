@@ -15,6 +15,18 @@ interface AttachmentService {
         ids: List<UUID>,
     )
 
+    /**
+     * Makes [ids] the whole list of files of the post [postId], in the order given: each must be a file the post already
+     * has or one that [link] would take, and appear once, otherwise 422 `attachment_not_usable`. The files left out are
+     * discarded; an empty list discards all. It joins the caller's transaction, so a refusal undoes the whole change.
+     * The caller holds the row lock of the post, so two changes of one list do not mix.
+     */
+    fun replace(
+        postId: UUID,
+        ownerSub: UUID,
+        ids: List<UUID>,
+    )
+
     /** The files on a post, in their order, each with a download url valid for 5 minutes. One statement. */
     fun ofPost(postId: UUID): List<AttachmentDto>
 }

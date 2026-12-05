@@ -40,7 +40,8 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     ): Int
 
     /**
-     * One conditional UPDATE (AD-012): of two posts asking for the same file, the second finds it `LINKED`. Native
+     * One conditional UPDATE (AD-012): of two posts asking for the same file, the second finds it `LINKED` elsewhere.
+     * A file the post already has only takes its new position. Native
      * because the entity never writes `post_id` and `position`; it does not clear the persistence context, which still
      * holds the post being written.
      */
@@ -48,7 +49,8 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     @Query(
         """
         UPDATE attachment SET status = 'LINKED', post_id = :postId, position = :position, purge_at = NULL
-        WHERE id = :id AND owner_sub = :ownerSub AND status = 'READY'
+        WHERE id = :id AND owner_sub = :ownerSub
+            AND (status = 'READY' OR (status = 'LINKED' AND post_id = :postId))
         """,
         nativeQuery = true,
     )
@@ -57,5 +59,32 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         ownerSub: UUID,
         postId: UUID,
         position: Int,
+    ): Int
+
+    /** Discards every file on the post. */
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'DISCARDED', a.purgeAt = :now
+        WHERE a.postId = :postId AND a.status = 'LINKED'
+        """,
+    )
+    fun discardOfPost(
+        postId: UUID,
+        now: Instant,
+    ): Int
+
+    /** Discards the files on the post that are not in [kept], which must not be empty. */
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'DISCARDED', a.purgeAt = :now
+        WHERE a.postId = :postId AND a.status = 'LINKED' AND a.id NOT IN :kept
+        """,
+    )
+    fun discardLeftOut(
+        postId: UUID,
+        kept: Collection<UUID>,
+        now: Instant,
     ): Int
 }

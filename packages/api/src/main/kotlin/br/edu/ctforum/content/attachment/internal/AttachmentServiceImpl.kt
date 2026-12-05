@@ -85,6 +85,20 @@ class AttachmentServiceImpl(
         }
     }
 
+    /**
+     * [link] runs first on the whole requested list, so what it refuses is refused before any file is touched; what it
+     * does not name is then discarded.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun replace(
+        postId: UUID,
+        ownerSub: UUID,
+        ids: List<UUID>,
+    ) {
+        link(postId, ownerSub, ids)
+        if (ids.isEmpty()) attachments.discardOfPost(postId, now()) else attachments.discardLeftOut(postId, ids, now())
+    }
+
     @Transactional(readOnly = true)
     override fun ofPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, AttachmentStatus.LINKED).map { it.toDto() }
 

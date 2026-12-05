@@ -99,23 +99,25 @@ class PostServiceImpl(
         viewerSub: UUID,
     ): PostResponse = toResponse(find(id), viewerSub)
 
-    /** At least one of [title] and [body] must be present. */
+    /** At least one of [title], [body] and [attachmentIds] must be present; the last one is the whole new list. */
     @Transactional
     fun edit(
         id: UUID,
         actorSub: UUID,
         title: String?,
         body: String?,
+        attachmentIds: List<UUID>? = null,
     ): PostResponse {
-        val post = find(id)
+        val post = findForUpdate(id)
         policy.requireEditable(post.authorSub, actorSub, post.status, post.createdAt, clock.instant())
-        if (title == null && body == null) {
-            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a title, a body, or both.")
+        if (title == null && body == null && attachmentIds == null) {
+            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a title, a body or attachmentIds.")
         }
         val accepted = body?.let(markdown::accept)
         val previousBody = post.body
         title?.let { post.title = it }
         accepted?.let { post.rewrite(it, markdown) }
+        attachmentIds?.let { attachments.replace(id, actorSub, it) }
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         post.editedAt = editedAt
         val added = accepted?.let { mentions.resolve(it, actorSub, previousBody = previousBody) }.orEmpty()
@@ -260,6 +262,8 @@ class PostServiceImpl(
     private fun validation(detail: String) = ApiException(HttpStatus.BAD_REQUEST, "validation_failed", detail)
 
     private fun find(id: UUID): Post = posts.findById(id).orElseThrow { postNotFound() }
+
+    private fun findForUpdate(id: UUID): Post = posts.findForUpdate(id) ?: throw postNotFound()
 
     private fun postNotFound() = ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
 
