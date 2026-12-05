@@ -1,4 +1,4 @@
-package br.edu.ctforum.profile
+package br.edu.ctforum.course
 
 import java.util.UUID
 

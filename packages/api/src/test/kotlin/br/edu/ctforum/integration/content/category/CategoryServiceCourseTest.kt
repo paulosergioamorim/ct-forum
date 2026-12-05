@@ -6,7 +6,7 @@ import br.edu.ctforum.content.comment.internal.CommentVoteService
 import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.content.post.internal.PostVoteService
-import br.edu.ctforum.profile.internal.CourseServiceImpl
+import br.edu.ctforum.course.internal.CourseServiceImpl
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest

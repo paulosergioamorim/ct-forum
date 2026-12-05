@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.notification
 
-import br.edu.ctforum.profile.internal.CourseServiceImpl
+import br.edu.ctforum.course.internal.CourseServiceImpl
 import br.edu.ctforum.shared.internal.FailedEventResubmission
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture

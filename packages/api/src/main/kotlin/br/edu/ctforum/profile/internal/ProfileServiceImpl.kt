@@ -1,5 +1,6 @@
 package br.edu.ctforum.profile.internal
 
+import br.edu.ctforum.course.CourseService
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
@@ -12,7 +13,7 @@ import java.util.UUID
 @Service
 class ProfileServiceImpl(
     private val repository: UserProfileRepository,
-    private val courses: CourseRepository,
+    private val courses: CourseService,
 ) : ProfileService {
     @Transactional(readOnly = true)
     override fun findDtos(subs: Set<UUID>): Map<UUID, UserProfileDto> =
@@ -57,7 +58,7 @@ class ProfileServiceImpl(
     ): UserProfileDto {
         val profile = repository.findById(sub).orElseThrow { userNotFound() }
         if (courseId != null) {
-            if (!courses.existsById(courseId)) throw courseNotFound()
+            courses.requireAllExist(listOf(courseId))
             profile.courseId = courseId
         }
         if (nickname != null) profile.nickname = nickname

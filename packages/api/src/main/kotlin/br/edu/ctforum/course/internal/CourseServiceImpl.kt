@@ -1,6 +1,6 @@
-package br.edu.ctforum.profile.internal
+package br.edu.ctforum.course.internal
 
-import br.edu.ctforum.profile.CourseService
+import br.edu.ctforum.course.CourseService
 import br.edu.ctforum.shared.ApiException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus

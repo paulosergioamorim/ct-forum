@@ -2,7 +2,7 @@ package br.edu.ctforum.content.category.internal
 
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.category.CategoryService
-import br.edu.ctforum.profile.CourseService
+import br.edu.ctforum.course.CourseService
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.shared.ApiException
 import org.springframework.dao.DataIntegrityViolationException

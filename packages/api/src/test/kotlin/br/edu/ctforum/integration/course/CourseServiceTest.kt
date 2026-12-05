@@ -1,6 +1,6 @@
-package br.edu.ctforum.integration.profile
+package br.edu.ctforum.integration.course
 
-import br.edu.ctforum.profile.internal.CourseServiceImpl
+import br.edu.ctforum.course.internal.CourseServiceImpl
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.assertRefused

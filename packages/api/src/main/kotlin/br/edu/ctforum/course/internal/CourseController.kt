@@ -1,4 +1,4 @@
-package br.edu.ctforum.profile.internal
+package br.edu.ctforum.course.internal
 
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
