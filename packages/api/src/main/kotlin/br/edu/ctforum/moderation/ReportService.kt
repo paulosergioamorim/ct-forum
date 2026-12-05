@@ -3,6 +3,7 @@ package br.edu.ctforum.moderation
 import br.edu.ctforum.content.ContentModerationService
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.moderation.internal.ReportCaseRepository
+import br.edu.ctforum.moderation.internal.ReportPolicy
 import br.edu.ctforum.moderation.internal.TargetType
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus

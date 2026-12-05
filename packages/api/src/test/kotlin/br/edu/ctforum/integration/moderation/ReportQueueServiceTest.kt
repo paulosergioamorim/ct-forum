@@ -6,10 +6,10 @@ import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.moderation.ModerationService
 import br.edu.ctforum.moderation.ReportCaseResponse
-import br.edu.ctforum.moderation.ReportOutcome
 import br.edu.ctforum.moderation.ReportQueueService
 import br.edu.ctforum.moderation.ReportReason
 import br.edu.ctforum.moderation.ReportService
+import br.edu.ctforum.moderation.internal.ReportOutcome
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.support.ContentFixture

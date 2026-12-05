@@ -8,6 +8,8 @@ import br.edu.ctforum.moderation.internal.CaseStatus
 import br.edu.ctforum.moderation.internal.ModerationAction
 import br.edu.ctforum.moderation.internal.ModerationActionRepository
 import br.edu.ctforum.moderation.internal.ReportCaseRepository
+import br.edu.ctforum.moderation.internal.ReportOutcome
+import br.edu.ctforum.moderation.internal.ReportPolicy
 import br.edu.ctforum.moderation.internal.TargetType
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus

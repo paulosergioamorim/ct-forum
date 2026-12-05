@@ -1,8 +1,7 @@
-package br.edu.ctforum.moderation
+package br.edu.ctforum.moderation.internal
 
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.moderation.internal.CaseStatus
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
 import java.util.UUID

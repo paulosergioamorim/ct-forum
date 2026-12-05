@@ -54,6 +54,8 @@ None - nothing consumed outside. Rotas, corpos, status e códigos de erro não m
 | door 2: nomes | interface `PostService` em `content.post`, com só o que outra unidade chama; classe `PostServiceImpl` em `content.post.internal`, com todos os métodos; o controller da unidade depende do `Impl`. Unidade que ninguém chama não ganha interface | `PostApi` + `PostService`: rejeitada pelo usuário na escolha |
 | door 3: listener movido | `V28__notification_listener_moved.sql` troca `br.edu.ctforum.notification.NotificationListener` pelo nome qualificado em `notification.internal` dentro de `event_publication.listener_id` | mover sem migração: publicações pendentes ficariam órfãs; deixar na raiz: implementação no contrato |
 
+| door 4: contratos que cruzam as ondas paralelas | `content.ContentModerationService` mantém as quatro funções; `content.ContentPolicy` e `content.Markdown` são interfaces com esses nomes, `Markdown` com `accept`, `plainText` e `preview`; `shared.IdCursor`, `ProblemWriter`, `DomainEvents` e `profile.*` ficam como a onda 0 os deixou; o recorte de espaços do corpo, que os DTOs de request chamam sem bean, vira a `data class content.MarkdownSource(raw)` com a propriedade `trimmed` | função solta ou `companion` na raiz: contraria a door 1; repetir o recorte em `post` e `comment`: duas cópias de uma regra |
+
 - Nothing else in this change is hard to reverse
 - As portas 1 e 2 viram uma AD em `.specs/STATE.md`, que reafirma AD-021 com a nova regra
 

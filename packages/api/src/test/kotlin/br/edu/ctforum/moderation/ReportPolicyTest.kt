@@ -1,9 +1,9 @@
 package br.edu.ctforum.moderation
 
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.moderation.ReportOutcome
-import br.edu.ctforum.moderation.ReportPolicy
 import br.edu.ctforum.moderation.internal.CaseStatus
+import br.edu.ctforum.moderation.internal.ReportOutcome
+import br.edu.ctforum.moderation.internal.ReportPolicy
 import br.edu.ctforum.shared.ApiException
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
