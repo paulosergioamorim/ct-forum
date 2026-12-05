@@ -22,7 +22,8 @@ import kotlin.test.assertTrue
  * Plan phase-1 criterion 43 (AD-010): every non-GET mapping under the `/api/v1` prefix, called by a banned user who holds
  * only STUDENT, answers 403 `user_banned`. A STUDENT would get `forbidden` from the role check on the admin and
  * moderation routes, so this also proves the ban check runs first. The routes are discovered, so a future write route
- * is covered without anyone adding it here.
+ * is covered without anyone adding it here. The one exception is asking for and cancelling the deletion of the own
+ * account, which a banned user may do (plan lgpd criterion 11).
  */
 @IntegrationTest
 @Import(TestJwtConfig::class, GateProbeController::class)
@@ -41,6 +42,9 @@ class WriteGateCoverageTest {
         val method: HttpMethod,
         val pattern: String,
     )
+
+    private val openToBanned =
+        setOf(Route(HttpMethod.POST, "/api/v1/me/deletion"), Route(HttpMethod.DELETE, "/api/v1/me/deletion"))
 
     private fun writeRoutes(): List<Route> =
         mappings.handlerMethods.keys
@@ -67,6 +71,8 @@ class WriteGateCoverageTest {
 
     @Test
     fun `criterion 43 - a banned STUDENT gets 403 user_banned on every non-GET route, admin and moderation ones included`() {
+        val routes = writeRoutes()
+        assertTrue(routes.containsAll(openToBanned), "the exceptions must be existing routes: $routes")
         val sub = UUID.randomUUID()
         jdbc.update(
             "INSERT INTO user_profile (sub, nickname, created_at, banned_at) VALUES (?, ?, now(), now())",
@@ -76,7 +82,7 @@ class WriteGateCoverageTest {
         val token = TestTokens.token(sub = sub.toString(), username = "banned_user", roles = listOf("STUDENT"))
 
         val failures = mutableListOf<String>()
-        for (route in writeRoutes()) {
+        for (route in routes - openToBanned) {
             val path = route.pattern.replace(Regex("\\{[^}]+}"), UUID.randomUUID().toString())
             val response =
                 mvc
