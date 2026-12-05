@@ -168,7 +168,6 @@ class RateLimitActionsTest {
     private val freeRoutes =
         setOf(
             "PATCH /api/v1/me",
-            "POST /api/v1/attachments",
             "POST /api/v1/attachments/{id}/confirm",
             "POST /api/v1/categories",
             "PATCH /api/v1/categories/{id}",
@@ -215,6 +214,6 @@ class RateLimitActionsTest {
                 }
             }
         assertTrue(unclassified.isEmpty(), "routes neither counted nor listed as free:\n${unclassified.joinToString("\n")}")
-        assertEquals(6, counted.size, "counted routes: $counted")
+        assertEquals(7, counted.size, "counted routes: $counted")
     }
 }

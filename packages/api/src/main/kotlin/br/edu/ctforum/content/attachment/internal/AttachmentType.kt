@@ -1,5 +1,7 @@
 package br.edu.ctforum.content.attachment.internal
 
+import org.springframework.http.ContentDisposition
+
 /** The accepted formats and how their first bytes read; the declared type is only believed once the file shows it. */
 enum class AttachmentType(
     val contentType: String,
@@ -14,11 +16,32 @@ enum class AttachmentType(
     WEBM("video/webm", Signature(0, 0x1A, 0x45, 0xDF, 0xA3)),
     ;
 
+    val isVideo: Boolean get() = contentType.startsWith("video/")
+
+    /** The largest file of this type, in bytes: 100 MiB for a video, 10 MiB for the rest. */
+    val maxSize: Long get() = if (isVideo) 100 * MIB else 10 * MIB
+
+    /**
+     * The `Content-Disposition` a download is sent with. A PDF is saved under its name, never opened: inline it would run
+     * in the storage's origin.
+     */
+    fun disposition(fileName: String): String =
+        if (this == PDF) {
+            ContentDisposition
+                .attachment()
+                .filename(fileName, Charsets.UTF_8)
+                .build()
+                .toString()
+        } else {
+            "inline"
+        }
+
     /** Whether a file that starts with [head] is of this type; [HEAD_LENGTH] bytes are enough to tell. */
     fun matches(head: ByteArray): Boolean = signatures.any { it.matches(head) }
 
     companion object {
         const val HEAD_LENGTH = 16
+        private const val MIB = 1024L * 1024L
 
         fun of(contentType: String): AttachmentType? = entries.firstOrNull { it.contentType == contentType }
     }

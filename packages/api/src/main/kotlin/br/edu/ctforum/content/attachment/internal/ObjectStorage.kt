@@ -84,13 +84,17 @@ class ObjectStorage(
         return PresignedUpload(signed.url().toString(), mapOf("Content-Type" to contentType, "If-None-Match" to "*"))
     }
 
+    /** The storage answers the download with [disposition] as its `Content-Disposition`. */
     fun presignGet(
         key: String,
         validFor: Duration,
+        disposition: String,
     ): String =
         presigner
             .presignGetObject { request ->
-                request.signatureDuration(validFor).getObjectRequest { it.bucket(properties.bucket).key(key) }
+                request.signatureDuration(validFor).getObjectRequest {
+                    it.bucket(properties.bucket).key(key).responseContentDisposition(disposition)
+                }
             }.url()
             .toString()
 
@@ -102,11 +106,21 @@ class ObjectStorage(
             null
         }
 
-    /** Up to [length] bytes from the start of an object that exists and is not empty. */
+    /** Up to [length] bytes from the start of an object that is not empty, or null when there is none. */
     fun head(
         key: String,
         length: Int,
-    ): ByteArray = client.getObjectAsBytes { it.bucket(properties.bucket).key(key).range("bytes=0-${length - 1}") }.asByteArray()
+    ): ByteArray? =
+        try {
+            client.getObjectAsBytes { it.bucket(properties.bucket).key(key).range("bytes=0-${length - 1}") }.asByteArray()
+        } catch (_: NoSuchKeyException) {
+            null
+        }
+
+    /** Deleting an object that is not there succeeds. */
+    fun delete(key: String) {
+        client.deleteObject { it.bucket(properties.bucket).key(key) }
+    }
 
     @PreDestroy
     fun close() {
