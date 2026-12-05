@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-05 - user: "sim"
 **Settled mid-build:** none
-**Review:** <written when the review is sent - sent at <HEAD short hash>>
-**Fix pass:** <written when the fix pass is made - done - <what it changed, or no changes needed>>
+**Review:** sent at b8533aa
+**Fix pass:** done - no changes needed
 
 ## Problem
 
