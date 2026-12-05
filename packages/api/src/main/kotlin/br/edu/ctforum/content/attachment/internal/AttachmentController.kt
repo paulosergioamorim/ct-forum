@@ -6,7 +6,9 @@ import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
+import jakarta.validation.constraints.Size
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -20,6 +22,9 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
 
+/** A name without path separators or control characters. */
+private const val FILE_NAME = "[^/\\\\\\p{Cc}]*"
+
 /** The file name is trimmed before the rules apply (AD-013). */
 class CreateAttachmentRequest(
     fileName: String?,
@@ -27,6 +32,8 @@ class CreateAttachmentRequest(
     size: Long?,
 ) {
     @field:NotNull
+    @field:Size(min = 1, max = 255)
+    @field:Pattern(regexp = FILE_NAME, message = "must not hold slashes, backslashes or control characters")
     val fileName: String? = fileName?.trim()
 
     @field:NotNull
@@ -62,7 +69,12 @@ class AttachmentController(
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`)")
     @ApiResponse(responseCode = "403", description = "Banned (`user_banned`)")
-    @ApiResponse(responseCode = "422", description = "Type not accepted (`attachment_type_not_allowed`)")
+    @ApiResponse(
+        responseCode = "422",
+        description =
+            "Type not accepted (`attachment_type_not_allowed`), file above the limit of its type (`attachment_too_large`) " +
+                "or above the quota of a student (`attachment_quota_exceeded`)",
+    )
     fun requestUpload(
         @AuthenticationPrincipal jwt: Jwt,
         authentication: Authentication,

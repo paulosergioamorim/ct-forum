@@ -14,6 +14,7 @@ class RateLimitRoutesImpl : RateLimitRoutes {
             Triple("PUT", Regex("^/api/v1/comments/[^/]+/vote$"), RateLimitAction.VOTE),
             Triple("POST", Regex("^/api/v1/posts/[^/]+/reports$"), RateLimitAction.REPORT),
             Triple("POST", Regex("^/api/v1/comments/[^/]+/reports$"), RateLimitAction.REPORT),
+            Triple("POST", Regex("^/api/v1/attachments$"), RateLimitAction.UPLOAD),
         )
 
     override fun actionFor(

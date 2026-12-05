@@ -3,10 +3,12 @@ package br.edu.ctforum.content.attachment.internal
 import br.edu.ctforum.content.attachment.AttachmentDto
 import br.edu.ctforum.content.attachment.AttachmentService
 import br.edu.ctforum.shared.ApiException
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import software.amazon.awssdk.core.exception.SdkException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -19,6 +21,8 @@ class AttachmentServiceImpl(
     private val storage: ObjectStorage,
     private val clock: Clock,
 ) : AttachmentService {
+    private val log = LoggerFactory.getLogger(javaClass)
+
     /** A `PENDING` file and the url its bytes go to. The key is new on every call (spike, consequence 2). */
     @Transactional
     fun requestUpload(
@@ -28,9 +32,9 @@ class AttachmentServiceImpl(
         size: Long,
         isStaff: Boolean,
     ): UploadResponse {
-        if (AttachmentType.of(contentType) == null) {
-            throw refused("attachment_type_not_allowed", "This type of file is not accepted.")
-        }
+        val type = AttachmentType.of(contentType) ?: throw refused("attachment_type_not_allowed", "This type of file is not accepted.")
+        if (size > type.maxSize) throw refused("attachment_too_large", "A file of this type may have at most ${type.maxSize} bytes.")
+        if (!isStaff) requireWithinQuota(ownerSub, size)
         val now = now()
         val attachment =
             attachments.save(
@@ -50,8 +54,9 @@ class AttachmentServiceImpl(
     }
 
     /**
-     * Marks the file `READY` once the object in storage has the declared size and starts like the declared type. Not one
-     * transaction: no database connection waits for the storage, and the state changes by one conditional UPDATE.
+     * Marks the file `READY` once the object in storage has the declared size and starts like the declared type; a file
+     * that does not is discarded and its object deleted. Not one transaction: no database connection waits for the
+     * storage, each change of state is one conditional UPDATE, and a discard stays although the answer is a refusal.
      */
     fun confirm(
         id: UUID,
@@ -62,10 +67,10 @@ class AttachmentServiceImpl(
             val stored =
                 storage.sizeOf(attachment.storageKey)
                     ?: throw ApiException(HttpStatus.CONFLICT, "attachment_not_uploaded", "The file has not reached the storage.")
-            val type = requireNotNull(AttachmentType.of(attachment.contentType))
-            if (stored != attachment.size || !type.matches(storage.head(attachment.storageKey, AttachmentType.HEAD_LENGTH))) {
-                throw refused("attachment_content_mismatch", "The file is not what was declared.")
-            }
+            if (stored != attachment.size) discardMismatch(attachment)
+            // No object any more: someone else discarded it meanwhile, so the answer comes from what is there now.
+            val head = storage.head(attachment.storageKey, AttachmentType.HEAD_LENGTH) ?: return confirm(id, ownerSub)
+            if (!attachment.type.matches(head)) discardMismatch(attachment)
             // 0 rows: someone else changed it meanwhile, so the answer comes from what is there now.
             if (attachments.markReady(id, now().plus(UNUSED_LIFETIME)) == 0) return confirm(id, ownerSub)
         }
@@ -83,13 +88,60 @@ class AttachmentServiceImpl(
         ids.withIndex().sortedBy { it.value }.forEach { (position, id) ->
             if (attachments.link(id, ownerSub, postId, position) != 1) throw notUsable()
         }
+        requireWithinLimits(attachments.findOfPost(postId, AttachmentStatus.LINKED))
     }
 
     @Transactional(readOnly = true)
     override fun ofPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, AttachmentStatus.LINKED).map { it.toDto() }
 
     private fun Attachment.toDto() =
-        AttachmentDto(getId(), fileName, contentType, size, storage.presignGet(storageKey, URL_LIFETIME), now().plus(URL_LIFETIME))
+        AttachmentDto(
+            getId(),
+            fileName,
+            contentType,
+            size,
+            storage.presignGet(storageKey, URL_LIFETIME, type.disposition(fileName)),
+            now().plus(URL_LIFETIME),
+        )
+
+    /** The type was checked before the row was written. */
+    private val Attachment.type: AttachmentType get() = requireNotNull(AttachmentType.of(contentType))
+
+    /** [files] is everything one post would hold (criterion 15). The refusal undoes the caller's transaction. */
+    private fun requireWithinLimits(files: List<Attachment>) {
+        if (files.size > MAX_PER_POST || files.count { it.type.isVideo } > MAX_VIDEOS_PER_POST) {
+            throw refused(
+                "attachment_limit_exceeded",
+                "A post holds at most $MAX_PER_POST attachments and $MAX_VIDEOS_PER_POST video.",
+            )
+        }
+    }
+
+    /** Refuses [size] more bytes above the quota. The lock lasts until the caller's transaction, with the new row, ends. */
+    private fun requireWithinQuota(
+        ownerSub: UUID,
+        size: Long,
+    ) {
+        attachments.lockOwner(ownerSub)
+        if (attachments.bytesHeldBy(ownerSub) + size > QUOTA_BYTES) {
+            throw refused("attachment_quota_exceeded", "This file does not fit in your quota of $QUOTA_BYTES bytes.")
+        }
+    }
+
+    /**
+     * Discards a file that is not what was declared and answers 422. If the storage fails to delete the object, the row,
+     * due at once, leaves it to the cleanup.
+     */
+    private fun discardMismatch(attachment: Attachment): Nothing {
+        if (attachments.discardPending(attachment.getId(), now()) == 1) {
+            try {
+                storage.delete(attachment.storageKey)
+            } catch (e: SdkException) {
+                log.warn("Could not delete the object of the discarded attachment {}", attachment.getId(), e)
+            }
+        }
+        throw refused("attachment_content_mismatch", "The file is not what was declared.")
+    }
 
     /** The file of this owner; a discarded or retained one is gone for them. */
     private fun find(
@@ -115,5 +167,11 @@ private val URL_LIFETIME: Duration = Duration.ofMinutes(5)
 
 /** How long a file that is on no post is kept. */
 private val UNUSED_LIFETIME: Duration = Duration.ofHours(24)
+
+/** The bytes a student may hold: 500 MiB. */
+private const val QUOTA_BYTES = 500L * 1024 * 1024
+
+private const val MAX_PER_POST = 5
+private const val MAX_VIDEOS_PER_POST = 1
 
 private val OWNED = setOf(AttachmentStatus.PENDING, AttachmentStatus.READY, AttachmentStatus.LINKED)

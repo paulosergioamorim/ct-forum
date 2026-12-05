@@ -58,7 +58,7 @@ class OpenApiContractTest {
     }
 
     @Test
-    fun `criterion 20 - the six counted routes document 429 rate_limited with Retry-After and no other route does`() {
+    fun `criterion 20 - the counted routes document 429 rate_limited with Retry-After and no other route does`() {
         val spec = mapper.readTree(generated())
         val counted =
             setOf(
@@ -68,6 +68,7 @@ class OpenApiContractTest {
                 "put /api/v1/comments/{id}/vote",
                 "post /api/v1/posts/{id}/reports",
                 "post /api/v1/comments/{id}/reports",
+                "post /api/v1/attachments",
             )
         val documented = mutableSetOf<String>()
         spec["paths"].properties().forEach { (path, item) ->

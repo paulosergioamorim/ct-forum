@@ -137,7 +137,12 @@ class PostController(
         description = "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
     )
     @ApiResponse(responseCode = "404", description = "Unknown category (code `category_not_found`)")
-    @ApiResponse(responseCode = "422", description = "An attachment cannot be used (`attachment_not_usable`)")
+    @ApiResponse(
+        responseCode = "422",
+        description =
+            "An attachment cannot be used (`attachment_not_usable`), or more than 5 attachments or 1 video " +
+                "(`attachment_limit_exceeded`)",
+    )
     fun create(
         @PathVariable categoryId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
