@@ -1,0 +1,88 @@
+package br.edu.ctforum.content.attachment.internal
+
+import br.edu.ctforum.shared.isStaff
+import br.edu.ctforum.shared.subjectId
+import io.swagger.v3.oas.annotations.media.Schema
+import io.swagger.v3.oas.annotations.responses.ApiResponse
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Positive
+import org.springframework.http.HttpStatus
+import org.springframework.security.core.Authentication
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import java.time.Instant
+import java.util.UUID
+
+/** The file name is trimmed before the rules apply (AD-013). */
+class CreateAttachmentRequest(
+    fileName: String?,
+    contentType: String?,
+    size: Long?,
+) {
+    @field:NotNull
+    val fileName: String? = fileName?.trim()
+
+    @field:NotNull
+    val contentType: String? = contentType
+
+    @field:Schema(description = "Size of the file in bytes")
+    @field:NotNull
+    @field:Positive
+    val size: Long? = size
+}
+
+/** Send the bytes with `PUT` to [uploadUrl], with [uploadHeaders], before [expiresAt]; then confirm. */
+data class UploadResponse(
+    val id: UUID,
+    val uploadUrl: String,
+    val uploadHeaders: Map<String, String>,
+    val expiresAt: Instant,
+)
+
+data class ConfirmedAttachmentResponse(
+    val id: UUID,
+    val fileName: String,
+    val contentType: String,
+    val size: Long,
+)
+
+@RestController
+@RequestMapping("/api/v1")
+class AttachmentController(
+    private val attachments: AttachmentServiceImpl,
+) {
+    @PostMapping("/attachments", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.CREATED)
+    @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`)")
+    @ApiResponse(responseCode = "403", description = "Banned (`user_banned`)")
+    @ApiResponse(responseCode = "422", description = "Type not accepted (`attachment_type_not_allowed`)")
+    fun requestUpload(
+        @AuthenticationPrincipal jwt: Jwt,
+        authentication: Authentication,
+        @Valid @RequestBody request: CreateAttachmentRequest,
+    ): UploadResponse =
+        attachments.requestUpload(
+            jwt.subjectId,
+            requireNotNull(request.fileName),
+            requireNotNull(request.contentType),
+            requireNotNull(request.size),
+            authentication.isStaff(),
+        )
+
+    @PostMapping("/attachments/{id}/confirm", produces = ["application/json"])
+    @ApiResponse(responseCode = "403", description = "Banned (`user_banned`)")
+    @ApiResponse(responseCode = "404", description = "Unknown or someone else's (`attachment_not_found`)")
+    @ApiResponse(responseCode = "409", description = "Nothing in the storage yet (`attachment_not_uploaded`)")
+    @ApiResponse(responseCode = "422", description = "The file is not what was declared (`attachment_content_mismatch`)")
+    fun confirm(
+        @PathVariable id: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): ConfirmedAttachmentResponse = attachments.confirm(id, jwt.subjectId)
+}

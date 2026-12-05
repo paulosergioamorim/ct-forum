@@ -168,6 +168,8 @@ class RateLimitActionsTest {
     private val freeRoutes =
         setOf(
             "PATCH /api/v1/me",
+            "POST /api/v1/attachments",
+            "POST /api/v1/attachments/{id}/confirm",
             "POST /api/v1/categories",
             "PATCH /api/v1/categories/{id}",
             "POST /api/v1/courses",

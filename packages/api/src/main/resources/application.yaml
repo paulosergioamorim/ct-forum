@@ -34,6 +34,15 @@ scalar:
   telemetry: false
 
 forum:
+  # S3 compatible object storage of the attachments (plan attachments door 4); the defaults point at the compose stack.
+  # The bucket is private and created by the infrastructure, never by the API.
+  storage:
+    endpoint: ${STORAGE_ENDPOINT:http://localhost:9000}
+    region: ${STORAGE_REGION:us-east-1}
+    bucket: ${STORAGE_BUCKET:forum-attachments}
+    access-key: ${STORAGE_ACCESS_KEY:forum}
+    secret-key: ${STORAGE_SECRET_KEY:forum-secret}
+    path-style: ${STORAGE_PATH_STYLE:true}
   rate-limit:
     post: { capacity: 3, refill-period: PT5M }
     comment: { capacity: 10, refill-period: PT30S }

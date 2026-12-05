@@ -25,6 +25,30 @@ services:
       - "${MAILPIT_UI_PORT:-8025}:8025" # web UI
       - "${MAILPIT_SMTP_PORT:-1025}:1025" # SMTP
 
+  # S3 compatible object storage of the attachments; production uses S3.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: forum
+      RUSTFS_SECRET_KEY: forum-secret
+    ports:
+      - "${STORAGE_PORT:-9000}:9000"
+    volumes:
+      - rustfs-data:/data
+
+  # Runs once: creates the private bucket and its CORS rule, then exits.
+  rustfs-init:
+    image: amazon/aws-cli:2.43.3
+    entrypoint: ["/bin/sh", "/init/init-bucket.sh"]
+    environment:
+      AWS_ACCESS_KEY_ID: forum
+      AWS_SECRET_ACCESS_KEY: forum-secret
+      AWS_DEFAULT_REGION: us-east-1
+    volumes:
+      - ./rustfs:/init:ro
+    depends_on:
+      - rustfs
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.8
     command: ["start-dev", "--import-realm"]
@@ -49,3 +73,4 @@ services:
 
 volumes:
   postgres-data:
+  rustfs-data:

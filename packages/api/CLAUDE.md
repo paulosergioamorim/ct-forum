@@ -14,11 +14,11 @@ Run from `packages/api`:
 | Lint / autofix | `./gradlew ktlintCheck` / `./gradlew ktlintFormat` |
 | Regenerate `openapi.json` after changing routes or docs | `./gradlew updateOpenApi` (commit the result; `test` fails when it is stale) |
 
-Tests use Testcontainers (Postgres, and Keycloak in `KeycloakLoginTest`), so Docker must be running; they do not need the compose stack.
+Tests use Testcontainers (Postgres, Keycloak in `KeycloakLoginTest`, RustFS in the suites annotated `@StorageIntegrationTest`), so Docker must be running; they do not need the compose stack.
 
 Docs: Scalar at http://localhost:8080/docs, spec at `/v3/api-docs`.
 
-Environment: `KEYCLOAK_ISSUER_URI` (default `http://localhost:8180/realms/forum`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (defaults point at the compose stack), `SERVER_PORT`.
+Environment: `KEYCLOAK_ISSUER_URI` (default `http://localhost:8180/realms/forum`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (defaults point at the compose stack), `SERVER_PORT`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_PATH_STYLE` (defaults point at the compose stack).
 
 Gotchas: Kotlin 2.4 does not support a Java 27 target yet (AD-007); ktlint 1.8.0 needs `kotlin-compiler-embeddable` pinned to 2.2.21 in `build.gradle.kts`; Spring Security 7 adds `FACTOR_*` authorities, so only `ROLE_*` authorities are roles.
 

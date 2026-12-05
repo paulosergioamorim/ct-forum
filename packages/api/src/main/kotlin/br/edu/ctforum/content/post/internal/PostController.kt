@@ -29,7 +29,17 @@ import org.springframework.web.bind.annotation.RestController
 import java.time.Instant
 import java.util.UUID
 
-/** A post; `title`, `body` and `author` are null unless `status` is `ACTIVE`. */
+/** A file of a post: [url] downloads it from the object storage until [urlExpiresAt]. */
+data class PostAttachmentResponse(
+    val id: UUID,
+    val fileName: String,
+    val contentType: String,
+    val size: Long,
+    val url: String,
+    val urlExpiresAt: Instant,
+)
+
+/** A post; `title`, `body` and `author` are null and `attachments` is empty unless `status` is `ACTIVE`. */
 data class PostResponse(
     val id: UUID,
     val categoryId: UUID,
@@ -41,9 +51,10 @@ data class PostResponse(
     val status: ContentStatus,
     val createdAt: Instant,
     val editedAt: Instant?,
+    val attachments: List<PostAttachmentResponse>,
 )
 
-/** A post in a list: the `Post` without `body`. */
+/** A post in a list: the `Post` without `body` and `attachments`. */
 data class PostSummary(
     val id: UUID,
     val categoryId: UUID,
@@ -82,6 +93,7 @@ data class SearchPage(
 class CreatePostRequest(
     title: String?,
     body: String?,
+    attachmentIds: List<UUID>?,
 ) {
     @field:NotNull
     @field:Size(min = 3, max = 150)
@@ -90,6 +102,9 @@ class CreatePostRequest(
     @field:Schema(description = BODY_FORMAT)
     @field:Size(max = 10000)
     val body: String? = body?.let { MarkdownSource(it).trimmed }
+
+    @field:Schema(description = "Confirmed attachments of the author, in the order they are shown")
+    val attachmentIds: List<UUID>? = attachmentIds
 }
 
 class UpdatePostRequest(
@@ -122,13 +137,21 @@ class PostController(
         description = "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
     )
     @ApiResponse(responseCode = "404", description = "Unknown category (code `category_not_found`)")
+    @ApiResponse(responseCode = "422", description = "An attachment cannot be used (`attachment_not_usable`)")
     fun create(
         @PathVariable categoryId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
         authentication: Authentication,
         @Valid @RequestBody request: CreatePostRequest,
     ): PostResponse =
-        posts.create(categoryId, jwt.subjectId, requireNotNull(request.title), request.body.orEmpty(), authentication.isStaff())
+        posts.create(
+            categoryId,
+            jwt.subjectId,
+            requireNotNull(request.title),
+            request.body.orEmpty(),
+            authentication.isStaff(),
+            request.attachmentIds.orEmpty(),
+        )
 
     @GetMapping("/categories/{categoryId}/posts", produces = ["application/json"])
     @ApiResponse(

@@ -8,6 +8,8 @@ import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.content.Mentions
 import br.edu.ctforum.content.PostEdited
 import br.edu.ctforum.content.PostPublished
+import br.edu.ctforum.content.attachment.AttachmentDto
+import br.edu.ctforum.content.attachment.AttachmentService
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.profile.ProfileService
@@ -35,6 +37,7 @@ class PostServiceImpl(
     private val mentions: Mentions,
     private val markdown: Markdown,
     private val policy: ContentPolicy,
+    private val attachments: AttachmentService,
 ) : PostService {
     @Transactional
     fun create(
@@ -43,6 +46,7 @@ class PostServiceImpl(
         title: String,
         body: String,
         isStaff: Boolean,
+        attachmentIds: List<UUID> = emptyList(),
     ): PostResponse {
         categories.requireExists(categoryId)
         categories.requireCanContribute(categoryId, authorSub, isStaff)
@@ -52,6 +56,7 @@ class PostServiceImpl(
             posts.saveAndFlush(
                 Post(categoryId, authorSub, title, accepted, clock.instant().truncatedTo(ChronoUnit.MICROS), markdown),
             )
+        if (attachmentIds.isNotEmpty()) attachments.link(post.getId(), authorSub, attachmentIds)
         events.publish(PostPublished(post.getId(), authorSub, mentions.resolve(accepted, authorSub), post.createdAt))
         return toResponse(post, authorSub)
     }
@@ -258,13 +263,14 @@ class PostServiceImpl(
 
     private fun postNotFound() = ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
 
-    /** One batch lookup of the author (AD-008 section 3) and one of the viewer's vote. */
+    /** One batch lookup of the author (AD-008 section 3), one of the viewer's vote and one of the files. */
     private fun toResponse(
         post: Post,
         viewerSub: UUID,
     ): PostResponse {
         val authors = profiles.findDtos(setOf(post.authorSub))
-        return post.toResponse(authors, myVotes(viewerSub, listOf(post))[post.id] ?: 0)
+        val files = if (policy.isVisible(post.status)) attachments.ofPost(post.getId()) else emptyList()
+        return post.toResponse(authors, myVotes(viewerSub, listOf(post))[post.id] ?: 0, files.map { it.toResponse() })
     }
 
     /** The viewer's vote on many posts with one query; posts they did not vote on are absent. */
@@ -282,6 +288,7 @@ class PostServiceImpl(
     private fun Post.toResponse(
         authors: Map<UUID, UserProfileDto>,
         myVote: Int,
+        files: List<PostAttachmentResponse> = emptyList(),
     ): PostResponse {
         val visible = policy.isVisible(status)
         return PostResponse(
@@ -295,8 +302,11 @@ class PostServiceImpl(
             status = status,
             createdAt = createdAt,
             editedAt = editedAt,
+            attachments = files,
         )
     }
+
+    private fun AttachmentDto.toResponse() = PostAttachmentResponse(id, fileName, contentType, size, url, urlExpiresAt)
 }
 
 private const val MAX_LIMIT = 50

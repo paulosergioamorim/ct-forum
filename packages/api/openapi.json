@@ -1628,6 +1628,16 @@
               }
             }
           },
+          "422" : {
+            "description" : "An attachment cannot be used (`attachment_not_usable`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
           "201" : {
             "description" : "Created",
             "content" : {
@@ -1669,6 +1679,167 @@
                 }
               }
             },
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/attachments" : {
+      "post" : {
+        "tags" : [ "attachment-controller" ],
+        "operationId" : "requestUpload",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateAttachmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "Invalid body (`validation_failed`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Type not accepted (`attachment_type_not_allowed`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          },
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/attachments/{id}/confirm" : {
+      "post" : {
+        "tags" : [ "attachment-controller" ],
+        "operationId" : "confirm",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "403" : {
+            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown or someone else's (`attachment_not_found`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfirmedAttachmentResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Nothing in the storage yet (`attachment_not_uploaded`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfirmedAttachmentResponse"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "The file is not what was declared (`attachment_content_mismatch`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConfirmedAttachmentResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2883,9 +3054,44 @@
             "description" : "Markdown: CommonMark with the GFM tables, strikethrough and automatic links. Outside code, HTML, images and bare addresses of a scheme other than http, https or mailto are refused, and the address of a link with such a scheme is removed, so the stored body can differ from this one.",
             "maxLength" : 10000,
             "minLength" : 0
+          },
+          "attachmentIds" : {
+            "type" : [ "array", "null" ],
+            "description" : "Confirmed attachments of the author, in the order they are shown",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         },
         "required" : [ "title" ]
+      },
+      "PostAttachmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "contentType" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "urlExpiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "contentType", "fileName", "id", "size", "url", "urlExpiresAt" ]
       },
       "PostResponse" : {
         "type" : "object",
@@ -2930,9 +3136,76 @@
           "editedAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
+          },
+          "attachments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PostAttachmentResponse"
+            }
           }
         },
-        "required" : [ "categoryId", "createdAt", "id", "myVote", "score", "status" ]
+        "required" : [ "attachments", "categoryId", "createdAt", "id", "myVote", "score", "status" ]
+      },
+      "CreateAttachmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "fileName" : {
+            "type" : [ "string", "null" ]
+          },
+          "contentType" : {
+            "type" : [ "string", "null" ]
+          },
+          "size" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "description" : "Size of the file in bytes",
+            "exclusiveMinimum" : 0
+          }
+        },
+        "required" : [ "contentType", "fileName", "size" ]
+      },
+      "UploadResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "uploadUrl" : {
+            "type" : "string"
+          },
+          "uploadHeaders" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "expiresAt", "id", "uploadHeaders", "uploadUrl" ]
+      },
+      "ConfirmedAttachmentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "contentType" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "contentType", "fileName", "id", "size" ]
       },
       "UpdatePostRequest" : {
         "type" : "object",
@@ -3306,7 +3579,7 @@
           },
           "code" : {
             "type" : "string",
-            "enum" : [ "validation_failed", "html_not_allowed", "image_not_allowed", "link_not_allowed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "notification_not_found", "rate_limited", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
+            "enum" : [ "validation_failed", "html_not_allowed", "image_not_allowed", "link_not_allowed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "notification_not_found", "rate_limited", "attachment_not_found", "attachment_not_uploaded", "attachment_type_not_allowed", "attachment_content_mismatch", "attachment_not_usable", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
           },
           "errors" : {
             "type" : "array",

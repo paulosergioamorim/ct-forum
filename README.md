@@ -7,7 +7,7 @@ Fórum universitário (estilo Reddit). API em Spring Boot + Kotlin como Resource
 ```
 packages/
 ├── api/     # Spring Boot + Kotlin (Gradle KTS), Resource Server
-└── infra/   # docker-compose (Postgres, Keycloak, Mailpit) e realm do Keycloak
+└── infra/   # docker-compose (Postgres, Keycloak, Mailpit, RustFS) e realm do Keycloak
 .specs/      # decisões (STATE.md) e planos por feature
 ROADMAP.md
 ```
@@ -18,7 +18,7 @@ Docker com Compose e um JDK para rodar o Gradle (o toolchain Java 26 é baixado 
 
 ## Comandos principais
 
-Subir a infraestrutura local (Postgres, Keycloak em `:8180`, Mailpit em `:8025`):
+Subir a infraestrutura local (Postgres, Keycloak em `:8180`, Mailpit em `:8025`, armazenamento de objetos RustFS em `:9000`):
 
 ```bash
 docker compose -f packages/infra/docker-compose.yml up -d
@@ -60,6 +60,7 @@ Infraestrutura (variáveis lidas pelo `docker compose`):
 | `POSTGRES_PORT` | `5432` |
 | `KEYCLOAK_PORT` | `8180` |
 | `MAILPIT_UI_PORT` / `MAILPIT_SMTP_PORT` | `8025` / `1025` |
+| `STORAGE_PORT` | `9000` |
 
 ```bash
 KEYCLOAK_PORT=9180 POSTGRES_PORT=5433 docker compose -f packages/infra/docker-compose.yml up -d
