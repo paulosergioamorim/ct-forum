@@ -1,8 +1,8 @@
 package br.edu.ctforum.web
 
 import br.edu.ctforum.shared.ApiException
-import br.edu.ctforum.shared.ApiExceptionHandler
-import br.edu.ctforum.shared.ProblemWriter
+import br.edu.ctforum.shared.internal.ApiExceptionHandler
+import br.edu.ctforum.shared.internal.ProblemWriterImpl
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
 import tools.jackson.databind.json.JsonMapper
@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ApiExceptionTest {
-    private val handler = ApiExceptionHandler(ProblemWriter(JsonMapper.builder().build()))
+    private val handler = ApiExceptionHandler(ProblemWriterImpl(JsonMapper.builder().build()))
 
     @Test
     fun `a domain error keeps its status and its stable code`() {

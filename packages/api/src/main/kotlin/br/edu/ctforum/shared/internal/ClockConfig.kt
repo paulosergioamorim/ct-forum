@@ -1,4 +1,4 @@
-package br.edu.ctforum.shared
+package br.edu.ctforum.shared.internal
 
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration

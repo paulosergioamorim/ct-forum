@@ -1,6 +1,7 @@
 package br.edu.ctforum.web
 
-import br.edu.ctforum.shared.ProblemWriter
+import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.internal.ProblemWriterImpl
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -21,7 +22,7 @@ class ProblemCodesTest {
                 500 to "internal_error",
                 503 to "internal_error",
             )
-        expected.forEach { (status, code) -> assertEquals(code, ProblemWriter.codeFor(status), "status $status") }
-        assertTrue(expected.values.all { it in ProblemWriter.CODES })
+        expected.forEach { (status, code) -> assertEquals(code, ProblemWriterImpl.codeFor(status), "status $status") }
+        assertTrue(expected.values.all { it in ApiException.CODES })
     }
 }

@@ -1,4 +1,4 @@
-package br.edu.ctforum.shared
+package br.edu.ctforum.shared.internal
 
 import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Configuration

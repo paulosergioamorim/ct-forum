@@ -32,6 +32,7 @@ class NotificationService(
     private val content: ContentModerationService,
     private val profiles: ProfileService,
     private val clock: Clock,
+    private val cursors: IdCursor,
 ) {
     /**
      * One notification per recipient and source; a recipient who already has one for this source keeps it as it is,
@@ -73,10 +74,10 @@ class NotificationService(
         if (size !in 1..MAX_LIMIT) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
         }
-        val before = cursor?.let(IdCursor::decode) ?: START
+        val before = cursor?.let(cursors::decode) ?: START
         val found = notifications.findByRecipientSubAndIdLessThanOrderByIdDesc(recipientSub, before, PageRequest.ofSize(size + 1))
         val items = found.take(size)
-        return NotificationPage(toResponses(items), if (found.size > size) IdCursor.encode(items.last().id) else null)
+        return NotificationPage(toResponses(items), if (found.size > size) cursors.encode(items.last().id) else null)
     }
 
     /** Every unread one counts, whatever the state of its source (criterion 28). */

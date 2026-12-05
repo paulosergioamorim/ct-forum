@@ -3,7 +3,7 @@ package br.edu.ctforum.integration.notification
 import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.shared.DomainEvents
-import br.edu.ctforum.shared.FailedEventResubmission
+import br.edu.ctforum.shared.internal.FailedEventResubmission
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig

@@ -1,5 +1,7 @@
-package br.edu.ctforum.shared
+package br.edu.ctforum.shared.internal
 
+import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.ProblemWriter
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus

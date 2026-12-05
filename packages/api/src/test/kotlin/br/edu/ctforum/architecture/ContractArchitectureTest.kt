@@ -142,7 +142,7 @@ class ContractArchitectureTest {
         /** Units not converted yet; the list ends empty. */
         val PENDING =
             listOf("content", "content.category", "content.post", "content.comment", "moderation", "notification")
-                .plus(listOf("security", "shared", "docs", "health"))
+                .plus(listOf("security", "docs", "health"))
                 .map { "br.edu.ctforum.$it" }
                 .toSet()
 

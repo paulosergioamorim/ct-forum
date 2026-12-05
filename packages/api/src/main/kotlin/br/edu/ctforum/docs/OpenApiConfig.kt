@@ -112,7 +112,7 @@ class OpenApiConfig {
             .addProperty("instance", StringSchema())
             .addProperty(
                 "code",
-                StringSchema()._enum(br.edu.ctforum.shared.ProblemWriter.CODES),
+                StringSchema()._enum(br.edu.ctforum.shared.ApiException.CODES),
             ).addProperty(
                 "errors",
                 ArraySchema()

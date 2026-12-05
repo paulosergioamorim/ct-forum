@@ -35,6 +35,7 @@ class CommentService(
     private val profiles: ProfileService,
     private val votes: CommentVoteRepository,
     private val clock: Clock,
+    private val cursors: IdCursor,
     private val events: DomainEvents,
     private val mentions: Mentions,
 ) {
@@ -82,7 +83,7 @@ class CommentService(
         if (size !in 1..MAX_LIMIT) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
         }
-        val after = cursor?.let(IdCursor::decode) ?: START
+        val after = cursor?.let(cursors::decode) ?: START
         if (!posts.exists(postId)) throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
 
         val fetched = comments.findByPostIdAndParentIdIsNullAndIdGreaterThanOrderById(postId, after, PageRequest.ofSize(size + 1))
@@ -96,7 +97,7 @@ class CommentService(
         fun build(comment: Comment): CommentResponse =
             comment.toResponse(authors, mine[comment.getId()] ?: 0, childrenOf[comment.getId()].orEmpty().map(::build))
 
-        return CommentPageResponse(roots.map(::build), if (fetched.size > size) IdCursor.encode(roots.last().getId()) else null)
+        return CommentPageResponse(roots.map(::build), if (fetched.size > size) cursors.encode(roots.last().getId()) else null)
     }
 
     /** The post of a comment, for the course restriction on votes (404 `comment_not_found` when absent). */
