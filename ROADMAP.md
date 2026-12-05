@@ -68,6 +68,7 @@ Fatias:
 
 - `packages/web` (React + Vite), Authorization Code + PKCE contra o Keycloak, sem segredo no cliente.
 - Telas para feed, post, comentários, votos, moderação (estados vazio, carregando, erro e não autorizado).
+- Anexos: o front remove os metadados (EXIF, localização GPS) de imagens antes do upload e avisa que vídeos e PDFs são publicados como enviados; a API não limpa metadados (plano `attachments`).
 - Corpo de posts e comentários em Markdown (AD-039): o front não renderiza HTML nem imagem, e exibe links como links, sem player, miniatura ou prévia de conteúdo externo.
 - Proxy reverso **Caddy** na frente de tudo (`packages/infra/caddy/Caddyfile`): `reverse_proxy` para a API (`/api`, `/docs`), para o Keycloak (host próprio) e arquivos estáticos da SPA com fallback para `index.html`; **TLS** automático (Let's Encrypt) com redirecionamento de HTTP para HTTPS; **rate limit por IP** (plugin `mholt/caddy-ratelimit`, imagem do Caddy construída com `xcaddy`): limite folgado em `/api` (rede universitária com NAT) e limite baixo no endpoint de token do Keycloak. A API passa a confiar nos cabeçalhos do proxy (`server.forward-headers-strategy=framework`) e o Keycloak é configurado para proxy (`KC_PROXY_HEADERS=xforwarded`, `KC_HOSTNAME`, `KC_HTTP_ENABLED=true`); só o Caddy expõe portas. Se o provedor escolhido oferecer balanceador com TLS gerenciado, o plano decide se o Caddy ainda é necessário.
 - Imagem Docker da API e deploy (provedor ainda não escolhido; decidir no início da fase).
