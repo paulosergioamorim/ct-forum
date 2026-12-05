@@ -7,7 +7,9 @@ import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.content.Mentions
 import br.edu.ctforum.content.PostEdited
+import br.edu.ctforum.content.PostExportDto
 import br.edu.ctforum.content.PostPublished
+import br.edu.ctforum.content.VoteExportDto
 import br.edu.ctforum.content.attachment.AttachmentDto
 import br.edu.ctforum.content.attachment.AttachmentService
 import br.edu.ctforum.content.category.CategoryService
@@ -60,6 +62,18 @@ class PostServiceImpl(
         events.publish(PostPublished(post.getId(), authorSub, mentions.resolve(accepted, authorSub), post.createdAt))
         return toResponse(post, authorSub)
     }
+
+    @Transactional(readOnly = true)
+    override fun exportOf(authorSub: UUID): List<PostExportDto> =
+        posts.findByAuthorSubOrderById(authorSub).map {
+            PostExportDto(it.getId(), it.categoryId, it.title, it.body, it.status, it.createdAt, it.editedAt)
+        }
+
+    @Transactional(readOnly = true)
+    override fun votesOf(userSub: UUID): List<VoteExportDto> =
+        votes.findByUserSubOrderByCreatedAtAscPostIdAsc(userSub).map {
+            VoteExportDto("POST", it.postId, it.value.toInt(), it.createdAt)
+        }
 
     @Transactional(readOnly = true)
     override fun exists(id: UUID): Boolean = posts.existsById(id)

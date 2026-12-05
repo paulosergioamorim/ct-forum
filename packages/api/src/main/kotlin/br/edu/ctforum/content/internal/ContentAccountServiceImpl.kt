@@ -2,12 +2,27 @@ package br.edu.ctforum.content.internal
 
 import br.edu.ctforum.content.ContentAccountService
 import br.edu.ctforum.content.ContentExportDto
+import br.edu.ctforum.content.attachment.AttachmentService
+import br.edu.ctforum.content.comment.CommentService
+import br.edu.ctforum.content.post.PostService
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 @Service
-class ContentAccountServiceImpl : ContentAccountService {
-    override fun export(sub: UUID): ContentExportDto = TODO("S1")
+class ContentAccountServiceImpl(
+    private val posts: PostService,
+    private val comments: CommentService,
+    private val attachments: AttachmentService,
+) : ContentAccountService {
+    @Transactional(readOnly = true)
+    override fun export(sub: UUID): ContentExportDto =
+        ContentExportDto(
+            posts.exportOf(sub),
+            comments.exportOf(sub),
+            (posts.votesOf(sub) + comments.votesOf(sub)).sortedBy { it.createdAt },
+            attachments.exportOf(sub),
+        )
 
     override fun erase(
         sub: UUID,

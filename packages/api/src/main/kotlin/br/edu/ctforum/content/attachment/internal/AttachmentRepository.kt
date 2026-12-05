@@ -13,6 +13,9 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         ownerSub: UUID,
     ): Attachment?
 
+    /** Every file of this owner, oldest first. */
+    fun findByOwnerSubOrderById(ownerSub: UUID): List<Attachment>
+
     /** The files a post has in some states, in their order. */
     @Query(
         """

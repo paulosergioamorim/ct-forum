@@ -46,6 +46,21 @@ interface ReportCaseRepository : JpaRepository<ReportCase, UUID> {
         @Param("details") details: String?,
     ): Int
 
+    /** The reports one user made, oldest first. One statement. */
+    @Query(
+        value = """
+            SELECT target_type AS "targetType", target_id AS "targetId", reason AS "reason", details AS "details",
+                   created_at AS "createdAt"
+            FROM report
+            WHERE reporter_sub = :reporter
+            ORDER BY created_at, id
+        """,
+        nativeQuery = true,
+    )
+    fun reportsBy(
+        @Param("reporter") reporter: UUID,
+    ): List<OwnReportRow>
+
     /** Closes an OPEN case once (AD-012): 1 when this call closed it, 0 when it was already resolved (criterion 51). */
     @Modifying
     @Query(
@@ -131,6 +146,15 @@ interface CaseRow {
     val reportCount: Long
     val firstReportedAt: Instant
     val lastReportedAt: Instant
+}
+
+/** A report as the user who made it sees it. */
+interface OwnReportRow {
+    val targetType: String
+    val targetId: UUID
+    val reason: String
+    val details: String?
+    val createdAt: Instant
 }
 
 interface ReasonCountRow {

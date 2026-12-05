@@ -49,3 +49,4 @@ forum:
     vote: { capacity: 60, refill-period: PT1S }
     report: { capacity: 5, refill-period: PT2M }
     upload: { capacity: 20, refill-period: PT30S }
+    export: { capacity: 3, refill-period: PT20M }

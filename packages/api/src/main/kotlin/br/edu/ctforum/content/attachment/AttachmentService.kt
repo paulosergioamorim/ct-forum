@@ -1,5 +1,6 @@
 package br.edu.ctforum.content.attachment
 
+import br.edu.ctforum.content.AttachmentExportDto
 import java.util.UUID
 
 /** What the other units may do with the files of posts. */
@@ -45,4 +46,10 @@ interface AttachmentService {
 
     /** The files on a post, in their order, each with a download url valid for 5 minutes. One statement. */
     fun ofPost(postId: UUID): List<AttachmentDto>
+
+    /**
+     * Every file of [ownerSub] that still has a row, in any state, oldest first. One that is on a post, ready or retained
+     * carries a download url valid for 5 minutes. One statement.
+     */
+    fun exportOf(ownerSub: UUID): List<AttachmentExportDto>
 }

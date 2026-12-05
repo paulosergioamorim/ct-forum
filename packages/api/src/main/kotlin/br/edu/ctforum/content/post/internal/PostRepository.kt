@@ -90,6 +90,9 @@ interface PostRepository : JpaRepository<Post, UUID> {
         page: Pageable,
     ): List<Post>
 
+    /** Every post of this author, in any state, oldest first. */
+    fun findByAuthorSubOrderById(authorSub: UUID): List<Post>
+
     /**
      * The post with its row locked until commit: for a change that writes the entity, so it cannot undo a removal made
      * meanwhile, and two changes of its files do not mix.

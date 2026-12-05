@@ -12,6 +12,7 @@ data class RateLimitProperties(
     val vote: Limit = Limit(60, Duration.ofSeconds(1)),
     val report: Limit = Limit(5, Duration.ofMinutes(2)),
     val upload: Limit = Limit(20, Duration.ofSeconds(30)),
+    val export: Limit = Limit(3, Duration.ofMinutes(20)),
 ) {
     data class Limit(
         val capacity: Long,
@@ -25,6 +26,7 @@ data class RateLimitProperties(
             RateLimitAction.VOTE -> vote
             RateLimitAction.REPORT -> report
             RateLimitAction.UPLOAD -> upload
+            RateLimitAction.EXPORT -> export
         }
 }
 

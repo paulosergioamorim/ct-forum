@@ -2,6 +2,8 @@ package br.edu.ctforum.content.post
 
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.content.PostExportDto
+import br.edu.ctforum.content.VoteExportDto
 import java.util.UUID
 
 /** What the other units may ask about posts and do to them. */
@@ -23,6 +25,12 @@ interface PostService {
      * is as [ContentTargetDto] describes it.
      */
     fun targets(ids: Collection<UUID>): Map<UUID, ContentTargetDto>
+
+    /** Every post [authorSub] wrote, in any state and with its text, oldest first. One statement. */
+    fun exportOf(authorSub: UUID): List<PostExportDto>
+
+    /** Every vote [userSub] has on posts, oldest first. One statement. */
+    fun votesOf(userSub: UUID): List<VoteExportDto>
 
     /** Moderator removal: 404 `post_not_found` when absent, 409 `content_removed` when it was not `ACTIVE`. */
     fun removeByModerator(id: UUID)

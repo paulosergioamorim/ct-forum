@@ -58,6 +58,8 @@ interface CommentVoteRepository : JpaRepository<CommentVote, CommentVoteId> {
         @Param("comment") comment: UUID,
     ): Int
 
+    fun findByUserSubOrderByCreatedAtAscCommentIdAsc(userSub: UUID): List<CommentVote>
+
     @Query("SELECT v FROM CommentVote v WHERE v.userSub = :user AND v.commentId IN :comments")
     fun findByUserAndComments(
         @Param("user") user: UUID,

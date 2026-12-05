@@ -1,5 +1,6 @@
 package br.edu.ctforum.content.attachment.internal
 
+import br.edu.ctforum.content.AttachmentExportDto
 import br.edu.ctforum.content.attachment.AttachmentDto
 import br.edu.ctforum.content.attachment.AttachmentService
 import br.edu.ctforum.shared.ApiException
@@ -122,6 +123,23 @@ class AttachmentServiceImpl(
     @Transactional(readOnly = true)
     override fun ofPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, ON_POST).map { it.toDto() }
 
+    @Transactional(readOnly = true)
+    override fun exportOf(ownerSub: UUID): List<AttachmentExportDto> =
+        attachments.findByOwnerSubOrderById(ownerSub).map {
+            val download = if (it.status in DOWNLOADABLE_BY_OWNER) it.toDto() else null
+            AttachmentExportDto(
+                it.getId(),
+                it.postId,
+                it.fileName,
+                it.contentType,
+                it.size,
+                it.status.name,
+                it.createdAt,
+                download?.url,
+                download?.urlExpiresAt,
+            )
+        }
+
     private fun Attachment.toDto() =
         AttachmentDto(
             getId(),
@@ -208,5 +226,7 @@ private val EVIDENCE_LIFETIME: Duration = Duration.ofDays(90)
 private val ON_POST = setOf(AttachmentStatus.LINKED)
 
 private val EVIDENCE = setOf(AttachmentStatus.LINKED, AttachmentStatus.RETAINED)
+
+private val DOWNLOADABLE_BY_OWNER = setOf(AttachmentStatus.READY, AttachmentStatus.LINKED, AttachmentStatus.RETAINED)
 
 private val OWNED = setOf(AttachmentStatus.PENDING, AttachmentStatus.READY, AttachmentStatus.LINKED)
