@@ -2017,7 +2017,7 @@
         },
         "responses" : {
           "400" : {
-            "description" : "Invalid body or neither title nor body sent (`validation_failed`), or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), or a bare address of another scheme (`link_not_allowed`)",
+            "description" : "Invalid body or none of title, body and attachmentIds sent (`validation_failed`), or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), or a bare address of another scheme (`link_not_allowed`)",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2057,7 +2057,7 @@
             }
           },
           "422" : {
-            "description" : "More than 15 minutes after creation (code `edit_window_closed`)",
+            "description" : "More than 15 minutes after creation (`edit_window_closed`), an attachment cannot be used (`attachment_not_usable`) or more than 5 attachments or 1 video (`attachment_limit_exceeded`)",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2827,6 +2827,72 @@
           "keycloak" : [ ]
         } ]
       }
+    },
+    "/api/v1/moderation/posts/{id}/attachments" : {
+      "get" : {
+        "tags" : [ "post-controller" ],
+        "operationId" : "attachmentsForModeration",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "403" : {
+            "description" : "Not a moderator or admin",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PostAttachmentResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown post (code `post_not_found`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PostAttachmentResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
     }
   },
   "components" : {
@@ -3242,6 +3308,14 @@
             "description" : "Markdown: CommonMark with the GFM tables, strikethrough and automatic links. Outside code, HTML, images and bare addresses of a scheme other than http, https or mailto are refused, and the address of a link with such a scheme is removed, so the stored body can differ from this one.",
             "maxLength" : 10000,
             "minLength" : 0
+          },
+          "attachmentIds" : {
+            "type" : [ "array", "null" ],
+            "description" : "The whole new list of attachments, in the order shown; `[]` removes all, left out keeps them",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },

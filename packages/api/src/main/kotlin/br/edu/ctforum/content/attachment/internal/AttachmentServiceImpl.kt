@@ -88,11 +88,39 @@ class AttachmentServiceImpl(
         ids.withIndex().sortedBy { it.value }.forEach { (position, id) ->
             if (attachments.link(id, ownerSub, postId, position) != 1) throw notUsable()
         }
-        requireWithinLimits(attachments.findOfPost(postId, AttachmentStatus.LINKED))
+        // Only the files asked for: in [replace] the ones being left out are still on the post here.
+        requireWithinLimits(attachments.findOfPost(postId, ON_POST).filter { it.getId() in ids })
+    }
+
+    /**
+     * [link] runs first on the whole requested list, so what it refuses is refused before any file is touched; what it
+     * does not name is then discarded.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun replace(
+        postId: UUID,
+        ownerSub: UUID,
+        ids: List<UUID>,
+    ) {
+        link(postId, ownerSub, ids)
+        if (ids.isEmpty()) discardOfPost(postId) else attachments.discardLeftOut(postId, ids, now())
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun discardOfPost(postId: UUID) {
+        attachments.discardOfPost(postId, now())
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun retain(postId: UUID) {
+        attachments.retainOfPost(postId, now().plus(EVIDENCE_LIFETIME))
     }
 
     @Transactional(readOnly = true)
-    override fun ofPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, AttachmentStatus.LINKED).map { it.toDto() }
+    override fun evidenceOfPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, EVIDENCE).map { it.toDto() }
+
+    @Transactional(readOnly = true)
+    override fun ofPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, ON_POST).map { it.toDto() }
 
     private fun Attachment.toDto() =
         AttachmentDto(
@@ -107,7 +135,7 @@ class AttachmentServiceImpl(
     /** The type was checked before the row was written. */
     private val Attachment.type: AttachmentType get() = requireNotNull(AttachmentType.of(contentType))
 
-    /** [files] is everything one post would hold (criterion 15). The refusal undoes the caller's transaction. */
+    /** [files] is everything the post is to hold (criterion 15). The refusal undoes the caller's transaction. */
     private fun requireWithinLimits(files: List<Attachment>) {
         if (files.size > MAX_PER_POST || files.count { it.type.isVideo } > MAX_VIDEOS_PER_POST) {
             throw refused(
@@ -173,5 +201,12 @@ private const val QUOTA_BYTES = 500L * 1024 * 1024
 
 private const val MAX_PER_POST = 5
 private const val MAX_VIDEOS_PER_POST = 1
+
+/** How long the files of a post removed by a moderator are kept. */
+private val EVIDENCE_LIFETIME: Duration = Duration.ofDays(90)
+
+private val ON_POST = setOf(AttachmentStatus.LINKED)
+
+private val EVIDENCE = setOf(AttachmentStatus.LINKED, AttachmentStatus.RETAINED)
 
 private val OWNED = setOf(AttachmentStatus.PENDING, AttachmentStatus.READY, AttachmentStatus.LINKED)

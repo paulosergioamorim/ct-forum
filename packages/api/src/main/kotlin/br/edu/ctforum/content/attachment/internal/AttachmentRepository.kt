@@ -13,17 +13,17 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         ownerSub: UUID,
     ): Attachment?
 
-    /** The files a post has in one state, in their order. */
+    /** The files a post has in some states, in their order. */
     @Query(
         """
         SELECT a FROM Attachment a
-        WHERE a.postId = :postId AND a.status = :status
+        WHERE a.postId = :postId AND a.status IN :statuses
         ORDER BY a.position
         """,
     )
     fun findOfPost(
         postId: UUID,
-        status: AttachmentStatus,
+        statuses: Collection<AttachmentStatus>,
     ): List<Attachment>
 
     /**
@@ -73,7 +73,8 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     ): Int
 
     /**
-     * One conditional UPDATE (AD-012): of two posts asking for the same file, the second finds it `LINKED`. Native
+     * One conditional UPDATE (AD-012): of two posts asking for the same file, the second finds it `LINKED` elsewhere.
+     * A file the post already has only takes its new position. Native
      * because the entity never writes `post_id` and `position`; it does not clear the persistence context, which still
      * holds the post being written.
      */
@@ -81,7 +82,8 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     @Query(
         """
         UPDATE attachment SET status = 'LINKED', post_id = :postId, position = :position, purge_at = NULL
-        WHERE id = :id AND owner_sub = :ownerSub AND status = 'READY'
+        WHERE id = :id AND owner_sub = :ownerSub
+            AND (status = 'READY' OR (status = 'LINKED' AND post_id = :postId))
         """,
         nativeQuery = true,
     )
@@ -90,5 +92,72 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         ownerSub: UUID,
         postId: UUID,
         position: Int,
+    ): Int
+
+    /** Discards every file on the post. */
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'DISCARDED', a.purgeAt = :now
+        WHERE a.postId = :postId AND a.status = 'LINKED'
+        """,
+    )
+    fun discardOfPost(
+        postId: UUID,
+        now: Instant,
+    ): Int
+
+    /** Discards the files on the post that are not in [kept], which must not be empty. */
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'DISCARDED', a.purgeAt = :now
+        WHERE a.postId = :postId AND a.status = 'LINKED' AND a.id NOT IN :kept
+        """,
+    )
+    fun discardLeftOut(
+        postId: UUID,
+        kept: Collection<UUID>,
+        now: Instant,
+    ): Int
+
+    /** Keeps every file on the post until [purgeAt]. */
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'RETAINED', a.purgeAt = :purgeAt
+        WHERE a.postId = :postId AND a.status = 'LINKED'
+        """,
+    )
+    fun retainOfPost(
+        postId: UUID,
+        purgeAt: Instant,
+    ): Int
+
+    /** The files the cleanup may delete at [now]: past their end date, and their upload url past its own. */
+    @Query(
+        """
+        SELECT a FROM Attachment a
+        WHERE a.purgeAt <= :now AND a.uploadExpiresAt <= :now
+        ORDER BY a.purgeAt
+        """,
+    )
+    fun findDue(now: Instant): List<Attachment>
+
+    /**
+     * Takes a due file for deletion, committed at once: 1 when it is still due, and from then on nobody can confirm or
+     * link it; 0 when a confirmation or a post got there first (AD-012).
+     */
+    @Transactional
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'DISCARDED'
+        WHERE a.id = :id AND a.purgeAt <= :now AND a.uploadExpiresAt <= :now
+        """,
+    )
+    fun claim(
+        id: UUID,
+        now: Instant,
     ): Int
 }

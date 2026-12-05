@@ -1,8 +1,10 @@
 package br.edu.ctforum.content.post.internal
 
 import br.edu.ctforum.content.ContentStatus
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -87,6 +89,16 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("id") id: UUID,
         page: Pageable,
     ): List<Post>
+
+    /**
+     * The post with its row locked until commit: for a change that writes the entity, so it cannot undo a removal made
+     * meanwhile, and two changes of its files do not mix.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Post p WHERE p.id = :id")
+    fun findForUpdate(
+        @Param("id") id: UUID,
+    ): Post?
 
     /** Moderator removal as one conditional UPDATE (AD-012): 1 when it changed an `ACTIVE` row, 0 otherwise. */
     @Modifying

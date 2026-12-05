@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
@@ -86,6 +87,57 @@ class AttachmentControllerTest {
                 jsonPath("$.attachments[0].url") { exists() }
                 jsonPath("$.attachments[0].urlExpiresAt") { exists() }
             }
+    }
+
+    @Test
+    fun `an edit of the attachments alone goes through HTTP`() {
+        val auth = bearer("STUDENT")
+        val upload = json("/api/v1/attachments", auth, ask, 201)
+        val id = upload["id"].asString()
+        val headers = upload["uploadHeaders"].properties().associate { it.key to it.value.asString() }
+        assertEquals(200, Uploads.put(upload["uploadUrl"].asString(), headers, SampleFiles.png()))
+        json("/api/v1/attachments/$id/confirm", auth, "{}", 200)
+        val post = json("/api/v1/categories/${category()}/posts", auth, """{"title":"Sem foto"}""", 201)["id"].asString()
+
+        fun change(body: String) =
+            mvc.patch("/api/v1/posts/$post") {
+                header("Authorization", auth)
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+            }
+        change("""{"attachmentIds":["$id"]}""").andExpect {
+            status { isOk() }
+            jsonPath("$.attachments[0].id") { value(id) }
+            jsonPath("$.editedAt") { exists() }
+        }
+        change("""{"title":"Com foto","attachmentIds":null}""").andExpect { jsonPath("$.attachments[0].id") { value(id) } }
+        change("""{"attachmentIds":[null]}""").andExpect { status { isBadRequest() } }
+        change("""{"attachmentIds":[]}""").andExpect {
+            status { isOk() }
+            jsonPath("$.attachments") { isEmpty() }
+        }
+    }
+
+    @Test
+    fun `criterion 23 - only moderators and admins list the attachments of a post for moderation`() {
+        val post = json("/api/v1/categories/${category()}/posts", bearer("STUDENT"), """{"title":"Sem foto"}""", 201)["id"].asString()
+
+        fun list(
+            auth: String?,
+            id: String = post,
+        ) = mvc.get("/api/v1/moderation/posts/$id/attachments") { auth?.let { header("Authorization", it) } }
+        list(null).andExpect { status { isUnauthorized() } }
+        list(bearer("STUDENT")).andExpect { status { isForbidden() } }
+        listOf("MODERATOR", "ADMIN").forEach { role ->
+            list(bearer(role)).andExpect {
+                status { isOk() }
+                jsonPath("$") { isEmpty() }
+            }
+        }
+        list(bearer("MODERATOR"), UUID.randomUUID().toString()).andExpect {
+            status { isNotFound() }
+            jsonPath("$.code") { value("post_not_found") }
+        }
     }
 
     @Test
