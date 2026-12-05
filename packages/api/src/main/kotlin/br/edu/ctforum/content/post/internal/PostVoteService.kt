@@ -1,10 +1,8 @@
-package br.edu.ctforum.content.post
+package br.edu.ctforum.content.post.internal
 
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.VoteResponse
 import br.edu.ctforum.content.category.CategoryService
-import br.edu.ctforum.content.post.internal.PostRepository
-import br.edu.ctforum.content.post.internal.PostVoteRepository
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -21,6 +19,7 @@ class PostVoteService(
     private val posts: PostRepository,
     private val votes: PostVoteRepository,
     private val categories: CategoryService,
+    private val policy: ContentPolicy,
 ) {
     @Transactional
     fun vote(
@@ -68,7 +67,7 @@ class PostVoteService(
             posts.findById(postId).orElseThrow {
                 ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
             }
-        if (!ContentPolicy.isVisible(post.status)) {
+        if (!policy.isVisible(post.status)) {
             throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
         }
         return post.categoryId

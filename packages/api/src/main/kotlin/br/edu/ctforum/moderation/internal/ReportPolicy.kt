@@ -13,11 +13,12 @@ object ReportPolicy {
         authorSub: UUID,
         reporterSub: UUID,
         status: ContentStatus,
+        content: ContentPolicy,
     ) {
         if (authorSub == reporterSub) {
             throw ApiException(HttpStatus.FORBIDDEN, "cannot_report_own", "You cannot report your own content.")
         }
-        ContentPolicy.requireActive(status)
+        content.requireActive(status)
     }
 
     fun alreadyReported() = ApiException(HttpStatus.CONFLICT, "already_reported", "You already reported this content.")

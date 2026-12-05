@@ -1,14 +1,18 @@
 package br.edu.ctforum.content.markdown
 
-import br.edu.ctforum.content.ContentPolicy
-import br.edu.ctforum.content.Markdown
+import br.edu.ctforum.content.MarkdownSource
+import br.edu.ctforum.content.internal.ContentPolicyImpl
+import br.edu.ctforum.content.internal.MarkdownImpl
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals
 
 /** Plan markdown S1, criteria 1-6: where a mention counts in a Markdown body. */
 class MarkdownMentionTest {
-    private fun nicknames(body: String) = ContentPolicy.mentionedNicknames(body)
+    private val markdown = MarkdownImpl()
+    private val policy = ContentPolicyImpl(markdown)
+
+    private fun nicknames(body: String) = policy.mentionedNicknames(body)
 
     private fun assertNobody(vararg bodies: String) = bodies.forEach { assertEquals(emptyList(), nicknames(it), it) }
 
@@ -85,7 +89,7 @@ class MarkdownMentionTest {
         fun added(
             before: String,
             after: String,
-        ) = ContentPolicy.addedNicknames(nicknames(before), nicknames(after))
+        ) = policy.addedNicknames(nicknames(before), nicknames(after))
 
         assertEquals(listOf("ana"), added("`@ana`", "@ana"))
         assertEquals(emptyList(), added("@ana", "**@ana**"))
@@ -98,18 +102,18 @@ class MarkdownMentionTest {
         val owners = (1..12).associate { "u$it" to UUID.randomUUID() }
         val body = "`@u12` " + (1..11).joinToString("\n- ") { "@u$it" }
 
-        val mentioned = ContentPolicy.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), owners.getValue("u11"))
+        val mentioned = policy.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), owners.getValue("u11"))
 
         assertEquals((1..11).map { owners.getValue("u$it") }, mentioned.toList())
     }
 
     @Test
     fun `criterion 6 - only the blank lines at the start and the space at the end are removed`() {
-        assertEquals("    @ana", Markdown.trim("\n    @ana\n\n"))
-        assertEquals("    @ana", Markdown.trim(" \t\r\n\r\n    @ana  "))
-        assertEquals("  oi\n\n    x", Markdown.trim("  oi\n\n    x \n"))
-        assertEquals("", Markdown.trim("  \n \r\n\t "))
-        assertEquals("", Markdown.trim(""))
+        assertEquals("    @ana", MarkdownSource("\n    @ana\n\n").trimmed)
+        assertEquals("    @ana", MarkdownSource(" \t\r\n\r\n    @ana  ").trimmed)
+        assertEquals("  oi\n\n    x", MarkdownSource("  oi\n\n    x \n").trimmed)
+        assertEquals("", MarkdownSource("  \n \r\n\t ").trimmed)
+        assertEquals("", MarkdownSource("").trimmed)
     }
 
     @Test

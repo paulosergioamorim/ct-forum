@@ -1,7 +1,7 @@
 package br.edu.ctforum.integration.notification
 
 import br.edu.ctforum.content.CommentPublished
-import br.edu.ctforum.content.comment.CommentService
+import br.edu.ctforum.content.comment.internal.CommentServiceImpl
 import br.edu.ctforum.shared.DomainEvents
 import br.edu.ctforum.shared.internal.FailedEventResubmission
 import br.edu.ctforum.support.IntegrationTest
@@ -42,7 +42,7 @@ class NotificationListenerDeliveryTest : ServiceNotificationFixture() {
     lateinit var events: DomainEvents
 
     @Autowired
-    lateinit var comments: CommentService
+    lateinit var comments: CommentServiceImpl
 
     @Autowired
     lateinit var transactionManager: PlatformTransactionManager

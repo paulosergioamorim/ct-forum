@@ -9,6 +9,6 @@ data class VoteResponse(
 )
 
 /** `value` must be 1 or -1; the service rejects anything else with `validation_failed`. */
-class VoteRequest(
+data class VoteRequest(
     @field:NotNull val value: Int?,
 )

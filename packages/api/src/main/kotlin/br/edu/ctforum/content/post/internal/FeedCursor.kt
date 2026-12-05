@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.post
+package br.edu.ctforum.content.post.internal
 
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus

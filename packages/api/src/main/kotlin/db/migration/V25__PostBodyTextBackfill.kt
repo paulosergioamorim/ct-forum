@@ -2,7 +2,7 @@
 
 package db.migration
 
-import br.edu.ctforum.content.Markdown
+import br.edu.ctforum.content.internal.MarkdownImpl
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
 import java.util.UUID
@@ -14,6 +14,7 @@ import java.util.UUID
 @Suppress("ClassName", "ktlint:standard:class-naming")
 class V25__PostBodyTextBackfill : BaseJavaMigration() {
     override fun migrate(context: Context) {
+        val markdown = MarkdownImpl()
         val connection = context.connection
         val select = connection.prepareStatement("SELECT id, body FROM post WHERE id > ? ORDER BY id LIMIT $BATCH")
         val update = connection.prepareStatement("UPDATE post SET body_text = ? WHERE id = ?")
@@ -26,7 +27,7 @@ class V25__PostBodyTextBackfill : BaseJavaMigration() {
                     select.executeQuery().use { rows ->
                         while (rows.next()) {
                             after = rows.getObject(1, UUID::class.java)
-                            update.setString(1, Markdown.plainText(rows.getString(2)))
+                            update.setString(1, markdown.plainText(rows.getString(2)))
                             update.setObject(2, after)
                             update.addBatch()
                             read++

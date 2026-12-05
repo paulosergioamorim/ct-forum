@@ -1,6 +1,7 @@
 package br.edu.ctforum.moderation
 
 import br.edu.ctforum.content.ContentModerationService
+import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.moderation.internal.ReportCaseRepository
 import br.edu.ctforum.moderation.internal.ReportPolicy
@@ -15,6 +16,7 @@ import java.util.UUID
 class ReportService(
     private val content: ContentModerationService,
     private val cases: ReportCaseRepository,
+    private val policy: ContentPolicy,
 ) {
     @Transactional
     fun reportPost(
@@ -52,7 +54,7 @@ class ReportService(
         reason: ReportReason,
         details: String?,
     ) {
-        ReportPolicy.requireReportable(target.authorSub, reporterSub, target.status)
+        ReportPolicy.requireReportable(target.authorSub, reporterSub, target.status, policy)
         val caseId = cases.openOrGet(type.name, target.id)
         if (cases.insertReportIfAbsent(caseId, type.name, target.id, reporterSub, reason.name, details) == 0) {
             throw ReportPolicy.alreadyReported()

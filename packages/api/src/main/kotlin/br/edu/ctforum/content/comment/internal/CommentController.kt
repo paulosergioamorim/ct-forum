@@ -1,9 +1,9 @@
-package br.edu.ctforum.content.comment
+package br.edu.ctforum.content.comment.internal
 
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.BODY_FORMAT
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.Markdown
+import br.edu.ctforum.content.MarkdownSource
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
@@ -63,7 +63,7 @@ class CreateCommentRequest(
     @field:NotNull
     @field:Schema(description = BODY_FORMAT)
     @field:Size(min = 1, max = 5000)
-    val body: String? = body?.let(Markdown::trim)
+    val body: String? = body?.let { MarkdownSource(it).trimmed }
 }
 
 class UpdateCommentRequest(
@@ -72,13 +72,13 @@ class UpdateCommentRequest(
     @field:NotNull
     @field:Schema(description = BODY_FORMAT)
     @field:Size(min = 1, max = 5000)
-    val body: String? = body?.let(Markdown::trim)
+    val body: String? = body?.let { MarkdownSource(it).trimmed }
 }
 
 @RestController
 @RequestMapping("/api/v1")
 class CommentController(
-    private val comments: CommentService,
+    private val comments: CommentServiceImpl,
 ) {
     @PostMapping("/posts/{postId}/comments", produces = ["application/json"])
     @ResponseStatus(HttpStatus.CREATED)

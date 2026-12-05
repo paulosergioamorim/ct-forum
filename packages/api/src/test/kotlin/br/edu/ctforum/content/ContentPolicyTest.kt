@@ -1,5 +1,7 @@
 package br.edu.ctforum.content
 
+import br.edu.ctforum.content.internal.ContentPolicyImpl
+import br.edu.ctforum.content.internal.MarkdownImpl
 import br.edu.ctforum.shared.ApiException
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -16,6 +18,8 @@ import kotlin.test.assertTrue
 
 /** The pure rules of `ContentPolicy`, no Spring. */
 class ContentPolicyTest {
+    private val policy = ContentPolicyImpl(MarkdownImpl())
+
     /** Pure rules, no Spring: authorship (criterion 15) and state (criterion 17). */
     @Nested
     inner class Authorship {
@@ -25,11 +29,11 @@ class ContentPolicyTest {
         private fun failure(
             actor: UUID,
             status: ContentStatus,
-        ) = assertFailsWith<ApiException> { ContentPolicy.requireAuthorOfActive(author, actor, status) }
+        ) = assertFailsWith<ApiException> { policy.requireAuthorOfActive(author, actor, status) }
 
         @Test
         fun `criterion 15 and 17 - the author of an active item may change it`() {
-            ContentPolicy.requireAuthorOfActive(author, author, ContentStatus.ACTIVE)
+            policy.requireAuthorOfActive(author, author, ContentStatus.ACTIVE)
         }
 
         @Test
@@ -57,9 +61,9 @@ class ContentPolicyTest {
 
         @Test
         fun `criterion 16 - only an active item shows its title, body and author`() {
-            assertTrue(ContentPolicy.isVisible(ContentStatus.ACTIVE))
-            assertFalse(ContentPolicy.isVisible(ContentStatus.DELETED_BY_AUTHOR))
-            assertFalse(ContentPolicy.isVisible(ContentStatus.REMOVED_BY_MODERATOR))
+            assertTrue(policy.isVisible(ContentStatus.ACTIVE))
+            assertFalse(policy.isVisible(ContentStatus.DELETED_BY_AUTHOR))
+            assertFalse(policy.isVisible(ContentStatus.REMOVED_BY_MODERATOR))
         }
     }
 
@@ -76,11 +80,11 @@ class ContentPolicyTest {
             elapsed: Duration,
             actor: UUID = author,
             status: ContentStatus = ContentStatus.ACTIVE,
-        ) = ContentPolicy.requireEditable(author, actor, status, createdAt, clockAfter(elapsed).instant())
+        ) = policy.requireEditable(author, actor, status, createdAt, clockAfter(elapsed).instant())
 
         @Test
         fun `criterion 6 - the window is one constant of 15 minutes`() {
-            assertEquals(Duration.ofMinutes(15), ContentPolicy.EDIT_WINDOW)
+            assertEquals(Duration.ofMinutes(15), ContentPolicyImpl.EDIT_WINDOW)
         }
 
         @Test
@@ -112,13 +116,13 @@ class ContentPolicyTest {
 
         @Test
         fun `criterion 4 - deleting is not bound by the window`() {
-            ContentPolicy.requireAuthorOfActive(author, author, ContentStatus.ACTIVE)
+            policy.requireAuthorOfActive(author, author, ContentStatus.ACTIVE)
         }
     }
 
     @Nested
     inner class Mention {
-        private fun nicknames(body: String) = ContentPolicy.mentionedNicknames(body)
+        private fun nicknames(body: String) = policy.mentionedNicknames(body)
 
         @Test
         fun `criterion 17 - a mention is an at sign at the start or after a non nickname character, without case`() {
@@ -139,7 +143,7 @@ class ContentPolicyTest {
             val owners = (1..12).associate { "u$it" to UUID.randomUUID() } + ("me" to author)
             val body = "@me @ghost @u1 @U1 " + (2..12).joinToString(" ") { "@u$it" }
 
-            val mentioned = ContentPolicy.mentionedUsers(nicknames(body), owners, author, null)
+            val mentioned = policy.mentionedUsers(nicknames(body), owners, author, null)
 
             assertEquals((1..10).map { owners.getValue("u$it") }, mentioned.toList())
         }
@@ -150,17 +154,17 @@ class ContentPolicyTest {
             val answered = owners.getValue("u1")
             val body = (1..12).joinToString(" ") { "@u$it" }
 
-            val mentioned = ContentPolicy.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), answered)
+            val mentioned = policy.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), answered)
 
             assertEquals((1..11).map { owners.getValue("u$it") }, mentioned.toList())
         }
 
         @Test
         fun `criterion 24 - an edit adds the nicknames the body did not have, without case, in the new order`() {
-            val added = ContentPolicy.addedNicknames(nicknames("@Ana @bia"), nicknames("@caio @ANA @duda @bia"))
+            val added = policy.addedNicknames(nicknames("@Ana @bia"), nicknames("@caio @ANA @duda @bia"))
 
             assertEquals(listOf("caio", "duda"), added)
-            assertEquals(emptyList(), ContentPolicy.addedNicknames(nicknames("@ana"), nicknames("sem ninguém")))
+            assertEquals(emptyList(), policy.addedNicknames(nicknames("@ana"), nicknames("sem ninguém")))
         }
     }
 
@@ -175,7 +179,7 @@ class ContentPolicyTest {
             course: UUID?,
             staff: Boolean = false,
         ): ApiException {
-            val e = assertFailsWith<ApiException> { ContentPolicy.requireCourseAllowed(allowed, course, staff) }
+            val e = assertFailsWith<ApiException> { policy.requireCourseAllowed(allowed, course, staff) }
             assertEquals(HttpStatus.FORBIDDEN, e.status)
             assertEquals("course_not_allowed", e.code)
             return e
@@ -183,14 +187,14 @@ class ContentPolicyTest {
 
         @Test
         fun `criterion 28 - an empty list is an open category, with or without a course`() {
-            ContentPolicy.requireCourseAllowed(emptySet(), null, false)
-            ContentPolicy.requireCourseAllowed(emptySet(), ads, false)
+            policy.requireCourseAllowed(emptySet(), null, false)
+            policy.requireCourseAllowed(emptySet(), ads, false)
         }
 
         @Test
         fun `criterion 27 - a course in the list is accepted, also when the list has several`() {
-            ContentPolicy.requireCourseAllowed(setOf(ads), ads, false)
-            ContentPolicy.requireCourseAllowed(setOf(ads, law), law, false)
+            policy.requireCourseAllowed(setOf(ads), ads, false)
+            policy.requireCourseAllowed(setOf(ads, law), law, false)
         }
 
         @Test
@@ -202,8 +206,8 @@ class ContentPolicyTest {
 
         @Test
         fun `criterion 29 - staff skip the check`() {
-            ContentPolicy.requireCourseAllowed(setOf(ads), null, true)
-            ContentPolicy.requireCourseAllowed(setOf(ads), law, true)
+            policy.requireCourseAllowed(setOf(ads), null, true)
+            policy.requireCourseAllowed(setOf(ads), law, true)
         }
     }
 
@@ -212,27 +216,27 @@ class ContentPolicyTest {
     inner class CommentRules {
         @Test
         fun `criterion 24 - a comment under a post is at depth 1`() {
-            assertEquals(1, ContentPolicy.childDepth(null))
+            assertEquals(1, policy.childDepth(null))
         }
 
         @Test
         fun `criterion 26 - a reply is one deeper than its parent, a parent at level 5 gives 6`() {
-            for (parent in 1..5) assertEquals(parent + 1, ContentPolicy.childDepth(parent))
-            assertEquals(6, ContentPolicy.MAX_DEPTH)
+            for (parent in 1..5) assertEquals(parent + 1, policy.childDepth(parent))
+            assertEquals(6, ContentPolicyImpl.MAX_DEPTH)
         }
 
         @Test
         fun `criterion 26 - a parent at level 6 gives 422 max_depth_exceeded`() {
-            val e = assertFailsWith<ApiException> { ContentPolicy.childDepth(6) }
+            val e = assertFailsWith<ApiException> { policy.childDepth(6) }
             assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, e.status)
             assertEquals("max_depth_exceeded", e.code)
         }
 
         @Test
         fun `criterion 27 - only an active post or parent accepts replies`() {
-            ContentPolicy.requireActive(ContentStatus.ACTIVE)
+            policy.requireActive(ContentStatus.ACTIVE)
             for (status in listOf(ContentStatus.DELETED_BY_AUTHOR, ContentStatus.REMOVED_BY_MODERATOR)) {
-                val e = assertFailsWith<ApiException> { ContentPolicy.requireActive(status) }
+                val e = assertFailsWith<ApiException> { policy.requireActive(status) }
                 assertEquals(HttpStatus.CONFLICT, e.status)
                 assertEquals("content_removed", e.code)
             }

@@ -1,9 +1,9 @@
-package br.edu.ctforum.content.post
+package br.edu.ctforum.content.post.internal
 
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.BODY_FORMAT
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.Markdown
+import br.edu.ctforum.content.MarkdownSource
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Parameter
@@ -78,7 +78,7 @@ data class SearchPage(
     val nextCursor: String?,
 )
 
-/** Text is trimmed before the length rules apply; the body keeps the indentation of its first line ([Markdown.trim]). */
+/** Text is trimmed before the length rules apply; the body keeps the indentation of its first line ([MarkdownSource]). */
 class CreatePostRequest(
     title: String?,
     body: String?,
@@ -89,7 +89,7 @@ class CreatePostRequest(
 
     @field:Schema(description = BODY_FORMAT)
     @field:Size(max = 10000)
-    val body: String? = body?.let(Markdown::trim)
+    val body: String? = body?.let { MarkdownSource(it).trimmed }
 }
 
 class UpdatePostRequest(
@@ -101,13 +101,13 @@ class UpdatePostRequest(
 
     @field:Schema(description = BODY_FORMAT)
     @field:Size(max = 10000)
-    val body: String? = body?.let(Markdown::trim)
+    val body: String? = body?.let { MarkdownSource(it).trimmed }
 }
 
 @RestController
 @RequestMapping("/api/v1")
 class PostController(
-    private val posts: PostService,
+    private val posts: PostServiceImpl,
 ) {
     @PostMapping("/categories/{categoryId}/posts", produces = ["application/json"])
     @ResponseStatus(HttpStatus.CREATED)

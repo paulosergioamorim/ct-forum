@@ -1,11 +1,11 @@
 package br.edu.ctforum.integration.content.category
 
-import br.edu.ctforum.content.category.CategoryService
-import br.edu.ctforum.content.comment.CommentService
-import br.edu.ctforum.content.comment.CommentVoteService
-import br.edu.ctforum.content.post.FeedSort
-import br.edu.ctforum.content.post.PostService
-import br.edu.ctforum.content.post.PostVoteService
+import br.edu.ctforum.content.category.internal.CategoryServiceImpl
+import br.edu.ctforum.content.comment.internal.CommentServiceImpl
+import br.edu.ctforum.content.comment.internal.CommentVoteService
+import br.edu.ctforum.content.post.internal.FeedSort
+import br.edu.ctforum.content.post.internal.PostServiceImpl
+import br.edu.ctforum.content.post.internal.PostVoteService
 import br.edu.ctforum.profile.internal.CourseServiceImpl
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.support.ContentFixture
@@ -26,10 +26,10 @@ import kotlin.test.assertEquals
 @Import(TestJwtConfig::class)
 class CategoryServiceCourseTest {
     @Autowired
-    lateinit var categories: CategoryService
+    lateinit var categories: CategoryServiceImpl
 
     @Autowired
-    lateinit var posts: PostService
+    lateinit var posts: PostServiceImpl
 
     @Autowired
     lateinit var profiles: ProfileServiceImpl
@@ -43,7 +43,7 @@ class CategoryServiceCourseTest {
     lateinit var courses: CourseServiceImpl
 
     @Autowired
-    lateinit var comments: CommentService
+    lateinit var comments: CommentServiceImpl
 
     @Autowired
     lateinit var postVotes: PostVoteService

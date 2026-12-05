@@ -1,14 +1,15 @@
 package br.edu.ctforum.content.markdown
 
-import br.edu.ctforum.content.ContentTargetDto
-import br.edu.ctforum.content.Markdown
+import br.edu.ctforum.content.internal.MarkdownImpl
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 
 /** Plan markdown S4, criteria 19-21: the body as it reads. */
 class MarkdownPlainTextTest {
+    private val markdown = MarkdownImpl()
+
     private fun assertReads(vararg cases: Pair<String, String>) =
-        cases.forEach { (body, text) -> assertEquals(text, Markdown.plainText(body), body) }
+        cases.forEach { (body, text) -> assertEquals(text, markdown.plainText(body), body) }
 
     @Test
     fun `criterion 19 - no Markdown and no link address, blocks separated by one space`() {
@@ -39,8 +40,8 @@ class MarkdownPlainTextTest {
 
     @Test
     fun `criterion 21 - the cut keeps at most 200 characters and no half character`() {
-        assertEquals("a".repeat(200), ContentTargetDto.cut("a".repeat(201)))
-        assertEquals("a".repeat(199), ContentTargetDto.cut("a".repeat(199) + "😀"))
-        assertEquals("a".repeat(198) + "😀", ContentTargetDto.cut("a".repeat(198) + "😀b"))
+        assertEquals("a".repeat(200), markdown.preview("a".repeat(201)))
+        assertEquals("a".repeat(199), markdown.preview("a".repeat(199) + "😀"))
+        assertEquals("a".repeat(198) + "😀", markdown.preview("a".repeat(198) + "😀b"))
     }
 }

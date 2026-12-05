@@ -1,6 +1,7 @@
 package br.edu.ctforum.content.markdown
 
-import br.edu.ctforum.content.Markdown
+import br.edu.ctforum.content.MarkdownSource
+import br.edu.ctforum.content.internal.MarkdownImpl
 import br.edu.ctforum.shared.ApiException
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
@@ -21,6 +22,8 @@ import kotlin.test.assertTrue
 
 /** Plan markdown criteria 16 and 17 over random bodies, read back with the plain commonmark parser of the same dialect. */
 class MarkdownFuzzTest {
+    private val markdown = MarkdownImpl()
+
     private val plain =
         Parser
             .builder()
@@ -141,10 +144,10 @@ class MarkdownFuzzTest {
         val unreadable = mutableListOf<String>()
         var cleaned = 0
         repeat(200_000) {
-            val sent = Markdown.trim(buildString { repeat(random.nextInt(1, 30)) { append(pieces.random(random)) } })
+            val sent = MarkdownSource(buildString { repeat(random.nextInt(1, 30)) { append(pieces.random(random)) } }).trimmed
             val stored =
                 try {
-                    Markdown.accept(sent)
+                    markdown.accept(sent)
                 } catch (e: ApiException) {
                     if (e.code == "validation_failed") unreadable += sent
                     return@repeat
@@ -152,8 +155,8 @@ class MarkdownFuzzTest {
             if (stored != sent) cleaned++
             assertEquals(emptyList(), forbidden(stored), "sent ${sent.escaped()} stored ${stored.escaped()}")
             assertTrue(isSubsequence(stored, sent), "sent ${sent.escaped()} stored ${stored.escaped()}")
-            assertEquals(stored, Markdown.accept(stored), sent.escaped())
-            Markdown.mentionableText(stored)
+            assertEquals(stored, markdown.accept(stored), sent.escaped())
+            markdown.mentionableText(stored)
         }
         assertEquals(emptyList(), unreadable.sortedBy { it.length }.take(5).map { it.escaped() }, "${unreadable.size} refused")
         assertTrue(cleaned > 1000, "only $cleaned bodies were cleaned")

@@ -4,6 +4,7 @@ import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentModerationService
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.notification.internal.Notification
 import br.edu.ctforum.notification.internal.NotificationRepository
 import br.edu.ctforum.profile.ProfileService
@@ -33,6 +34,7 @@ class NotificationService(
     private val profiles: ProfileService,
     private val clock: Clock,
     private val cursors: IdCursor,
+    private val markdown: Markdown,
 ) {
     /**
      * One notification per recipient and source; a recipient who already has one for this source keeps it as it is,
@@ -120,7 +122,7 @@ class NotificationService(
                 sourceId = it.sourceId,
                 postId = it.postId,
                 actor = actors[it.actorSub]?.takeIf { visible }?.let { a -> AuthorResponse(a.sub, a.nickname) },
-                preview = target.preview?.let(ContentTargetDto::cut),
+                preview = target.preview?.let(markdown::preview),
                 status = target.status,
                 createdAt = it.createdAt,
                 read = it.readAt != null,

@@ -1,9 +1,9 @@
 package br.edu.ctforum.integration.moderation
 
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.category.CategoryService
-import br.edu.ctforum.content.comment.CommentService
-import br.edu.ctforum.content.post.PostService
+import br.edu.ctforum.content.category.internal.CategoryServiceImpl
+import br.edu.ctforum.content.comment.internal.CommentServiceImpl
+import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.moderation.ModerationService
 import br.edu.ctforum.moderation.ReportCaseResponse
 import br.edu.ctforum.moderation.ReportQueueService
@@ -36,13 +36,13 @@ import kotlin.test.assertTrue
 @Import(TestJwtConfig::class)
 class ReportQueueServiceTest {
     @Autowired
-    lateinit var categories: CategoryService
+    lateinit var categories: CategoryServiceImpl
 
     @Autowired
-    lateinit var posts: PostService
+    lateinit var posts: PostServiceImpl
 
     @Autowired
-    lateinit var comments: CommentService
+    lateinit var comments: CommentServiceImpl
 
     @Autowired
     lateinit var profiles: ProfileServiceImpl

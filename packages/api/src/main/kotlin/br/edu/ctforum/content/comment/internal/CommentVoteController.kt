@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.post
+package br.edu.ctforum.content.comment.internal
 
 import br.edu.ctforum.content.VoteRequest
 import br.edu.ctforum.content.VoteResponse
@@ -6,7 +6,6 @@ import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
-import jakarta.validation.constraints.NotNull
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -20,17 +19,17 @@ import java.util.UUID
 
 @RestController
 @RequestMapping("/api/v1")
-class PostVoteController(
-    private val votes: PostVoteService,
+class CommentVoteController(
+    private val votes: CommentVoteService,
 ) {
-    @PutMapping("/posts/{id}/vote", produces = ["application/json"])
+    @PutMapping("/comments/{id}/vote", produces = ["application/json"])
     @ApiResponse(responseCode = "400", description = "`value` is not 1 or -1 (code `validation_failed`)")
     @ApiResponse(
         responseCode = "403",
         description = "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
     )
-    @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
-    @ApiResponse(responseCode = "409", description = "Post deleted or removed (code `content_removed`)")
+    @ApiResponse(responseCode = "404", description = "Unknown comment (code `comment_not_found`)")
+    @ApiResponse(responseCode = "409", description = "Comment deleted or removed (code `content_removed`)")
     fun vote(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,
@@ -38,10 +37,10 @@ class PostVoteController(
         @Valid @RequestBody request: VoteRequest,
     ): VoteResponse = votes.vote(id, jwt.subjectId, requireNotNull(request.value), authentication.isStaff())
 
-    @DeleteMapping("/posts/{id}/vote", produces = ["application/json"])
+    @DeleteMapping("/comments/{id}/vote", produces = ["application/json"])
     @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
-    @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
-    @ApiResponse(responseCode = "409", description = "Post deleted or removed (code `content_removed`)")
+    @ApiResponse(responseCode = "404", description = "Unknown comment (code `comment_not_found`)")
+    @ApiResponse(responseCode = "409", description = "Comment deleted or removed (code `content_removed`)")
     fun unvote(
         @PathVariable id: UUID,
         @AuthenticationPrincipal jwt: Jwt,

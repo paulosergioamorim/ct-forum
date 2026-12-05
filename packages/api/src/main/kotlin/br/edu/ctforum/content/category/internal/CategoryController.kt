@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.category
+package br.edu.ctforum.content.category.internal
 
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
@@ -61,7 +61,7 @@ class UpdateCategoryRequest(
 @RestController
 @RequestMapping("/api/v1")
 class CategoryController(
-    private val categories: CategoryService,
+    private val categories: CategoryServiceImpl,
 ) {
     @GetMapping("/categories", produces = ["application/json"])
     fun list(): List<CategoryResponse> = categories.list()

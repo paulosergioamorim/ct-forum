@@ -24,17 +24,15 @@ class Post(
     body: String,
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: Instant,
+    markdown: Markdown,
 ) : UuidEntity() {
     @Column(name = "body", nullable = false, length = 10000)
     var body: String = body
-        set(value) {
-            field = value
-            bodyText = Markdown.plainText(value)
-        }
+        protected set
 
     /** The body as it reads, kept with it: what the search indexes (plan markdown door 4). */
     @Column(name = "body_text", nullable = false)
-    var bodyText: String = Markdown.plainText(body)
+    var bodyText: String = markdown.plainText(body)
         protected set
 
     @Enumerated(EnumType.STRING)
@@ -52,4 +50,13 @@ class Post(
 
     @Column(name = "edited_at")
     var editedAt: Instant? = null
+
+    /** The one way to change the body, so it is never stored without its reading (AD-041). */
+    fun rewrite(
+        body: String,
+        markdown: Markdown,
+    ) {
+        this.body = body
+        bodyText = markdown.plainText(body)
+    }
 }

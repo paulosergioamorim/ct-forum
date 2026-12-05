@@ -1,8 +1,8 @@
 package br.edu.ctforum.support
 
-import br.edu.ctforum.content.category.CategoryService
-import br.edu.ctforum.content.comment.CommentService
-import br.edu.ctforum.content.post.PostService
+import br.edu.ctforum.content.category.internal.CategoryServiceImpl
+import br.edu.ctforum.content.comment.internal.CommentServiceImpl
+import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.notification.NotificationService
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import org.springframework.beans.factory.annotation.Autowired
@@ -15,13 +15,13 @@ import java.util.UUID
  */
 abstract class ServiceNotificationFixture : NotificationWaiting() {
     @Autowired
-    lateinit var categoryService: CategoryService
+    lateinit var categoryService: CategoryServiceImpl
 
     @Autowired
-    lateinit var postService: PostService
+    lateinit var postService: PostServiceImpl
 
     @Autowired
-    lateinit var commentService: CommentService
+    lateinit var commentService: CommentServiceImpl
 
     @Autowired
     lateinit var profileService: ProfileServiceImpl

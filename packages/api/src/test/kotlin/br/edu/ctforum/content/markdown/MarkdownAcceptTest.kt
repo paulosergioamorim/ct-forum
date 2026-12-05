@@ -1,6 +1,6 @@
 package br.edu.ctforum.content.markdown
 
-import br.edu.ctforum.content.Markdown
+import br.edu.ctforum.content.internal.MarkdownImpl
 import br.edu.ctforum.shared.ApiException
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -8,12 +8,14 @@ import kotlin.test.assertFailsWith
 
 /** Plan markdown S2, criteria 7-9: what a body may not have, and what only looks like it. */
 class MarkdownAcceptTest {
+    private val markdown = MarkdownImpl()
+
     private fun assertRefused(
         code: String,
         vararg bodies: String,
-    ) = bodies.forEach { assertEquals(code, assertFailsWith<ApiException>(it) { Markdown.accept(it) }.code, it) }
+    ) = bodies.forEach { assertEquals(code, assertFailsWith<ApiException>(it) { markdown.accept(it) }.code, it) }
 
-    private fun assertKept(vararg bodies: String) = bodies.forEach { assertEquals(it, Markdown.accept(it)) }
+    private fun assertKept(vararg bodies: String) = bodies.forEach { assertEquals(it, markdown.accept(it)) }
 
     @Test
     fun `criterion 7 - HTML outside code is refused`() {
@@ -54,7 +56,7 @@ class MarkdownAcceptTest {
     }
 
     private fun assertCleaned(vararg cases: Pair<String, String>) =
-        cases.forEach { (sent, stored) -> assertEquals(stored, Markdown.accept(sent), sent) }
+        cases.forEach { (sent, stored) -> assertEquals(stored, markdown.accept(sent), sent) }
 
     @Test
     fun `criterion 12 - a Markdown image is refused, whatever its address`() {
@@ -172,8 +174,8 @@ class MarkdownAcceptTest {
         // under the comment limit of 5000 characters, a million cells once the short rows are padded
         val huge = "|".repeat(816) + "\n" + "-|".repeat(815) + "\n" + "x\n".repeat(1226) + "x"
         assertRefused("validation_failed", huge)
-        assertEquals(true, Markdown.plainText("$huge @ana").endsWith("x x @ana"))
-        assertEquals(true, Markdown.mentionableText("$huge @ana").contains("@ana"))
+        assertEquals(true, markdown.plainText("$huge @ana").endsWith("x x @ana"))
+        assertEquals(true, markdown.mentionableText("$huge @ana").contains("@ana"))
 
         val large = "|a".repeat(100) + "|\n" + "|-".repeat(100) + "|\n" + "|b|\n".repeat(150)
         assertKept(large)

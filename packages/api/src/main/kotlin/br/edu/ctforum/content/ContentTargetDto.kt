@@ -16,9 +16,5 @@ data class ContentTargetDto(
 ) {
     companion object {
         const val PREVIEW_LENGTH = 200
-
-        /** At most [PREVIEW_LENGTH] characters, without leaving half of a character that takes two (an emoji). */
-        fun cut(text: String): String =
-            text.take(PREVIEW_LENGTH).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
     }
 }

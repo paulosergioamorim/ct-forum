@@ -1,7 +1,7 @@
 package br.edu.ctforum.support
 
-import br.edu.ctforum.content.category.CategoryService
-import br.edu.ctforum.content.post.PostService
+import br.edu.ctforum.content.category.internal.CategoryServiceImpl
+import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.shared.ApiException
 import java.util.UUID
@@ -10,8 +10,8 @@ import kotlin.test.assertFailsWith
 
 /** Data for the service tests, made through the public services. Not a bean: each suite builds it from its own. */
 class ContentFixture(
-    private val categories: CategoryService,
-    private val posts: PostService,
+    private val categories: CategoryServiceImpl,
+    private val posts: PostServiceImpl,
     private val profiles: ProfileServiceImpl,
 ) {
     fun category(): UUID {

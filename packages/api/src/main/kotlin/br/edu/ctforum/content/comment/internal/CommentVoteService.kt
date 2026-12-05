@@ -1,10 +1,8 @@
-package br.edu.ctforum.content.comment
+package br.edu.ctforum.content.comment.internal
 
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.VoteResponse
 import br.edu.ctforum.content.category.CategoryService
-import br.edu.ctforum.content.comment.internal.CommentRepository
-import br.edu.ctforum.content.comment.internal.CommentVoteRepository
 import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
@@ -23,6 +21,7 @@ class CommentVoteService(
     private val votes: CommentVoteRepository,
     private val postsOfComments: PostService,
     private val categories: CategoryService,
+    private val policy: ContentPolicy,
 ) {
     @Transactional
     fun vote(
@@ -70,7 +69,7 @@ class CommentVoteService(
             comments.findById(commentId).orElseThrow {
                 ApiException(HttpStatus.NOT_FOUND, "comment_not_found", "Comment not found.")
             }
-        if (!ContentPolicy.isVisible(comment.status)) {
+        if (!policy.isVisible(comment.status)) {
             throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
         }
         return comment.postId
