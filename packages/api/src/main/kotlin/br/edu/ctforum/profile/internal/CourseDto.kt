@@ -1,8 +1,8 @@
-package br.edu.ctforum.profile
+package br.edu.ctforum.profile.internal
 
 import java.util.UUID
 
-/** What other modules may know about a course. */
+/** A course as the routes answer it. */
 data class CourseDto(
     val id: UUID,
     val name: String,

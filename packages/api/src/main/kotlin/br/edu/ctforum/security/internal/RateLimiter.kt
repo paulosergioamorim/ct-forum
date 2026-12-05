@@ -1,8 +1,6 @@
 package br.edu.ctforum.security.internal
 
-import br.edu.ctforum.security.RateDecision
 import br.edu.ctforum.security.RateLimitAction
-import br.edu.ctforum.security.RateLimitProperties
 import io.github.bucket4j.Bandwidth
 import io.github.bucket4j.Bucket
 import io.github.bucket4j.TimeMeter

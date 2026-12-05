@@ -16,18 +16,20 @@ import tools.jackson.databind.json.JsonMapper
 class ProblemWriterImpl(
     private val mapper: JsonMapper,
 ) : ProblemWriter {
-    override fun problem(
+    /** A new problem body; a `null` [code] becomes the one of the status. */
+    fun problem(
         status: HttpStatus,
         title: String,
         detail: String,
-        code: String?,
+        code: String? = null,
     ): ProblemDetail =
         ProblemDetail.forStatusAndDetail(status, detail).also {
             it.title = title
             it.setProperty("code", code ?: codeFor(status.value()))
         }
 
-    override fun enrich(
+    /** Completes a body Spring built for a framework exception (405, 406, 415, 400...) with `title`, `detail` and `code`. */
+    fun enrich(
         body: ProblemDetail,
         status: HttpStatus,
     ): ProblemDetail {

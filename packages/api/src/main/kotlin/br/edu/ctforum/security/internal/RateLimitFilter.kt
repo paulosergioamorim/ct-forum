@@ -1,6 +1,5 @@
 package br.edu.ctforum.security.internal
 
-import br.edu.ctforum.security.RateDecision
 import br.edu.ctforum.shared.ProblemWriter
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId

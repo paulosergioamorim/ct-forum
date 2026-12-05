@@ -3,7 +3,7 @@ package br.edu.ctforum.content
 import java.util.UUID
 
 /**
- * What the moderation module may know about a post or a comment (AD-009): who wrote it, its state and, only while it
+ * What another module may know about a post or a comment (AD-009): who wrote it, its state and, only while it
  * is `ACTIVE`, a short preview of the body as it reads ([Markdown.plainText]): for a post, the title, a line break and
  * the first [PREVIEW_LENGTH] characters; for a comment, the first [PREVIEW_LENGTH] characters. The preview is null for
  * deleted or removed content.

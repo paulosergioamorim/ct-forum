@@ -1,7 +1,6 @@
 package br.edu.ctforum.shared.internal
 
 import br.edu.ctforum.shared.ApiException
-import br.edu.ctforum.shared.ProblemWriter
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -31,7 +30,7 @@ data class InvalidField(
  */
 @RestControllerAdvice
 class ApiExceptionHandler(
-    private val problems: ProblemWriter,
+    private val problems: ProblemWriterImpl,
 ) : ResponseEntityExceptionHandler() {
     private val log = LoggerFactory.getLogger(javaClass)
 

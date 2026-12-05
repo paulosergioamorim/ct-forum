@@ -1,8 +1,8 @@
 package br.edu.ctforum.security
 
-import br.edu.ctforum.security.RateDecision
 import br.edu.ctforum.security.RateLimitAction
-import br.edu.ctforum.security.RateLimitProperties
+import br.edu.ctforum.security.internal.RateDecision
+import br.edu.ctforum.security.internal.RateLimitProperties
 import br.edu.ctforum.security.internal.RateLimitRoutesImpl
 import br.edu.ctforum.security.internal.RateLimiter
 import br.edu.ctforum.support.MovableClock

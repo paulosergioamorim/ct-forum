@@ -1,10 +1,8 @@
-package br.edu.ctforum.security
+package br.edu.ctforum.security.internal
 
+import br.edu.ctforum.security.RateLimitAction
 import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Duration
-
-/** The actions a user may repeat too fast (plan phase-3, `Assumptions`: one bucket per action, not per target). */
-enum class RateLimitAction { POST, COMMENT, VOTE, REPORT }
 
 /** Burst size and how often one token comes back, per action. Defaults are the plan's values (`application.yaml` overrides). */
 @ConfigurationProperties("forum.rate-limit")

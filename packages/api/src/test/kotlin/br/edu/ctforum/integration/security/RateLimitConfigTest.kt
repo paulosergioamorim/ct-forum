@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.security
 
-import br.edu.ctforum.security.RateLimitProperties
+import br.edu.ctforum.security.internal.RateLimitProperties
 import br.edu.ctforum.support.RateLimitedIntegrationTest
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

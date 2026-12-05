@@ -1,9 +1,9 @@
 # Contratos de módulo: raiz só com interfaces e dados
 
 **Approved**: 2026-12-05 - user: "aprova plano, utilize worktrees e 3 subagentes no meio"
-**Settled mid-build:** 2026-12-05, execução em três ondas: S1 e a parte de `shared` da S4 em série; depois três subagentes em worktrees (A: `content` e fatias, S2; B: `moderation` e `notification`, S3; C: `security`, `docs` e `health`, resto da S4); integração e fechamento em série - user: "aprova plano, utilize worktrees e 3 subagentes no meio" (sobre a organização em ondas proposta antes)
-**Review:** <written when the review is sent - sent at <HEAD short hash>>
-**Fix pass:** <written when the fix pass is made - done - <what it changed, or no changes needed>>
+**Settled mid-build:** (a door 4 foi acrescentada e as premissas sobre `Post.body` e `Markdown.preview` foram reescritas pelo construtor durante o build, sem confirmação do usuário) 2026-12-05, execução em três ondas: S1 e a parte de `shared` da S4 em série; depois três subagentes em worktrees (A: `content` e fatias, S2; B: `moderation` e `notification`, S3; C: `security`, `docs` e `health`, resto da S4); integração e fechamento em série - user: "aprova plano, utilize worktrees e 3 subagentes no meio" (sobre a organização em ondas proposta antes)
+**Review:** sent at e2c9afa (base 35efa50)
+**Fix pass:** done - achado 1: a regra das raízes permite funções de topo só pelo nome e recusa corpo padrão em interface e função em `object`, classe `sealed` ou lambda de `companion`; 2 e 3: fixtures com fatias aninhadas e um `Impl` errado de cada jeito; 4: `RateLimitProperties` e `RateDecision` em `security.internal`, `CourseDto` em `profile.internal`; 5: `ProblemWriter` declara só `write`, e há teste para função de contrato que ninguém chama; 6: tabela das portas, status das AD antigas, KDoc desatualizados e teste de import para `const val` de `internal` alheio. Mantidos: `data class` com função ou propriedade derivada na raiz (a door 1 a admite), inclusive `MarkdownSource.trimmed` (door 4)
 
 ## Problem
 
@@ -53,7 +53,6 @@ None - nothing consumed outside. Rotas, corpos, status e códigos de erro não m
 | door 1: conteúdo da raiz de uma unidade | a raiz tem só interfaces, `data class`, `enum`, tipos `sealed` de dados, anotações e `const val`; todo o resto fica em `<unidade>.internal` (subpacotes livres). Exceções nomeadas: `ForumApiApplication`, `shared.UuidEntity`, `shared.ApiException`, `shared.subjectId`, `shared.isStaff` | interface espelhando o service inteiro: obrigaria os tipos HTTP a ficar na raiz e o agente voltaria a ler tudo |
 | door 2: nomes | interface `PostService` em `content.post`, com só o que outra unidade chama; classe `PostServiceImpl` em `content.post.internal`, com todos os métodos; o controller da unidade depende do `Impl`. Unidade que ninguém chama não ganha interface | `PostApi` + `PostService`: rejeitada pelo usuário na escolha |
 | door 3: listener movido | `V28__notification_listener_moved.sql` troca `br.edu.ctforum.notification.NotificationListener` pelo nome qualificado em `notification.internal` dentro de `event_publication.listener_id` | mover sem migração: publicações pendentes ficariam órfãs; deixar na raiz: implementação no contrato |
-
 | door 4: contratos que cruzam as ondas paralelas | `content.ContentModerationService` mantém as quatro funções; `content.ContentPolicy` e `content.Markdown` são interfaces com esses nomes, `Markdown` com `accept`, `plainText` e `preview`; `shared.IdCursor`, `ProblemWriter`, `DomainEvents` e `profile.*` ficam como a onda 0 os deixou; o recorte de espaços do corpo, que os DTOs de request chamam sem bean, vira a `data class content.MarkdownSource(raw)` com a propriedade `trimmed` | função solta ou `companion` na raiz: contraria a door 1; repetir o recorte em `post` e `comment`: duas cópias de uma regra |
 
 - Nothing else in this change is hard to reverse

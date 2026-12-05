@@ -3,8 +3,8 @@ package br.edu.ctforum.content
 import java.util.UUID
 
 /**
- * What the moderation module may do to content (AD-008 section 3): the one public entry of the `content` module for
- * removals. Votes, replies and `score` stay as they were.
+ * What other modules may ask about posts and comments: moderator removals, which leave votes, replies and `score` as
+ * they were, and who wrote a content, its state and its preview.
  */
 interface ContentModerationService {
     /** Moderator removal: 404 `post_not_found` when absent, 409 `content_removed` when it was not `ACTIVE`. */

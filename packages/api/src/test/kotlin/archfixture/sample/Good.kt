@@ -18,3 +18,7 @@ data class GoodData(
 enum class GoodState { ON }
 
 annotation class GoodMark
+
+sealed interface GoodDecision {
+    data object Yes : GoodDecision
+}

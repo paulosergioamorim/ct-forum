@@ -1,6 +1,5 @@
 package br.edu.ctforum.profile.internal
 
-import br.edu.ctforum.profile.CourseDto
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
