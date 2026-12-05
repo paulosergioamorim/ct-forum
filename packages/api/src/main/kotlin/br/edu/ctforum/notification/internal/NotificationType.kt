@@ -1,4 +1,4 @@
-package br.edu.ctforum.notification
+package br.edu.ctforum.notification.internal
 
 /** Why the recipient is told. */
 enum class NotificationType { REPLY, MENTION }

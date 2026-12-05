@@ -1,10 +1,6 @@
-package br.edu.ctforum.moderation
+package br.edu.ctforum.moderation.internal
 
 import br.edu.ctforum.content.ContentModerationService
-import br.edu.ctforum.moderation.internal.ActionType
-import br.edu.ctforum.moderation.internal.ModerationAction
-import br.edu.ctforum.moderation.internal.ModerationActionRepository
-import br.edu.ctforum.moderation.internal.TargetType
 import br.edu.ctforum.profile.ProfileService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional

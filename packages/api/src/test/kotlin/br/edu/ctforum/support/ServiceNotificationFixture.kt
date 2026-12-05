@@ -3,7 +3,7 @@ package br.edu.ctforum.support
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
-import br.edu.ctforum.notification.NotificationService
+import br.edu.ctforum.notification.internal.NotificationService
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import org.springframework.beans.factory.annotation.Autowired
 import tools.jackson.databind.JsonNode

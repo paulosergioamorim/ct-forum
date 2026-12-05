@@ -1,4 +1,4 @@
-package br.edu.ctforum.notification
+package br.edu.ctforum.notification.internal
 
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.responses.ApiResponse

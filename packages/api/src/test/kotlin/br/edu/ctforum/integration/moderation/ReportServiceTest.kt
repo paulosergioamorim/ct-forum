@@ -3,9 +3,9 @@ package br.edu.ctforum.integration.moderation
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
-import br.edu.ctforum.moderation.ModerationService
-import br.edu.ctforum.moderation.ReportReason
-import br.edu.ctforum.moderation.ReportService
+import br.edu.ctforum.moderation.internal.ModerationService
+import br.edu.ctforum.moderation.internal.ReportReason
+import br.edu.ctforum.moderation.internal.ReportService
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.support.ContentFixture

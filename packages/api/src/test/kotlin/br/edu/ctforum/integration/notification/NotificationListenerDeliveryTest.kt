@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Import
+import org.springframework.core.io.ClassPathResource
 import org.springframework.test.context.TestPropertySource
 import org.springframework.transaction.IllegalTransactionStateException
 import org.springframework.transaction.PlatformTransactionManager
@@ -248,6 +249,37 @@ class NotificationListenerDeliveryTest : ServiceNotificationFixture() {
         repeat(2) { TransactionTemplate(transactionManager).executeWithoutResult { events.publish(event) } }
 
         settle()
+        assertEquals(1, notificationsOf(author))
+    }
+
+    private fun listenerIds() = jdbc.queryForList("SELECT listener_id FROM event_publication", String::class.java).filterNotNull().sorted()
+
+    /** Plan module-contracts criterion 12: the statement of V28 itself, on a publication stored before the listener moved. */
+    @Test
+    fun `module-contracts criterion 12 - V28 renames a pending publication of the moved listener, which is then delivered`() {
+        val author = failedComment()
+        age(minutes = 2)
+        val signature = "NotificationListener.on(br.edu.ctforum.content.CommentPublished)"
+        val moved = "br.edu.ctforum.notification.internal.$signature"
+        val other = "br.edu.ctforum.notification.NotificationListenerAudit.on(br.edu.ctforum.content.CommentPublished)"
+        assertEquals(listOf(moved), listenerIds())
+        jdbc.update("UPDATE event_publication SET listener_id = ?", "br.edu.ctforum.notification.$signature")
+        jdbc.update(
+            """
+            INSERT INTO event_publication
+                (id, listener_id, event_type, serialized_event, publication_date, status, completion_attempts)
+            SELECT gen_random_uuid(), ?, event_type, serialized_event, publication_date, status, completion_attempts
+            FROM event_publication
+            """,
+            other,
+        )
+
+        jdbc.execute(ClassPathResource("db/migration/V28__notification_listener_moved.sql").getContentAsString(Charsets.UTF_8))
+
+        assertEquals(listOf(other, moved).sorted(), listenerIds())
+        jdbc.update("DELETE FROM event_publication WHERE listener_id = ?", other)
+        resubmission.resubmit()
+        await("the publication to be consumed") { publications() == 0 }
         assertEquals(1, notificationsOf(author))
     }
 

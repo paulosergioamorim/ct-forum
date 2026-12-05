@@ -1,4 +1,4 @@
-package br.edu.ctforum.notification
+package br.edu.ctforum.notification.internal
 
 import br.edu.ctforum.content.CommentEdited
 import br.edu.ctforum.content.CommentPublished
@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component
 /**
  * Consumes what `content` publishes, after its transaction committed and on another thread (AD-035, AD-036). A failure
  * here does not reach the publisher: the publication stays in the registry and is sent again, so every method must be
- * safe to run twice. The registry stores each method by its signature: renaming one strands its pending publications.
+ * safe to run twice. The registry stores each method by its class and signature: renaming or moving one strands its
+ * pending publications unless a migration rewrites them (V28).
  */
 @Component
 class NotificationListener(

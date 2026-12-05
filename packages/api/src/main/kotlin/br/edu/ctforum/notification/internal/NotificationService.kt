@@ -1,12 +1,10 @@
-package br.edu.ctforum.notification
+package br.edu.ctforum.notification.internal
 
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentModerationService
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.Markdown
-import br.edu.ctforum.notification.internal.Notification
-import br.edu.ctforum.notification.internal.NotificationRepository
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.IdCursor

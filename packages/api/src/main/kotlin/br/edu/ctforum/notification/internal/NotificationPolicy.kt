@@ -1,4 +1,4 @@
-package br.edu.ctforum.notification
+package br.edu.ctforum.notification.internal
 
 import java.util.UUID
 

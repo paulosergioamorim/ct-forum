@@ -1,6 +1,5 @@
 package br.edu.ctforum.notification.internal
 
-import br.edu.ctforum.notification.SourceType
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying

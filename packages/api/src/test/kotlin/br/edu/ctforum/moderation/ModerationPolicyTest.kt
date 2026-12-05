@@ -1,6 +1,6 @@
 package br.edu.ctforum.moderation
 
-import br.edu.ctforum.moderation.ModerationPolicy
+import br.edu.ctforum.moderation.internal.ModerationPolicy
 import br.edu.ctforum.shared.ApiException
 import org.junit.jupiter.api.Test
 import java.util.UUID

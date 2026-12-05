@@ -1,7 +1,5 @@
 package br.edu.ctforum.notification.internal
 
-import br.edu.ctforum.notification.NotificationType
-import br.edu.ctforum.notification.SourceType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType

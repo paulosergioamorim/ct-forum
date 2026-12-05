@@ -1,11 +1,8 @@
-package br.edu.ctforum.moderation
+package br.edu.ctforum.moderation.internal
 
 import br.edu.ctforum.content.ContentModerationService
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentTargetDto
-import br.edu.ctforum.moderation.internal.ReportCaseRepository
-import br.edu.ctforum.moderation.internal.ReportPolicy
-import br.edu.ctforum.moderation.internal.TargetType
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service

@@ -1,4 +1,4 @@
-package br.edu.ctforum.moderation
+package br.edu.ctforum.moderation.internal
 
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
