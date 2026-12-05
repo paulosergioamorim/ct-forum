@@ -119,6 +119,28 @@ class AttachmentControllerTest {
     }
 
     @Test
+    fun `criterion 23 - only moderators and admins list the attachments of a post for moderation`() {
+        val post = json("/api/v1/categories/${category()}/posts", bearer("STUDENT"), """{"title":"Sem foto"}""", 201)["id"].asString()
+
+        fun list(
+            auth: String?,
+            id: String = post,
+        ) = mvc.get("/api/v1/moderation/posts/$id/attachments") { auth?.let { header("Authorization", it) } }
+        list(null).andExpect { status { isUnauthorized() } }
+        list(bearer("STUDENT")).andExpect { status { isForbidden() } }
+        listOf("MODERATOR", "ADMIN").forEach { role ->
+            list(bearer(role)).andExpect {
+                status { isOk() }
+                jsonPath("$") { isEmpty() }
+            }
+        }
+        list(bearer("MODERATOR"), UUID.randomUUID().toString()).andExpect {
+            status { isNotFound() }
+            jsonPath("$.code") { value("post_not_found") }
+        }
+    }
+
+    @Test
     fun `both routes need a token`() {
         send("/api/v1/attachments", null, ask).andExpect { status { isUnauthorized() } }
         send("/api/v1/attachments/${UUID.randomUUID()}/confirm", null).andExpect { status { isUnauthorized() } }

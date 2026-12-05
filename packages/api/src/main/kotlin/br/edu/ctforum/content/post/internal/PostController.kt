@@ -213,6 +213,14 @@ class PostController(
         @Valid @RequestBody request: UpdatePostRequest,
     ): PostResponse = posts.edit(id, jwt.subjectId, request.title, request.body, request.attachmentIds)
 
+    /** Under `/moderation`, so only MODERATOR and ADMIN reach it. */
+    @GetMapping("/moderation/posts/{id}/attachments", produces = ["application/json"])
+    @ApiResponse(responseCode = "403", description = "Not a moderator or admin")
+    @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
+    fun attachmentsForModeration(
+        @PathVariable id: UUID,
+    ): List<PostAttachmentResponse> = posts.attachmentsForModeration(id)
+
     @DeleteMapping("/posts/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")

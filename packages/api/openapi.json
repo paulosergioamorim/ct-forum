@@ -2808,6 +2808,72 @@
           "keycloak" : [ ]
         } ]
       }
+    },
+    "/api/v1/moderation/posts/{id}/attachments" : {
+      "get" : {
+        "tags" : [ "post-controller" ],
+        "operationId" : "attachmentsForModeration",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "403" : {
+            "description" : "Not a moderator or admin",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PostAttachmentResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown post (code `post_not_found`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PostAttachmentResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
     }
   },
   "components" : {

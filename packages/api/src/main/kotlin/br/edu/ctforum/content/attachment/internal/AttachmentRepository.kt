@@ -13,17 +13,17 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         ownerSub: UUID,
     ): Attachment?
 
-    /** The files a post has in one state, in their order. */
+    /** The files a post has in some states, in their order. */
     @Query(
         """
         SELECT a FROM Attachment a
-        WHERE a.postId = :postId AND a.status = :status
+        WHERE a.postId = :postId AND a.status IN :statuses
         ORDER BY a.position
         """,
     )
     fun findOfPost(
         postId: UUID,
-        status: AttachmentStatus,
+        statuses: Collection<AttachmentStatus>,
     ): List<Attachment>
 
     @Transactional
@@ -85,6 +85,46 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     fun discardLeftOut(
         postId: UUID,
         kept: Collection<UUID>,
+        now: Instant,
+    ): Int
+
+    /** Keeps every file on the post until [purgeAt]. */
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'RETAINED', a.purgeAt = :purgeAt
+        WHERE a.postId = :postId AND a.status = 'LINKED'
+        """,
+    )
+    fun retainOfPost(
+        postId: UUID,
+        purgeAt: Instant,
+    ): Int
+
+    /** The files the cleanup may delete at [now]: past their end date, and their upload url past its own. */
+    @Query(
+        """
+        SELECT a FROM Attachment a
+        WHERE a.purgeAt <= :now AND a.uploadExpiresAt <= :now
+        ORDER BY a.purgeAt
+        """,
+    )
+    fun findDue(now: Instant): List<Attachment>
+
+    /**
+     * Takes a due file for deletion, committed at once: 1 when it is still due, and from then on nobody can confirm or
+     * link it; 0 when a confirmation or a post got there first (AD-012).
+     */
+    @Transactional
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'DISCARDED'
+        WHERE a.id = :id AND a.purgeAt <= :now AND a.uploadExpiresAt <= :now
+        """,
+    )
+    fun claim(
+        id: UUID,
         now: Instant,
     ): Int
 }

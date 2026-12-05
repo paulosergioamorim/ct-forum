@@ -27,6 +27,21 @@ interface AttachmentService {
         ids: List<UUID>,
     )
 
+    /** The author deleted the post [postId]: its files are discarded. It joins the caller's transaction. */
+    fun discardOfPost(postId: UUID)
+
+    /**
+     * A moderator removed the post [postId]: its files are kept as evidence for 90 days from now, then deleted. It joins
+     * the caller's transaction.
+     */
+    fun retain(postId: UUID)
+
+    /**
+     * The files a moderator may see of the post [postId], those on it and those kept after its removal, in their order,
+     * each with a download url valid for 5 minutes. One statement.
+     */
+    fun evidenceOfPost(postId: UUID): List<AttachmentDto>
+
     /** The files on a post, in their order, each with a download url valid for 5 minutes. One statement. */
     fun ofPost(postId: UUID): List<AttachmentDto>
 }

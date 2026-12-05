@@ -96,11 +96,24 @@ class AttachmentServiceImpl(
         ids: List<UUID>,
     ) {
         link(postId, ownerSub, ids)
-        if (ids.isEmpty()) attachments.discardOfPost(postId, now()) else attachments.discardLeftOut(postId, ids, now())
+        if (ids.isEmpty()) discardOfPost(postId) else attachments.discardLeftOut(postId, ids, now())
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun discardOfPost(postId: UUID) {
+        attachments.discardOfPost(postId, now())
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun retain(postId: UUID) {
+        attachments.retainOfPost(postId, now().plus(EVIDENCE_LIFETIME))
     }
 
     @Transactional(readOnly = true)
-    override fun ofPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, AttachmentStatus.LINKED).map { it.toDto() }
+    override fun evidenceOfPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, EVIDENCE).map { it.toDto() }
+
+    @Transactional(readOnly = true)
+    override fun ofPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, ON_POST).map { it.toDto() }
 
     private fun Attachment.toDto() =
         AttachmentDto(getId(), fileName, contentType, size, storage.presignGet(storageKey, URL_LIFETIME), now().plus(URL_LIFETIME))
@@ -129,5 +142,12 @@ private val URL_LIFETIME: Duration = Duration.ofMinutes(5)
 
 /** How long a file that is on no post is kept. */
 private val UNUSED_LIFETIME: Duration = Duration.ofHours(24)
+
+/** How long the files of a post removed by a moderator are kept. */
+private val EVIDENCE_LIFETIME: Duration = Duration.ofDays(90)
+
+private val ON_POST = setOf(AttachmentStatus.LINKED)
+
+private val EVIDENCE = setOf(AttachmentStatus.LINKED, AttachmentStatus.RETAINED)
 
 private val OWNED = setOf(AttachmentStatus.PENDING, AttachmentStatus.READY, AttachmentStatus.LINKED)

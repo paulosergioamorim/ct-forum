@@ -108,6 +108,11 @@ class ObjectStorage(
         length: Int,
     ): ByteArray = client.getObjectAsBytes { it.bucket(properties.bucket).key(key).range("bytes=0-${length - 1}") }.asByteArray()
 
+    /** Deletes an object; one that is not there is no error. */
+    fun delete(key: String) {
+        client.deleteObject { it.bucket(properties.bucket).key(key) }
+    }
+
     @PreDestroy
     fun close() {
         presigner.close()

@@ -85,10 +85,13 @@ class PostServiceImpl(
             }
         }
 
-    /** One conditional UPDATE (AD-012). */
+    /** One conditional UPDATE (AD-012); the files stay as evidence. */
     @Transactional
     override fun removeByModerator(id: UUID) {
-        if (posts.markRemoved(id) == 1) return
+        if (posts.markRemoved(id) == 1) {
+            attachments.retain(id)
+            return
+        }
         if (!posts.existsById(id)) throw postNotFound()
         throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
     }
@@ -254,9 +257,17 @@ class PostServiceImpl(
         id: UUID,
         actorSub: UUID,
     ) {
-        val post = find(id)
+        val post = findForUpdate(id)
         policy.requireAuthorOfActive(post.authorSub, actorSub, post.status)
         post.status = ContentStatus.DELETED_BY_AUTHOR
+        attachments.discardOfPost(id)
+    }
+
+    /** The files of a post in any state, for moderation: 404 `post_not_found` when there is no such post. */
+    @Transactional(readOnly = true)
+    fun attachmentsForModeration(id: UUID): List<PostAttachmentResponse> {
+        if (!posts.existsById(id)) throw postNotFound()
+        return attachments.evidenceOfPost(id).map { it.toResponse() }
     }
 
     private fun validation(detail: String) = ApiException(HttpStatus.BAD_REQUEST, "validation_failed", detail)

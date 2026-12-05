@@ -55,7 +55,7 @@ sequenceDiagram
 
 | Front | What changes |
 | --- | --- |
-| domain | `Post` may now carry up to 5 attachments; deleting or removing a post now also schedules its files |
+| domain | `Post` may now carry up to 5 attachments; deleting or removing a post now also schedules its files (AD-053) |
 | stored data | new table only; existing posts have no attachment and need no backfill |
 | readers | `GET` of a post and the responses of create and edit gain `attachments`; feed, search, comments, notifications and the report queue do not change |
 | infrastructure | compose and tests gain an object storage; the API gains storage settings and a new dependency |
