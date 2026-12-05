@@ -20,13 +20,13 @@ class ContractArchitectureTest {
     private val fixtures = ClassFileImporter().importPackages("archfixture")
 
     @Test
-    fun `roots hold only contracts and data`() = assertEquals(emptyList(), logicInRoots(production, PENDING, EXCEPTIONS))
+    fun `roots hold only contracts and data`() = assertEquals(emptyList(), logicInRoots(production, EXCEPTIONS))
 
     @Test
     fun `an internal package is seen by its own unit alone`() = assertEquals(emptyList(), foreignInternalAccess(production))
 
     @Test
-    fun `roots do not depend on any internal package`() = assertEquals(emptyList(), internalLeaksInRoots(production, PENDING, EXCEPTIONS))
+    fun `roots do not depend on any internal package`() = assertEquals(emptyList(), internalLeaksInRoots(production, EXCEPTIONS))
 
     @Test
     fun `an Impl lives in internal and implements the contract of its name`() = assertEquals(emptyList(), strayImpls(production))
@@ -42,7 +42,7 @@ class ContractArchitectureTest {
                 "archfixture.sample.BadService",
                 "archfixture.sample.StrayImpl",
             ),
-            logicInRoots(fixtures, emptySet(), emptySet()),
+            logicInRoots(fixtures),
         )
 
     @Test
@@ -52,8 +52,11 @@ class ContractArchitectureTest {
             foreignInternalAccess(fixtures),
         )
         assertEquals(
-            listOf("archfixture.sample.LeakingContract -> archfixture.sample.internal.Hidden"),
-            internalLeaksInRoots(fixtures, setOf("archfixture.other"), emptySet()),
+            listOf(
+                "archfixture.other.Intruder -> archfixture.sample.internal.Hidden",
+                "archfixture.sample.LeakingContract -> archfixture.sample.internal.Hidden",
+            ),
+            internalLeaksInRoots(fixtures),
         )
     }
 
@@ -62,15 +65,13 @@ class ContractArchitectureTest {
 
     private fun logicInRoots(
         classes: JavaClasses,
-        pending: Set<String>,
-        exceptions: Set<String>,
-    ) = rootClasses(classes, pending, exceptions).filterNot { isContractOrData(it.reflect()) }.map { it.name }.sorted()
+        exceptions: Set<String> = emptySet(),
+    ) = rootClasses(classes, exceptions).filterNot { isContractOrData(it.reflect()) }.map { it.name }.sorted()
 
     private fun internalLeaksInRoots(
         classes: JavaClasses,
-        pending: Set<String>,
-        exceptions: Set<String>,
-    ) = dependencies(rootClasses(classes, pending, exceptions)) { _, target -> isInternal(target) }
+        exceptions: Set<String> = emptySet(),
+    ) = dependencies(rootClasses(classes, exceptions)) { _, target -> isInternal(target) }
 
     private fun foreignInternalAccess(classes: JavaClasses) =
         dependencies(classes) { origin, target -> isInternal(target) && unitOf(origin) != unitOf(target) }
@@ -86,9 +87,8 @@ class ContractArchitectureTest {
 
     private fun rootClasses(
         classes: JavaClasses,
-        pending: Set<String>,
-        exceptions: Set<String>,
-    ) = classes.filter { !isInternal(it) && unitOf(it) !in pending && it.name !in exceptions }
+        exceptions: Set<String> = emptySet(),
+    ) = classes.filter { !isInternal(it) && it.name !in exceptions }
 
     private fun dependencies(
         origins: Iterable<JavaClass>,
@@ -138,13 +138,6 @@ class ContractArchitectureTest {
     private companion object {
         const val FILE = 2
         const val SYNTHETIC = 3
-
-        /** Units not converted yet; the list ends empty. */
-        val PENDING =
-            listOf("content", "content.category", "content.post", "content.comment", "moderation", "notification")
-                .plus(listOf("security", "docs", "health"))
-                .map { "br.edu.ctforum.$it" }
-                .toSet()
 
         val EXCEPTIONS =
             listOf("ForumApiApplication", "ForumApiApplicationKt", "shared.UuidEntity", "shared.ApiException")
