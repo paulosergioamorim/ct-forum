@@ -38,7 +38,7 @@ Uma **unidade** é: `profile`, `moderation`, `notification`, `security`, `shared
 | --- | --- |
 | domain | "service público" passa a ser uma interface na raiz; a classe com o nome `<Nome>Service` deixa de existir como classe |
 | stored data | `event_publication.listener_id` das publicações pendentes é reescrito para o novo nome do listener (door 3) |
-| readers | testes de unidade e de integração (imports e beans injetados); `db.migration.V25__PostBodyTextBackfill` (importa `Markdown`); `EventPublisherArchitectureTest` (quem pode publicar); `build.gradle.kts` só se citar classe movida; `packages/api/CLAUDE.md`; AD-009, AD-014, AD-021, AD-036, AD-040/041/042 em `.specs/STATE.md` |
+| readers | testes de unidade e de integração (imports e beans injetados); `db.migration.V25__PostBodyTextBackfill` (importa `Markdown`); `EventPublisherArchitectureTest` (quem pode publicar); `build.gradle.kts` só se citar classe movida; `packages/api/CLAUDE.md`; AD-009, AD-014, AD-021, AD-036, AD-040/041/042 (ver AD-047 e AD-048) em `.specs/STATE.md` |
 
 Data: none - nenhuma entidade ou tabela nova; só o valor de `listener_id` (door 3).
 
@@ -125,8 +125,8 @@ A regra deixa de ter lista de unidades pendentes.
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
 | `Markdown`, `Mentions` e `ContentPolicy` | interfaces na raiz de `content`, com `MarkdownImpl`, `MentionsImpl` e `ContentPolicyImpl` em `content.internal`; nenhuma fatia usa `content.internal` | usuário em 2026-12-05: "Crie interfaces também para markdown, mentions e content policy" | y |
-| como a entidade `Post` mantém `body_text` sem alcançar o `MarkdownImpl` | `body` passa a ter setter privado; o construtor e `rewrite(body, markdown)` recebem a interface `Markdown` e gravam os dois campos juntos | mantém a garantia da AD-041: não há como gravar o corpo sem a leitura dele; a entidade não recebe bean | y |
-| lógica solta que hoje cruza unidades | `categoryNotFound()` vira `CategoryService.requireExists(id)`; `ContentTargetDto.cut` vira `Markdown.preview(body)`, e `PREVIEW_LENGTH` fica no DTO; `courseNotFound()` só é usada em `profile` e vai para `profile.internal` | a door 1 não admite lógica solta na raiz | y |
+| como a entidade `Post` mantém `body_text` sem alcançar o `MarkdownImpl` | `body` e `bodyText` passam a ter setter `protected` (o Kotlin não aceita setter privado em propriedade aberta do JPA); o construtor e `rewrite(body, markdown)` recebem a interface `Markdown` e gravam os dois campos juntos | mantém a garantia da AD-041: não há como gravar o corpo sem a leitura dele; a entidade não recebe bean | y |
+| lógica solta que hoje cruza unidades | `categoryNotFound()` vira `CategoryService.requireExists(id)`; `ContentTargetDto.cut` vira `Markdown.preview(text)`, o corte de um texto já lido, e `PREVIEW_LENGTH` fica no DTO; `courseNotFound()` só é usada em `profile` e vai para `profile.internal` | a door 1 não admite lógica solta na raiz | y |
 | `RateLimitRoutes` (usado por `docs`) e `ProblemWriter.CODES` (usado por `ApiException` e `docs`) | `RateLimitRoutes` vira interface na raiz de `security`, com `RateLimitRoutesImpl` em `security.internal`; a lista de códigos passa para o `companion` de `ApiException`, que só guarda o dado | door 1 e door 2; o primeiro é regra, o segundo é lista fixa | y |
 | onde fica a documentação do contrato | o KDoc de cada função cruzada passa para a interface, com retorno e erros; o `Impl` não o repete | o agente lê só a interface | y |
 | organização dentro de `internal` | controllers e seus tipos HTTP ficam direto em `internal`, sem subpacote `web`, junto das implementações; entidades e repositórios ficam onde estão | usuário em 2026-12-05: "Controllers ficam em `internal` mesmo, sem `web`" | y |
