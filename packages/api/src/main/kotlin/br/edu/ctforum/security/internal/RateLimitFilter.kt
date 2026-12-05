@@ -1,5 +1,6 @@
-package br.edu.ctforum.security
+package br.edu.ctforum.security.internal
 
+import br.edu.ctforum.security.RateDecision
 import br.edu.ctforum.shared.ProblemWriter
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
@@ -20,10 +21,10 @@ import java.util.UUID
  */
 class RateLimitFilter(
     private val limiter: RateLimiter,
+    private val routes: RateLimitRoutesImpl,
     private val problems: ProblemWriter,
 ) : OncePerRequestFilter() {
-    override fun shouldNotFilter(request: HttpServletRequest): Boolean =
-        RateLimitRoutes.actionFor(request.method, request.requestURI) == null
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean = routes.actionFor(request.method, request.requestURI) == null
 
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -32,7 +33,7 @@ class RateLimitFilter(
     ) {
         val authentication = SecurityContextHolder.getContext().authentication
         val jwt = authentication?.principal as? Jwt
-        val action = RateLimitRoutes.actionFor(request.method, request.requestURI)
+        val action = routes.actionFor(request.method, request.requestURI)
         // Moderators and admins are not limited and never get a bucket (plan phase-3 criterion 14).
         if (jwt != null && action != null && !authentication.isStaff()) {
             val decision = limiter.tryAcquire(jwt.subjectId, action)

@@ -1,4 +1,4 @@
-package br.edu.ctforum.docs
+package br.edu.ctforum.docs.internal
 
 import br.edu.ctforum.security.RateLimitRoutes
 import io.swagger.v3.oas.models.Components
@@ -55,7 +55,7 @@ class OpenApiConfig {
 
     /** Documents the shared error contract (plan door 3) on every authenticated route. */
     @Bean
-    fun errorResponses(): OpenApiCustomizer =
+    fun errorResponses(rateLimitRoutes: RateLimitRoutes): OpenApiCustomizer =
         OpenApiCustomizer { api ->
             api.components.addSchemas(PROBLEM, problemSchema())
             api.paths.orEmpty().forEach { (path, item) ->
@@ -70,7 +70,7 @@ class OpenApiConfig {
                         )
                     }
                     op.responses.addApiResponse("500", problem("Unexpected error (code `internal_error`)"))
-                    if (RateLimitRoutes.actionFor(httpMethod.name, path.replace(Regex("\\{[^}]+}"), "x")) != null) {
+                    if (rateLimitRoutes.actionFor(httpMethod.name, path.replace(Regex("\\{[^}]+}"), "x")) != null) {
                         op.responses.addApiResponse(
                             "429",
                             problem("Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds")

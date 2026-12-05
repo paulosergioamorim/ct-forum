@@ -1,4 +1,4 @@
-package br.edu.ctforum.health
+package br.edu.ctforum.health.internal
 
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController

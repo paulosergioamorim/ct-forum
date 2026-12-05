@@ -1,4 +1,4 @@
-package br.edu.ctforum.security
+package br.edu.ctforum.security.internal
 
 import org.springframework.core.convert.converter.Converter
 import org.springframework.security.authentication.AbstractAuthenticationToken

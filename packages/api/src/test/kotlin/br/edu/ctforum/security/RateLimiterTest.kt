@@ -3,8 +3,8 @@ package br.edu.ctforum.security
 import br.edu.ctforum.security.RateDecision
 import br.edu.ctforum.security.RateLimitAction
 import br.edu.ctforum.security.RateLimitProperties
-import br.edu.ctforum.security.RateLimitRoutes
-import br.edu.ctforum.security.RateLimiter
+import br.edu.ctforum.security.internal.RateLimitRoutesImpl
+import br.edu.ctforum.security.internal.RateLimiter
 import br.edu.ctforum.support.MovableClock
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -17,6 +17,7 @@ import kotlin.test.assertTrue
 class RateLimiterTest {
     private val clock = MovableClock()
     private val user = UUID.randomUUID()
+    private val routes = RateLimitRoutesImpl()
 
     private fun limiter(properties: RateLimitProperties = RateLimitProperties()) = RateLimiter(properties, clock)
 
@@ -77,10 +78,10 @@ class RateLimiterTest {
 
     @Test
     fun `criterion 13 - only the counted routes map to an action`() {
-        assertEquals(RateLimitAction.POST, RateLimitRoutes.actionFor("POST", "/api/v1/categories/${UUID.randomUUID()}/posts"))
-        assertNull(RateLimitRoutes.actionFor("GET", "/api/v1/categories/${UUID.randomUUID()}/posts"))
-        assertNull(RateLimitRoutes.actionFor("POST", "/api/v1/categories"))
-        assertNull(RateLimitRoutes.actionFor("PATCH", "/api/v1/posts/${UUID.randomUUID()}"))
+        assertEquals(RateLimitAction.POST, routes.actionFor("POST", "/api/v1/categories/${UUID.randomUUID()}/posts"))
+        assertNull(routes.actionFor("GET", "/api/v1/categories/${UUID.randomUUID()}/posts"))
+        assertNull(routes.actionFor("POST", "/api/v1/categories"))
+        assertNull(routes.actionFor("PATCH", "/api/v1/posts/${UUID.randomUUID()}"))
     }
 
     @Test
@@ -107,21 +108,21 @@ class RateLimiterTest {
     @Test
     fun `criteria 8 to 10 - both targets of a vote and of a report land on one action`() {
         val id = UUID.randomUUID()
-        assertEquals(RateLimitAction.COMMENT, RateLimitRoutes.actionFor("POST", "/api/v1/posts/$id/comments"))
-        assertEquals(RateLimitAction.VOTE, RateLimitRoutes.actionFor("PUT", "/api/v1/posts/$id/vote"))
-        assertEquals(RateLimitAction.VOTE, RateLimitRoutes.actionFor("PUT", "/api/v1/comments/$id/vote"))
-        assertEquals(RateLimitAction.REPORT, RateLimitRoutes.actionFor("POST", "/api/v1/posts/$id/reports"))
-        assertEquals(RateLimitAction.REPORT, RateLimitRoutes.actionFor("POST", "/api/v1/comments/$id/reports"))
+        assertEquals(RateLimitAction.COMMENT, routes.actionFor("POST", "/api/v1/posts/$id/comments"))
+        assertEquals(RateLimitAction.VOTE, routes.actionFor("PUT", "/api/v1/posts/$id/vote"))
+        assertEquals(RateLimitAction.VOTE, routes.actionFor("PUT", "/api/v1/comments/$id/vote"))
+        assertEquals(RateLimitAction.REPORT, routes.actionFor("POST", "/api/v1/posts/$id/reports"))
+        assertEquals(RateLimitAction.REPORT, routes.actionFor("POST", "/api/v1/comments/$id/reports"))
     }
 
     @Test
     fun `criterion 11 - removing a vote, editing and deleting are not counted`() {
         val id = UUID.randomUUID()
-        assertNull(RateLimitRoutes.actionFor("DELETE", "/api/v1/posts/$id/vote"))
-        assertNull(RateLimitRoutes.actionFor("DELETE", "/api/v1/comments/$id/vote"))
-        assertNull(RateLimitRoutes.actionFor("PATCH", "/api/v1/comments/$id"))
-        assertNull(RateLimitRoutes.actionFor("DELETE", "/api/v1/posts/$id"))
-        assertNull(RateLimitRoutes.actionFor("POST", "/api/v1/moderation/posts/$id/removal"))
+        assertNull(routes.actionFor("DELETE", "/api/v1/posts/$id/vote"))
+        assertNull(routes.actionFor("DELETE", "/api/v1/comments/$id/vote"))
+        assertNull(routes.actionFor("PATCH", "/api/v1/comments/$id"))
+        assertNull(routes.actionFor("DELETE", "/api/v1/posts/$id"))
+        assertNull(routes.actionFor("POST", "/api/v1/moderation/posts/$id/removal"))
     }
 
     @Test

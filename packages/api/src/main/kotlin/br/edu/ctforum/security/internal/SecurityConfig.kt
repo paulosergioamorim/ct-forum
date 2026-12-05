@@ -1,4 +1,4 @@
-package br.edu.ctforum.security
+package br.edu.ctforum.security.internal
 
 import br.edu.ctforum.profile.WriteGate
 import br.edu.ctforum.shared.ProblemWriter
@@ -20,6 +20,7 @@ class SecurityConfig(
     private val problemWriter: ProblemWriter,
     private val writeGate: WriteGate,
     private val rateLimiter: RateLimiter,
+    private val rateLimitRoutes: RateLimitRoutesImpl,
 ) {
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -49,7 +50,7 @@ class SecurityConfig(
         // After the token is read, before authorization: a banned user is refused ahead of the role check (criterion 43).
         http.addFilterAfter(gate, BearerTokenAuthenticationFilter::class.java)
         // After the ban check: user_banned wins over rate_limited (plan phase-3 criterion 16).
-        http.addFilterAfter(RateLimitFilter(rateLimiter, problemWriter), gate.javaClass)
+        http.addFilterAfter(RateLimitFilter(rateLimiter, rateLimitRoutes, problemWriter), gate.javaClass)
         return http.build()
     }
 

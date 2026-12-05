@@ -1,4 +1,4 @@
-package br.edu.ctforum.security
+package br.edu.ctforum.security.internal
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean

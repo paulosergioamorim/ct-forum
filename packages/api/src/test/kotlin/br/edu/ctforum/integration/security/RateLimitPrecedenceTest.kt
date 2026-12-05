@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.security
 
-import br.edu.ctforum.security.RateLimiter
+import br.edu.ctforum.security.internal.RateLimiter
 import br.edu.ctforum.support.RateLimitedIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestTokens

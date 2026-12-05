@@ -1,5 +1,6 @@
 package br.edu.ctforum.integration.security
 
+import br.edu.ctforum.security.internal.RateLimitRoutesImpl
 import br.edu.ctforum.support.MovableClock
 import br.edu.ctforum.support.RateLimitedIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -206,11 +207,8 @@ class RateLimitActionsTest {
                 val (method, pattern) = route.split(" ", limit = 2)
                 val path = pattern.replace(Regex("\\{[^}]+}"), UUID.randomUUID().toString())
                 when {
-                    br.edu.ctforum.security.RateLimitRoutes
-                        .actionFor(method, path) != null -> counted += route
-
+                    RateLimitRoutesImpl().actionFor(method, path) != null -> counted += route
                     route in freeRoutes -> Unit
-
                     else -> unclassified += route
                 }
             }
