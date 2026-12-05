@@ -1,0 +1,23 @@
+package br.edu.ctforum.account.internal
+
+import br.edu.ctforum.shared.subjectId
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+@RequestMapping("/api/v1")
+class ExportController(
+    private val exports: ExportService,
+) {
+    @GetMapping("/me/export", produces = ["application/json"])
+    fun export(
+        @AuthenticationPrincipal jwt: Jwt,
+    ): AccountExportResponse =
+        exports.export(
+            jwt.subjectId,
+            IdentityResponse(jwt.getClaimAsString("name"), jwt.getClaimAsString("email"), jwt.getClaimAsString("preferred_username")),
+        )
+}

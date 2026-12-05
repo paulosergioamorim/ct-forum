@@ -38,6 +38,8 @@ object TestTokens {
         issuer: String = TEST_ISSUER,
         expiresInSeconds: Long = 300,
         signingKey: RSAPrivateKey = key,
+        name: String? = null,
+        email: String? = null,
     ): String {
         val claims =
             JWTClaimsSet
@@ -46,6 +48,8 @@ object TestTokens {
                 .issuer(issuer)
                 .expirationTime(Date(System.currentTimeMillis() + expiresInSeconds * 1000))
         username?.let { claims.claim("preferred_username", it) }
+        name?.let { claims.claim("name", it) }
+        email?.let { claims.claim("email", it) }
         roles?.let { claims.claim("realm_access", mapOf("roles" to it)) }
         val jwt = SignedJWT(JWSHeader(JWSAlgorithm.RS256), claims.build())
         jwt.sign(RSASSASigner(signingKey))

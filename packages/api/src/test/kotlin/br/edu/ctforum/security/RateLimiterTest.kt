@@ -116,6 +116,25 @@ class RateLimiterTest {
     }
 
     @Test
+    fun `lgpd criterion 6 - three exports pass, then one comes back every 20 minutes`() {
+        val limiter = limiter()
+        repeat(3) { assertEquals(RateDecision.Allowed, limiter.tryAcquire(user, RateLimitAction.EXPORT), "export ${it + 1}") }
+        assertEquals(RateDecision.Limited(1200), limiter.tryAcquire(user, RateLimitAction.EXPORT))
+        clock.advance(Duration.ofMinutes(20).minusMillis(1))
+        assertTrue(limiter.tryAcquire(user, RateLimitAction.EXPORT) is RateDecision.Limited, "just before the refill")
+        clock.advance(Duration.ofMillis(1))
+        assertEquals(RateDecision.Allowed, limiter.tryAcquire(user, RateLimitAction.EXPORT), "after the refill")
+        assertTrue(limiter.tryAcquire(user, RateLimitAction.EXPORT) is RateDecision.Limited, "only one came back")
+    }
+
+    @Test
+    fun `lgpd criterion 6 - the export is counted, as GET and as HEAD, and reading the account is not`() {
+        assertEquals(RateLimitAction.EXPORT, routes.actionFor("GET", "/api/v1/me/export"))
+        assertEquals(RateLimitAction.EXPORT, routes.actionFor("HEAD", "/api/v1/me/export"))
+        assertNull(routes.actionFor("GET", "/api/v1/me"))
+    }
+
+    @Test
     fun `criterion 11 - removing a vote, editing and deleting are not counted`() {
         val id = UUID.randomUUID()
         assertNull(routes.actionFor("DELETE", "/api/v1/posts/$id/vote"))

@@ -207,6 +207,9 @@ class CategoryControllerTest {
 
     @Test
     fun `criterion 8 - any logged in user lists categories by name ignoring case, and gets an empty list when none`() {
+        // The database is shared: a case left behind would point at content this wipes, and break the report queue.
+        jdbc.update("DELETE FROM report")
+        jdbc.update("DELETE FROM report_case")
         jdbc.update("DELETE FROM comment_vote")
         jdbc.update("DELETE FROM comment")
         jdbc.update("DELETE FROM post_vote")

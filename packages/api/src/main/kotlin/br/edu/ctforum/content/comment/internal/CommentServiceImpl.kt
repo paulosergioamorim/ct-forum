@@ -2,12 +2,14 @@ package br.edu.ctforum.content.comment.internal
 
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.CommentEdited
+import br.edu.ctforum.content.CommentExportDto
 import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.content.Mentions
+import br.edu.ctforum.content.VoteExportDto
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
@@ -103,6 +105,18 @@ class CommentServiceImpl(
     /** The post of a comment, for the course restriction on votes (404 `comment_not_found` when absent). */
     @Transactional(readOnly = true)
     fun postIdOf(id: UUID): UUID = find(id).postId
+
+    @Transactional(readOnly = true)
+    override fun exportOf(authorSub: UUID): List<CommentExportDto> =
+        comments.findByAuthorSubOrderById(authorSub).map {
+            CommentExportDto(it.getId(), it.postId, it.parentId, it.body, it.status, it.createdAt, it.editedAt)
+        }
+
+    @Transactional(readOnly = true)
+    override fun votesOf(userSub: UUID): List<VoteExportDto> =
+        votes.findByUserSubOrderByCreatedAtAscCommentIdAsc(userSub).map {
+            VoteExportDto("COMMENT", it.commentId, it.value.toInt(), it.createdAt)
+        }
 
     @Transactional(readOnly = true)
     override fun targets(ids: Collection<UUID>): Map<UUID, ContentTargetDto> =

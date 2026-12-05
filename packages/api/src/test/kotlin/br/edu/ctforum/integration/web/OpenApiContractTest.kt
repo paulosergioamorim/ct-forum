@@ -69,6 +69,7 @@ class OpenApiContractTest {
                 "post /api/v1/posts/{id}/reports",
                 "post /api/v1/comments/{id}/reports",
                 "post /api/v1/attachments",
+                "get /api/v1/me/export",
             )
         val documented = mutableSetOf<String>()
         spec["paths"].properties().forEach { (path, item) ->

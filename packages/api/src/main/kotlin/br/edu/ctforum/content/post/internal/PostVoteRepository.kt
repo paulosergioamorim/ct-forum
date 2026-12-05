@@ -54,6 +54,8 @@ interface PostVoteRepository : JpaRepository<PostVote, PostVoteId> {
         @Param("post") post: UUID,
     ): Int
 
+    fun findByUserSubOrderByCreatedAtAscPostIdAsc(userSub: UUID): List<PostVote>
+
     @Query("SELECT v FROM PostVote v WHERE v.userSub = :user AND v.postId IN :posts")
     fun findByUserAndPosts(
         @Param("user") user: UUID,

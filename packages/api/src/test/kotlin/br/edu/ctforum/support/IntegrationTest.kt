@@ -27,6 +27,7 @@ class PostgresTestConfig {
         "forum.rate-limit.vote.capacity=1000000",
         "forum.rate-limit.report.capacity=1000000",
         "forum.rate-limit.upload.capacity=1000000",
+        "forum.rate-limit.export.capacity=1000000",
     ],
 )
 @SpringBootTest

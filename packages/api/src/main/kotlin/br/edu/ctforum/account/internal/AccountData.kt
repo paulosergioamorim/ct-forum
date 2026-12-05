@@ -2,6 +2,7 @@ package br.edu.ctforum.account.internal
 
 import br.edu.ctforum.content.ContentAccountService
 import br.edu.ctforum.content.ContentExportDto
+import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.moderation.ModerationAccountService
 import br.edu.ctforum.moderation.ModerationExportDto
 import br.edu.ctforum.notification.NotificationAccountService
@@ -34,7 +35,12 @@ class AccountData(
         return HeldData(
             profiles.export(sub),
             written,
-            moderation.export(sub, written.posts.map { it.id }, written.comments.map { it.id }),
+            // Only removed content has a removal to export (the state is final), which keeps the id lists short.
+            moderation.export(
+                sub,
+                written.posts.filter { it.status == ContentStatus.REMOVED_BY_MODERATOR }.map { it.id },
+                written.comments.filter { it.status == ContentStatus.REMOVED_BY_MODERATOR }.map { it.id },
+            ),
             notifications.export(sub),
         )
     }

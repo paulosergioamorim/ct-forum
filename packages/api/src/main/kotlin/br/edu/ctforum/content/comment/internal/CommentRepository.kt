@@ -18,6 +18,9 @@ interface CommentRepository : JpaRepository<Comment, UUID> {
     /** Every descendant of the given roots, so the tree is assembled in memory without recursion. */
     fun findByRootIdInAndParentIdIsNotNullOrderById(rootIds: Collection<UUID>): List<Comment>
 
+    /** Every comment of this author, in any state, oldest first. */
+    fun findByAuthorSubOrderById(authorSub: UUID): List<Comment>
+
     /** Moderator removal as one conditional UPDATE (AD-012): 1 when it changed an `ACTIVE` row, 0 otherwise. */
     @Modifying
     @Query(
