@@ -15,8 +15,9 @@ import java.util.UUID
  * The one synchronous check that a banned user cannot write (AD-008 section 5, AD-010, plan phase-1 criterion 43).
  * It is a security filter placed right after the bearer token is read and before authorization, so a banned caller
  * gets `user_banned` ahead of the role check and of any validation, and a new write route is covered without anyone
- * remembering to call it. It also makes sure the caller has a profile. Not a Spring bean: `SecurityConfig` gets it
- * from [br.edu.ctforum.profile.WriteGate] and adds it to the chain, so the servlet container does not register it a second time.
+ * remembering to call it; the routes open to a banned user are listed in [ProfilePolicy]. It also makes sure the
+ * caller has a profile. Not a Spring bean: `SecurityConfig` gets it from [br.edu.ctforum.profile.WriteGate] and adds
+ * it to the chain, so the servlet container does not register it a second time.
  */
 class WriteGateFilter(
     private val profiles: ProfileServiceImpl,
@@ -34,7 +35,7 @@ class WriteGateFilter(
         if (jwt != null) {
             val profile = profiles.ensureProfile(jwt.subjectId, jwt.getClaimAsString("preferred_username"))
             try {
-                ProfilePolicy.requireCanWrite(profile)
+                if (!ProfilePolicy.isOpenToBanned(request.method, request.requestURI)) ProfilePolicy.requireCanWrite(profile)
             } catch (e: ApiException) {
                 problems.write(response, e.status, e.status.reasonPhrase, e.detail, e.code)
                 return

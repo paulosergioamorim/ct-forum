@@ -1117,6 +1117,178 @@
         } ]
       }
     },
+    "/api/v1/me/deletion" : {
+      "get" : {
+        "tags" : [ "account-deletion-controller" ],
+        "operationId" : "find",
+        "responses" : {
+          "404" : {
+            "description" : "No request (`deletion_not_requested`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeletionResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      },
+      "post" : {
+        "tags" : [ "account-deletion-controller" ],
+        "operationId" : "request",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateDeletionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "Invalid body (`validation_failed`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeletionResponse"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Already requested (`deletion_already_requested`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeletionResponse"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Not the caller's nickname (`nickname_mismatch`)",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeletionResponse"
+                }
+              }
+            }
+          },
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeletionResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      },
+      "delete" : {
+        "tags" : [ "account-deletion-controller" ],
+        "operationId" : "cancel",
+        "responses" : {
+          "404" : {
+            "description" : "No request (`deletion_not_requested`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "The account is already erased (`deletion_in_progress`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (code `unauthenticated`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
     "/api/v1/courses" : {
       "get" : {
         "tags" : [ "course-controller" ],
@@ -3046,6 +3218,37 @@
           }
         },
         "required" : [ "outcome" ]
+      },
+      "CreateDeletionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nickname" : {
+            "type" : [ "string", "null" ],
+            "description" : "The caller's current nickname, in any letter case, to confirm the request"
+          },
+          "eraseContent" : {
+            "type" : [ "boolean", "null" ],
+            "description" : "Whether the text of the caller's posts and comments is erased too; `false` when omitted"
+          }
+        },
+        "required" : [ "nickname" ]
+      },
+      "DeletionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "requestedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "effectiveAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "eraseContent" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "effectiveAt", "eraseContent", "requestedAt" ]
       },
       "CourseRequest" : {
         "type" : "object",
