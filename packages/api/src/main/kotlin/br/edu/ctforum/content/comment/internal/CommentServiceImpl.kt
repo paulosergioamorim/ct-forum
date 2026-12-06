@@ -144,10 +144,17 @@ class CommentServiceImpl(
         comments.reassign(sub, pseudonym)
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun eraseExpiredRemovals(authorSub: UUID?): List<UUID> {
+        val ids = comments.findExpiredRemovalsOfDeletedAccounts(policy.evidenceCutoff(clock.instant()), authorSub)
+        if (ids.isNotEmpty()) comments.eraseText(ids)
+        return ids
+    }
+
     /** One conditional UPDATE (AD-012). */
     @Transactional
     override fun removeByModerator(id: UUID) {
-        if (comments.markRemoved(id) == 1) return
+        if (comments.markRemoved(id, clock.instant().truncatedTo(ChronoUnit.MICROS)) == 1) return
         if (!comments.existsById(id)) throw commentNotFound()
         throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
     }

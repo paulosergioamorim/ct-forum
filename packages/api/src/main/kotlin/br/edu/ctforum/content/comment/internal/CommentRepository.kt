@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import java.time.Instant
 import java.util.UUID
 
 interface CommentRepository : JpaRepository<Comment, UUID> {
@@ -24,11 +25,38 @@ interface CommentRepository : JpaRepository<Comment, UUID> {
     /** Moderator removal as one conditional UPDATE (AD-012): 1 when it changed an `ACTIVE` row, 0 otherwise. */
     @Modifying
     @Query(
-        value = "UPDATE comment SET status = 'REMOVED_BY_MODERATOR' WHERE id = :id AND status = 'ACTIVE'",
+        value = "UPDATE comment SET status = 'REMOVED_BY_MODERATOR', removed_at = :now WHERE id = :id AND status = 'ACTIVE'",
         nativeQuery = true,
     )
     fun markRemoved(
         @Param("id") id: UUID,
+        @Param("now") now: Instant,
+    ): Int
+
+    /**
+     * The comments of deleted accounts, or only those of [authorSub], that a moderator removed at [removedUpTo] or before
+     * and that still hold their text. Whether an account is deleted is known by `profile`, hence the read only join with
+     * its table (AD-021 section 3).
+     */
+    @Query(
+        value = """
+            SELECT c.id
+            FROM comment c
+            JOIN user_profile u ON u.sub = c.author_sub
+            WHERE u.deleted AND c.status = 'REMOVED_BY_MODERATOR' AND c.removed_at <= :removedUpTo AND c.body <> ''
+                AND (CAST(:author AS uuid) IS NULL OR c.author_sub = CAST(:author AS uuid))
+        """,
+        nativeQuery = true,
+    )
+    fun findExpiredRemovalsOfDeletedAccounts(
+        @Param("removedUpTo") removedUpTo: Instant,
+        @Param("author") authorSub: UUID?,
+    ): List<UUID>
+
+    @Modifying(clearAutomatically = true)
+    @Query(value = "UPDATE comment SET body = '' WHERE id IN (:ids)", nativeQuery = true)
+    fun eraseText(
+        @Param("ids") ids: Collection<UUID>,
     ): Int
 
     /** The `ACTIVE` comments of these authors become deleted by them. */

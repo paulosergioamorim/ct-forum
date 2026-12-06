@@ -67,6 +67,10 @@ class ContentPolicyImpl(
         return parentDepth + 1
     }
 
+    override fun evidenceEndsAt(removedAt: Instant): Instant = removedAt.plus(EVIDENCE_PERIOD)
+
+    override fun evidenceCutoff(now: Instant): Instant = now.minus(EVIDENCE_PERIOD)
+
     override fun requireCommentBody(body: String) {
         if (body.isEmpty()) throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "The comment is empty.")
     }
@@ -122,6 +126,9 @@ class ContentPolicyImpl(
 
         /** How long after `createdAt` the author may still edit (criteria 1-3). */
         val EDIT_WINDOW: Duration = Duration.ofMinutes(15)
+
+        /** How long what a moderator removed is kept as evidence. */
+        val EVIDENCE_PERIOD: Duration = Duration.ofDays(90)
 
         private val MENTION = Regex("(?<![A-Za-z0-9_])@([A-Za-z0-9_]+)")
     }

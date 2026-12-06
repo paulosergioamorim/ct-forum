@@ -17,7 +17,9 @@ interface ModerationAccountService {
 
     /**
      * Gives every report, case and action that names [sub] to [pseudonym], and erases the details of its reports and the
-     * reasons of its bans and unbans. Safe to run again with the same pair. It joins the caller's transaction.
+     * reasons of its bans and unbans. The removed content of [pseudonym] whose evidence period is over loses its text and
+     * the reason of its removal, so call it after `ContentAccountService.erase`. Safe to run again with the same pair. It
+     * joins the caller's transaction.
      */
     fun erase(
         sub: UUID,

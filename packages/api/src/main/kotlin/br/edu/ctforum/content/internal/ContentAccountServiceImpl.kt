@@ -2,6 +2,7 @@ package br.edu.ctforum.content.internal
 
 import br.edu.ctforum.content.ContentAccountService
 import br.edu.ctforum.content.ContentExportDto
+import br.edu.ctforum.content.ErasedRemovalsDto
 import br.edu.ctforum.content.attachment.AttachmentService
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
@@ -35,4 +36,8 @@ class ContentAccountServiceImpl(
         posts.erase(sub, pseudonym, eraseContent)
         comments.erase(sub, pseudonym, eraseContent)
     }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun eraseExpiredRemovals(authorSub: UUID?): ErasedRemovalsDto =
+        ErasedRemovalsDto(posts.eraseExpiredRemovals(authorSub), comments.eraseExpiredRemovals(authorSub))
 }

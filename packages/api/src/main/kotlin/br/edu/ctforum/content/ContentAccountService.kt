@@ -17,6 +17,13 @@ interface ContentAccountService {
         pseudonym: UUID,
         eraseContent: Boolean,
     )
+
+    /**
+     * Erases the text of the posts and comments of deleted accounts, or only of the pseudonym [authorSub], that a
+     * moderator removed 90 days ago or more (AD-054), and answers which: the reasons of those removals go with the text.
+     * Content of accounts that were not deleted is never touched. It joins the caller's transaction.
+     */
+    fun eraseExpiredRemovals(authorSub: UUID?): ErasedRemovalsDto
 }
 
 data class ContentExportDto(
@@ -24,6 +31,12 @@ data class ContentExportDto(
     val comments: List<CommentExportDto>,
     val votes: List<VoteExportDto>,
     val attachments: List<AttachmentExportDto>,
+)
+
+/** The posts and comments whose removed text was just erased. */
+data class ErasedRemovalsDto(
+    val postIds: List<UUID>,
+    val commentIds: List<UUID>,
 )
 
 data class PostExportDto(

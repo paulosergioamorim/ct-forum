@@ -13,6 +13,7 @@ import java.util.UUID
 class ModerationAccountServiceImpl(
     private val cases: ReportCaseRepository,
     private val actions: ModerationActionRepository,
+    private val evidence: RemovalEvidenceExpiry,
 ) : ModerationAccountService {
     @Transactional(readOnly = true)
     override fun export(
@@ -40,5 +41,8 @@ class ModerationAccountServiceImpl(
         cases.reassignResolutions(sub, pseudonym)
         actions.reassignActor(sub, pseudonym)
         actions.reassignTargetUser(sub, pseudonym)
+        // What was removed long enough ago goes now, not at the next hourly run. `content` was erased before this, so
+        // the removed content is already the pseudonym's.
+        evidence.expire(pseudonym)
     }
 }
