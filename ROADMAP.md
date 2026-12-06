@@ -56,13 +56,14 @@ Fatias:
 - Rate limit e anti-spam na API: limites por usuário (`sub` do JWT) e por ação (posts, comentários, votos, denúncias), resposta 429 com `Retry-After` e `code` estável. O limite por IP fica no Caddy (Fase 4).
 - Notificações (respostas e menções).
 - Imagens, vídeos e anexos em armazenamento de objetos compatível com S3: **RustFS** no `docker-compose` e nos testes (Testcontainers) como simulador; S3 real em produção. O corpo em Markdown não aceita imagens nem HTML (AD-039): mídia entra só como anexo próprio. Cliente AWS SDK v2 com `endpointOverride` e path-style. Validar no RustFS: presigned URL (PUT/GET), multipart e CORS; plano B: Garage ou SeaweedFS (só trocar a imagem). Definir no plano se o upload é direto do cliente (presigned) ou via API.
-- LGPD: exportação e exclusão de conta e dados.
+- LGPD: exportação e exclusão de conta e dados (plano `lgpd`). Exportação em JSON na hora; exclusão com 7 dias para cancelar, que mantém a árvore de conteúdo sob o autor "usuário removido", apaga o usuário no Keycloak pelo client `forum-account` e guarda por 90 dias o que a moderação removeu (AD-053 a AD-055).
 
 **Pronto quando:** cada item tem plano próprio aprovado; LGPD preserva a árvore de comentários (anonimização) e remove dados pessoais do Keycloak e da API.
 
 ## Adiado
 
 - Defesa de quem recebe notificações: silenciar ou bloquear um usuário, preferências por tipo de aviso e decidir se o aviso de conteúdo apagado ou removido continua na contagem de não lidas (hoje continua). Sem isso, a mesma pessoa pode ser mencionada repetidamente, limitada apenas pelo teto de 10 menções por post ou comentário e pelo rate limit de criação.
+- LGPD: aviso por e-mail do pedido e da exclusão, e exclusão da conta de outra pessoa por um admin: fora da primeira versão.
 
 ## Fase 4 — Front e entrega
 
@@ -71,6 +72,8 @@ Fatias:
 - Anexos: o front remove os metadados (EXIF, localização GPS) de imagens antes do upload e avisa que vídeos e PDFs são publicados como enviados; a API não limpa metadados (plano `attachments`).
 - Corpo de posts e comentários em Markdown (AD-039): o front não renderiza HTML nem imagem, e exibe links como links, sem player, miniatura ou prévia de conteúdo externo.
 - Proxy reverso **Caddy** na frente de tudo (`packages/infra/caddy/Caddyfile`): `reverse_proxy` para a API (`/api`, `/docs`), para o Keycloak (host próprio) e arquivos estáticos da SPA com fallback para `index.html`; **TLS** automático (Let's Encrypt) com redirecionamento de HTTP para HTTPS; **rate limit por IP** (plugin `mholt/caddy-ratelimit`, imagem do Caddy construída com `xcaddy`): limite folgado em `/api` (rede universitária com NAT) e limite baixo no endpoint de token do Keycloak. A API passa a confiar nos cabeçalhos do proxy (`server.forward-headers-strategy=framework`) e o Keycloak é configurado para proxy (`KC_PROXY_HEADERS=xforwarded`, `KC_HOSTNAME`, `KC_HTTP_ENABLED=true`); só o Caddy expõe portas. Se o provedor escolhido oferecer balanceador com TLS gerenciado, o plano decide se o Caddy ainda é necessário.
+- LGPD no front: telas de exportação, pedido e cancelamento da exclusão (a API já existe).
+- LGPD no deploy: definir a retenção de logs e backups; secret próprio do `forum-account` (o do realm é só de desenvolvimento); a API precisa alcançar a API de administração do Keycloak na mesma URL base do issuer, senão as exclusões ficam pendentes e só aparecem como erro no log.
 - Imagem Docker da API e deploy (provedor ainda não escolhido; decidir no início da fase).
 
 **Pronto quando:** um estudante se cadastra, loga, posta, comenta e vota pela SPA; moderador remove conteúdo; deploy reproduzível a partir do CI.
@@ -86,3 +89,5 @@ Subfóruns criados por usuários, federação com o SSO da universidade, Elastic
 - Compatibilidade do RustFS com S3 (presigned, multipart, CORS): verificada no spike do plano `attachments` (`.specs/features/attachments/spike-rustfs.md`); repetir as verificações no S3 real antes de produção.
 - Atributo de curso: claim do Keycloak ou tabela da API (decidido na Fase 2: tabela da API).
 - Rate limit no Caddy exige plugin de terceiros e uma imagem construída com `xcaddy` (o Caddy oficial não traz); confirmar a sintaxe e a versão do `caddy-ratelimit` no início da Fase 4. Plano B: nginx com `limit_req`, que é embutido.
+- LGPD: o projeto é pessoal por enquanto. Antes de abri-lo a outras pessoas, rever a retenção de dados identificados depois de um pedido de exclusão (AD-053; `.specs/features/lgpd/research.md`) e tratar os deveres de quem opera o fórum: encarregado, registro das operações, base legal e menores.
+- LGPD: um usuário apagado direto no console do Keycloak não é percebido pela API, que mantém os dados dele; contas são excluídas pela API.
