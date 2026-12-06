@@ -1,5 +1,6 @@
 package br.edu.ctforum.account.internal
 
+import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import org.springframework.http.HttpStatus
@@ -33,10 +34,12 @@ class IdentityDeletionController(
     private val identities: IdentityDeletionService,
 ) {
     @GetMapping("/admin/account-deletions", produces = ["application/json"])
+    @Operation(operationId = "listPendingIdentityDeletions", tags = ["admin"])
     @ResponseStatus(HttpStatus.OK)
     fun pending(): PendingIdentityDeletionsResponse = identities.pending()
 
     @PostMapping("/admin/account-deletions/{sub}/confirmation")
+    @Operation(operationId = "confirmIdentityDeletion", tags = ["admin"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "404", description = "No request (`deletion_not_requested`)")
     @ApiResponse(responseCode = "409", description = "The account is not erased yet (`deletion_not_erased`)")

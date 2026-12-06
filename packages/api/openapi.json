@@ -11,8 +11,8 @@
   "paths" : {
     "/api/v1/posts/{id}/vote" : {
       "put" : {
-        "tags" : [ "post-vote-controller" ],
-        "operationId" : "vote",
+        "tags" : [ "posts" ],
+        "operationId" : "votePost",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -128,8 +128,8 @@
         } ]
       },
       "delete" : {
-        "tags" : [ "post-vote-controller" ],
-        "operationId" : "unvote",
+        "tags" : [ "posts" ],
+        "operationId" : "removePostVote",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -208,8 +208,8 @@
     },
     "/api/v1/moderation/users/{sub}/ban" : {
       "put" : {
-        "tags" : [ "moderation-controller" ],
-        "operationId" : "ban",
+        "tags" : [ "moderation" ],
+        "operationId" : "banUser",
         "parameters" : [ {
           "name" : "sub",
           "in" : "path",
@@ -269,8 +269,8 @@
         } ]
       },
       "delete" : {
-        "tags" : [ "moderation-controller" ],
-        "operationId" : "unban",
+        "tags" : [ "moderation" ],
+        "operationId" : "unbanUser",
         "parameters" : [ {
           "name" : "sub",
           "in" : "path",
@@ -322,8 +322,8 @@
     },
     "/api/v1/comments/{id}/vote" : {
       "put" : {
-        "tags" : [ "comment-vote-controller" ],
-        "operationId" : "vote_1",
+        "tags" : [ "comments" ],
+        "operationId" : "voteComment",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -439,8 +439,8 @@
         } ]
       },
       "delete" : {
-        "tags" : [ "comment-vote-controller" ],
-        "operationId" : "unvote_1",
+        "tags" : [ "comments" ],
+        "operationId" : "removeCommentVote",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -519,8 +519,8 @@
     },
     "/api/v1/posts/{postId}/comments" : {
       "get" : {
-        "tags" : [ "comment-controller" ],
-        "operationId" : "list",
+        "tags" : [ "comments" ],
+        "operationId" : "listComments",
         "parameters" : [ {
           "name" : "postId",
           "in" : "path",
@@ -602,8 +602,8 @@
         } ]
       },
       "post" : {
-        "tags" : [ "comment-controller" ],
-        "operationId" : "create",
+        "tags" : [ "comments" ],
+        "operationId" : "createComment",
         "parameters" : [ {
           "name" : "postId",
           "in" : "path",
@@ -731,7 +731,7 @@
     },
     "/api/v1/posts/{id}/reports" : {
       "post" : {
-        "tags" : [ "report-controller" ],
+        "tags" : [ "posts" ],
         "operationId" : "reportPost",
         "parameters" : [ {
           "name" : "id",
@@ -843,8 +843,8 @@
     },
     "/api/v1/notifications/{id}/read" : {
       "post" : {
-        "tags" : [ "notification-controller" ],
-        "operationId" : "markRead",
+        "tags" : [ "notifications" ],
+        "operationId" : "markNotificationRead",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -906,8 +906,8 @@
     },
     "/api/v1/notifications/read-all" : {
       "post" : {
-        "tags" : [ "notification-controller" ],
-        "operationId" : "markAllRead",
+        "tags" : [ "notifications" ],
+        "operationId" : "markAllNotificationsRead",
         "responses" : {
           "403" : {
             "description" : "Banned (code `user_banned`)",
@@ -950,8 +950,8 @@
     },
     "/api/v1/moderation/reports/{id}/resolution" : {
       "post" : {
-        "tags" : [ "report-queue-controller" ],
-        "operationId" : "resolve",
+        "tags" : [ "moderation" ],
+        "operationId" : "resolveReportCase",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1043,7 +1043,7 @@
     },
     "/api/v1/moderation/posts/{id}/removal" : {
       "post" : {
-        "tags" : [ "moderation-controller" ],
+        "tags" : [ "moderation" ],
         "operationId" : "removePost",
         "parameters" : [ {
           "name" : "id",
@@ -1106,7 +1106,7 @@
     },
     "/api/v1/moderation/comments/{id}/removal" : {
       "post" : {
-        "tags" : [ "moderation-controller" ],
+        "tags" : [ "moderation" ],
         "operationId" : "removeComment",
         "parameters" : [ {
           "name" : "id",
@@ -1169,8 +1169,8 @@
     },
     "/api/v1/me/deletion" : {
       "get" : {
-        "tags" : [ "account-deletion-controller" ],
-        "operationId" : "find",
+        "tags" : [ "me" ],
+        "operationId" : "getAccountDeletion",
         "responses" : {
           "404" : {
             "description" : "No request (`deletion_not_requested`)",
@@ -1218,8 +1218,8 @@
         } ]
       },
       "post" : {
-        "tags" : [ "account-deletion-controller" ],
-        "operationId" : "request",
+        "tags" : [ "me" ],
+        "operationId" : "requestAccountDeletion",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1297,8 +1297,8 @@
         } ]
       },
       "delete" : {
-        "tags" : [ "account-deletion-controller" ],
-        "operationId" : "cancel",
+        "tags" : [ "me" ],
+        "operationId" : "cancelAccountDeletion",
         "responses" : {
           "404" : {
             "description" : "No request (`deletion_not_requested`)",
@@ -1351,8 +1351,8 @@
     },
     "/api/v1/courses" : {
       "get" : {
-        "tags" : [ "course-controller" ],
-        "operationId" : "list_1",
+        "tags" : [ "courses" ],
+        "operationId" : "listCourses",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1393,8 +1393,8 @@
         } ]
       },
       "post" : {
-        "tags" : [ "course-controller" ],
-        "operationId" : "create_1",
+        "tags" : [ "courses" ],
+        "operationId" : "createCourse",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1474,7 +1474,7 @@
     },
     "/api/v1/comments/{id}/reports" : {
       "post" : {
-        "tags" : [ "report-controller" ],
+        "tags" : [ "comments" ],
         "operationId" : "reportComment",
         "parameters" : [ {
           "name" : "id",
@@ -1586,8 +1586,8 @@
     },
     "/api/v1/categories" : {
       "get" : {
-        "tags" : [ "category-controller" ],
-        "operationId" : "list_2",
+        "tags" : [ "categories" ],
+        "operationId" : "listCategories",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1628,8 +1628,8 @@
         } ]
       },
       "post" : {
-        "tags" : [ "category-controller" ],
-        "operationId" : "create_2",
+        "tags" : [ "categories" ],
+        "operationId" : "createCategory",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1719,8 +1719,8 @@
     },
     "/api/v1/categories/{categoryId}/posts" : {
       "get" : {
-        "tags" : [ "post-controller" ],
-        "operationId" : "feed",
+        "tags" : [ "posts" ],
+        "operationId" : "listCategoryPosts",
         "parameters" : [ {
           "name" : "categoryId",
           "in" : "path",
@@ -1818,8 +1818,8 @@
         } ]
       },
       "post" : {
-        "tags" : [ "post-controller" ],
-        "operationId" : "create_3",
+        "tags" : [ "posts" ],
+        "operationId" : "createPost",
         "parameters" : [ {
           "name" : "categoryId",
           "in" : "path",
@@ -1937,8 +1937,8 @@
     },
     "/api/v1/attachments" : {
       "post" : {
-        "tags" : [ "attachment-controller" ],
-        "operationId" : "requestUpload",
+        "tags" : [ "attachments" ],
+        "operationId" : "requestAttachmentUpload",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2037,8 +2037,8 @@
     },
     "/api/v1/attachments/{id}/confirm" : {
       "post" : {
-        "tags" : [ "attachment-controller" ],
-        "operationId" : "confirm",
+        "tags" : [ "attachments" ],
+        "operationId" : "confirmAttachmentUpload",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2127,7 +2127,7 @@
     },
     "/api/v1/admin/account-deletions/{sub}/confirmation" : {
       "post" : {
-        "tags" : [ "identity-deletion-controller" ],
+        "tags" : [ "admin" ],
         "operationId" : "confirmIdentityDeletion",
         "parameters" : [ {
           "name" : "sub",
@@ -2200,8 +2200,8 @@
     },
     "/api/v1/posts/{id}" : {
       "get" : {
-        "tags" : [ "post-controller" ],
-        "operationId" : "get",
+        "tags" : [ "posts" ],
+        "operationId" : "getPost",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2258,8 +2258,8 @@
         } ]
       },
       "delete" : {
-        "tags" : [ "post-controller" ],
-        "operationId" : "delete",
+        "tags" : [ "posts" ],
+        "operationId" : "deletePost",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2329,8 +2329,8 @@
         } ]
       },
       "patch" : {
-        "tags" : [ "post-controller" ],
-        "operationId" : "edit",
+        "tags" : [ "posts" ],
+        "operationId" : "updatePost",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2439,8 +2439,8 @@
     },
     "/api/v1/me" : {
       "get" : {
-        "tags" : [ "me-controller" ],
-        "operationId" : "me",
+        "tags" : [ "me" ],
+        "operationId" : "getMe",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2478,8 +2478,8 @@
         } ]
       },
       "patch" : {
-        "tags" : [ "me-controller" ],
-        "operationId" : "update",
+        "tags" : [ "me" ],
+        "operationId" : "updateMe",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2569,8 +2569,8 @@
     },
     "/api/v1/courses/{id}" : {
       "patch" : {
-        "tags" : [ "course-controller" ],
-        "operationId" : "rename",
+        "tags" : [ "courses" ],
+        "operationId" : "updateCourse",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2669,8 +2669,8 @@
     },
     "/api/v1/comments/{id}" : {
       "delete" : {
-        "tags" : [ "comment-controller" ],
-        "operationId" : "delete_1",
+        "tags" : [ "comments" ],
+        "operationId" : "deleteComment",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2740,8 +2740,8 @@
         } ]
       },
       "patch" : {
-        "tags" : [ "comment-controller" ],
-        "operationId" : "edit_1",
+        "tags" : [ "comments" ],
+        "operationId" : "updateComment",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2850,8 +2850,8 @@
     },
     "/api/v1/categories/{id}" : {
       "patch" : {
-        "tags" : [ "category-controller" ],
-        "operationId" : "update_1",
+        "tags" : [ "categories" ],
+        "operationId" : "updateCategory",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2950,8 +2950,8 @@
     },
     "/health" : {
       "get" : {
-        "tags" : [ "health-controller" ],
-        "operationId" : "health",
+        "tags" : [ "health" ],
+        "operationId" : "getHealth",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2971,8 +2971,8 @@
     },
     "/api/v1/posts/search" : {
       "get" : {
-        "tags" : [ "post-controller" ],
-        "operationId" : "search",
+        "tags" : [ "posts" ],
+        "operationId" : "searchPosts",
         "parameters" : [ {
           "name" : "q",
           "in" : "query",
@@ -3063,8 +3063,8 @@
     },
     "/api/v1/notifications" : {
       "get" : {
-        "tags" : [ "notification-controller" ],
-        "operationId" : "list_3",
+        "tags" : [ "notifications" ],
+        "operationId" : "listNotifications",
         "parameters" : [ {
           "name" : "cursor",
           "in" : "query",
@@ -3130,8 +3130,8 @@
     },
     "/api/v1/notifications/unread-count" : {
       "get" : {
-        "tags" : [ "notification-controller" ],
-        "operationId" : "unreadCount",
+        "tags" : [ "notifications" ],
+        "operationId" : "getUnreadNotificationCount",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -3171,8 +3171,8 @@
     },
     "/api/v1/moderation/reports" : {
       "get" : {
-        "tags" : [ "report-queue-controller" ],
-        "operationId" : "list_4",
+        "tags" : [ "moderation" ],
+        "operationId" : "listReportCases",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -3255,8 +3255,8 @@
     },
     "/api/v1/moderation/posts/{id}/attachments" : {
       "get" : {
-        "tags" : [ "post-controller" ],
-        "operationId" : "attachmentsForModeration",
+        "tags" : [ "moderation" ],
+        "operationId" : "listPostAttachmentsForModeration",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -3328,8 +3328,8 @@
     },
     "/api/v1/me/export" : {
       "get" : {
-        "tags" : [ "export-controller" ],
-        "operationId" : "export",
+        "tags" : [ "me" ],
+        "operationId" : "exportMyData",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -3388,8 +3388,8 @@
     },
     "/api/v1/admin/account-deletions" : {
       "get" : {
-        "tags" : [ "identity-deletion-controller" ],
-        "operationId" : "pending",
+        "tags" : [ "admin" ],
+        "operationId" : "listPendingIdentityDeletions",
         "responses" : {
           "200" : {
             "description" : "OK",

@@ -7,6 +7,7 @@ import br.edu.ctforum.content.MarkdownSource
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
+import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
@@ -81,6 +82,7 @@ class CommentController(
     private val comments: CommentServiceImpl,
 ) {
     @PostMapping("/posts/{postId}/comments", produces = ["application/json"])
+    @Operation(operationId = "createComment", tags = ["comments"])
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(
         responseCode = "400",
@@ -103,6 +105,7 @@ class CommentController(
     ): CommentResponse = comments.create(postId, jwt.subjectId, requireNotNull(request.body), request.parentId, authentication.isStaff())
 
     @GetMapping("/posts/{postId}/comments", produces = ["application/json"])
+    @Operation(operationId = "listComments", tags = ["comments"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "`limit` outside 1-50 (`validation_failed`) or a bad `cursor` (`invalid_cursor`)")
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
@@ -114,6 +117,7 @@ class CommentController(
     ): CommentPageResponse = comments.list(postId, jwt.subjectId, cursor, limit)
 
     @PatchMapping("/comments/{id}", produces = ["application/json"])
+    @Operation(operationId = "updateComment", tags = ["comments"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(
         responseCode = "400",
@@ -132,6 +136,7 @@ class CommentController(
     ): CommentResponse = comments.edit(id, jwt.subjectId, requireNotNull(request.body))
 
     @DeleteMapping("/comments/{id}")
+    @Operation(operationId = "deleteComment", tags = ["comments"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown comment (code `comment_not_found`)")

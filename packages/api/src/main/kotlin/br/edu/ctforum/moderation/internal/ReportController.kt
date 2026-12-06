@@ -2,6 +2,7 @@ package br.edu.ctforum.moderation.internal
 
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
+import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -35,6 +36,7 @@ class ReportController(
     private val reports: ReportService,
 ) {
     @PostMapping("/posts/{id}/reports", consumes = ["application/json"])
+    @Operation(operationId = "reportPost", tags = ["posts"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "400", description = "Missing or unknown `reason`, or `details` over 300 (code `validation_failed`)")
     @ApiResponse(responseCode = "403", description = "Own post (`cannot_report_own`) or banned (`user_banned`)")
@@ -50,6 +52,7 @@ class ReportController(
     ) = reports.reportPost(jwt.subjectId, id, requireNotNull(request.reason), request.details)
 
     @PostMapping("/comments/{id}/reports", consumes = ["application/json"])
+    @Operation(operationId = "reportComment", tags = ["comments"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "400", description = "Missing or unknown `reason`, or `details` over 300 (code `validation_failed`)")
     @ApiResponse(responseCode = "403", description = "Own comment (`cannot_report_own`) or banned (`user_banned`)")

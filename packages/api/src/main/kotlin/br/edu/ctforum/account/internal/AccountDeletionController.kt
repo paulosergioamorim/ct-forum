@@ -1,6 +1,7 @@
 package br.edu.ctforum.account.internal
 
 import br.edu.ctforum.shared.subjectId
+import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
@@ -39,6 +40,7 @@ class AccountDeletionController(
     private val deletions: AccountDeletionService,
 ) {
     @PostMapping("/me/deletion", consumes = ["application/json"], produces = ["application/json"])
+    @Operation(operationId = "requestAccountDeletion", tags = ["me"])
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`)")
     @ApiResponse(responseCode = "409", description = "Already requested (`deletion_already_requested`)")
@@ -49,6 +51,7 @@ class AccountDeletionController(
     ): DeletionResponse = deletions.request(jwt.subjectId, requireNotNull(request.nickname), request.eraseContent ?: false)
 
     @GetMapping("/me/deletion", produces = ["application/json"])
+    @Operation(operationId = "getAccountDeletion", tags = ["me"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "404", description = "No request (`deletion_not_requested`)")
     fun find(
@@ -56,6 +59,7 @@ class AccountDeletionController(
     ): DeletionResponse = deletions.find(jwt.subjectId)
 
     @DeleteMapping("/me/deletion")
+    @Operation(operationId = "cancelAccountDeletion", tags = ["me"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "404", description = "No request (`deletion_not_requested`)")
     @ApiResponse(responseCode = "409", description = "The account is already erased (`deletion_in_progress`)")

@@ -182,4 +182,74 @@ class OpenApiContractTest {
         assertEquals(null, forbidden("/api/v1/me/deletion", "post"))
         assertEquals(null, forbidden("/api/v1/me/deletion", "delete"))
     }
+
+    @Test
+    fun `openapi-codegen criterion 7 - every operation has its name and tag`() {
+        val expected =
+            mapOf(
+                "post /api/v1/categories/{categoryId}/posts" to ("createPost" to "posts"),
+                "get /api/v1/categories/{categoryId}/posts" to ("listCategoryPosts" to "posts"),
+                "get /api/v1/posts/search" to ("searchPosts" to "posts"),
+                "get /api/v1/posts/{id}" to ("getPost" to "posts"),
+                "patch /api/v1/posts/{id}" to ("updatePost" to "posts"),
+                "delete /api/v1/posts/{id}" to ("deletePost" to "posts"),
+                "put /api/v1/posts/{id}/vote" to ("votePost" to "posts"),
+                "delete /api/v1/posts/{id}/vote" to ("removePostVote" to "posts"),
+                "post /api/v1/posts/{id}/reports" to ("reportPost" to "posts"),
+                "get /api/v1/posts/{postId}/comments" to ("listComments" to "comments"),
+                "post /api/v1/posts/{postId}/comments" to ("createComment" to "comments"),
+                "patch /api/v1/comments/{id}" to ("updateComment" to "comments"),
+                "delete /api/v1/comments/{id}" to ("deleteComment" to "comments"),
+                "put /api/v1/comments/{id}/vote" to ("voteComment" to "comments"),
+                "delete /api/v1/comments/{id}/vote" to ("removeCommentVote" to "comments"),
+                "post /api/v1/comments/{id}/reports" to ("reportComment" to "comments"),
+                "get /api/v1/categories" to ("listCategories" to "categories"),
+                "post /api/v1/categories" to ("createCategory" to "categories"),
+                "patch /api/v1/categories/{id}" to ("updateCategory" to "categories"),
+                "get /api/v1/courses" to ("listCourses" to "courses"),
+                "post /api/v1/courses" to ("createCourse" to "courses"),
+                "patch /api/v1/courses/{id}" to ("updateCourse" to "courses"),
+                "get /api/v1/me" to ("getMe" to "me"),
+                "patch /api/v1/me" to ("updateMe" to "me"),
+                "get /api/v1/me/export" to ("exportMyData" to "me"),
+                "get /api/v1/me/deletion" to ("getAccountDeletion" to "me"),
+                "post /api/v1/me/deletion" to ("requestAccountDeletion" to "me"),
+                "delete /api/v1/me/deletion" to ("cancelAccountDeletion" to "me"),
+                "put /api/v1/moderation/users/{sub}/ban" to ("banUser" to "moderation"),
+                "delete /api/v1/moderation/users/{sub}/ban" to ("unbanUser" to "moderation"),
+                "post /api/v1/moderation/posts/{id}/removal" to ("removePost" to "moderation"),
+                "post /api/v1/moderation/comments/{id}/removal" to ("removeComment" to "moderation"),
+                "get /api/v1/moderation/reports" to ("listReportCases" to "moderation"),
+                "post /api/v1/moderation/reports/{id}/resolution" to ("resolveReportCase" to "moderation"),
+                "get /api/v1/moderation/posts/{id}/attachments" to ("listPostAttachmentsForModeration" to "moderation"),
+                "get /api/v1/notifications" to ("listNotifications" to "notifications"),
+                "get /api/v1/notifications/unread-count" to ("getUnreadNotificationCount" to "notifications"),
+                "post /api/v1/notifications/{id}/read" to ("markNotificationRead" to "notifications"),
+                "post /api/v1/notifications/read-all" to ("markAllNotificationsRead" to "notifications"),
+                "post /api/v1/attachments" to ("requestAttachmentUpload" to "attachments"),
+                "post /api/v1/attachments/{id}/confirm" to ("confirmAttachmentUpload" to "attachments"),
+                "get /api/v1/admin/account-deletions" to ("listPendingIdentityDeletions" to "admin"),
+                "post /api/v1/admin/account-deletions/{sub}/confirmation" to ("confirmIdentityDeletion" to "admin"),
+                "get /health" to ("getHealth" to "health"),
+            )
+        val documented =
+            operations(spec()).associate { (name, op) ->
+                name to (op["operationId"].asString() to op["tags"].joinToString { it.asString() })
+            }
+        assertEquals(expected, documented)
+    }
+
+    @Test
+    fun `openapi-codegen criterion 8 - names are unique, without numeric suffix, and tagged once from the list`() {
+        val tags =
+            setOf("posts", "comments", "categories", "courses", "me", "moderation", "notifications", "attachments", "admin", "health")
+        val operations = operations(spec())
+        val ids = operations.map { it.node["operationId"].asString() }
+        assertEquals(ids.size, ids.toSet().size, "operationIds are unique")
+        ids.forEach { assertTrue(!Regex(".*_\\d+").matches(it), "$it has a numeric suffix") }
+        operations.forEach { (name, op) ->
+            val own = op["tags"].values().map { it.asString() }
+            assertTrue(own.size == 1 && own.single() in tags, "$name is tagged $own")
+        }
+    }
 }

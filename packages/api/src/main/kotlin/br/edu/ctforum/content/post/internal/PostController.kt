@@ -6,6 +6,7 @@ import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.MarkdownSource
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
+import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
@@ -129,6 +130,7 @@ class PostController(
     private val posts: PostServiceImpl,
 ) {
     @PostMapping("/categories/{categoryId}/posts", produces = ["application/json"])
+    @Operation(operationId = "createPost", tags = ["posts"])
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(
         responseCode = "400",
@@ -163,6 +165,7 @@ class PostController(
         )
 
     @GetMapping("/categories/{categoryId}/posts", produces = ["application/json"])
+    @Operation(operationId = "listCategoryPosts", tags = ["posts"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(
         responseCode = "400",
@@ -181,6 +184,7 @@ class PostController(
     ): FeedPage = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), period ?: "week", cursor, limit ?: 20)
 
     @GetMapping("/posts/search", produces = ["application/json"])
+    @Operation(operationId = "searchPosts", tags = ["posts"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Bad `q` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     @ApiResponse(responseCode = "404", description = "Unknown `categoryId` (code `category_not_found`)")
@@ -192,6 +196,7 @@ class PostController(
     ): SearchPage = posts.search(q, categoryId, cursor, limit)
 
     @GetMapping("/posts/{id}", produces = ["application/json"])
+    @Operation(operationId = "getPost", tags = ["posts"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
     fun get(
@@ -200,6 +205,7 @@ class PostController(
     ): PostResponse = posts.get(id, jwt.subjectId)
 
     @PatchMapping("/posts/{id}", produces = ["application/json"])
+    @Operation(operationId = "updatePost", tags = ["posts"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(
         responseCode = "400",
@@ -225,6 +231,7 @@ class PostController(
 
     /** Under `/moderation`, so only MODERATOR and ADMIN reach it. */
     @GetMapping("/moderation/posts/{id}/attachments", produces = ["application/json"])
+    @Operation(operationId = "listPostAttachmentsForModeration", tags = ["moderation"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "403", description = "Not a moderator or admin")
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
@@ -233,6 +240,7 @@ class PostController(
     ): List<PostAttachmentResponse> = posts.attachmentsForModeration(id)
 
     @DeleteMapping("/posts/{id}")
+    @Operation(operationId = "deletePost", tags = ["posts"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")

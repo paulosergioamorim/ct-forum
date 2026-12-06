@@ -2,6 +2,7 @@ package br.edu.ctforum.moderation.internal
 
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
+import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -35,6 +36,7 @@ class ReportQueueController(
     private val queue: ReportQueueService,
 ) {
     @GetMapping("/moderation/reports", produces = ["application/json"])
+    @Operation(operationId = "listReportCases", tags = ["moderation"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Bad `status` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     fun list(
@@ -44,6 +46,7 @@ class ReportQueueController(
     ): ReportQueuePage = queue.list(status, cursor, limit)
 
     @PostMapping("/moderation/reports/{id}/resolution", consumes = ["application/json"])
+    @Operation(operationId = "resolveReportCase", tags = ["moderation"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(
         responseCode = "400",

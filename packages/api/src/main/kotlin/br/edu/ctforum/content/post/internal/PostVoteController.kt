@@ -4,6 +4,7 @@ import br.edu.ctforum.content.VoteRequest
 import br.edu.ctforum.content.VoteResponse
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
+import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -26,6 +27,7 @@ class PostVoteController(
     private val votes: PostVoteService,
 ) {
     @PutMapping("/posts/{id}/vote", produces = ["application/json"])
+    @Operation(operationId = "votePost", tags = ["posts"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "`value` is not 1 or -1 (code `validation_failed`)")
     @ApiResponse(
@@ -42,6 +44,7 @@ class PostVoteController(
     ): VoteResponse = votes.vote(id, jwt.subjectId, requireNotNull(request.value), authentication.isStaff())
 
     @DeleteMapping("/posts/{id}/vote", produces = ["application/json"])
+    @Operation(operationId = "removePostVote", tags = ["posts"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")

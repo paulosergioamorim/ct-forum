@@ -2,6 +2,7 @@ package br.edu.ctforum.moderation.internal
 
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
+import io.swagger.v3.oas.annotations.Operation
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -33,6 +34,7 @@ class ModerationController(
     private val moderation: ModerationService,
 ) {
     @PutMapping("/moderation/users/{sub}/ban", consumes = ["application/json"])
+    @Operation(operationId = "banUser", tags = ["moderation"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun ban(
         authentication: Authentication,
@@ -41,6 +43,7 @@ class ModerationController(
     ) = moderation.ban(actor(authentication), sub, requireNotNull(request.reason))
 
     @DeleteMapping("/moderation/users/{sub}/ban")
+    @Operation(operationId = "unbanUser", tags = ["moderation"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun unban(
         authentication: Authentication,
@@ -48,6 +51,7 @@ class ModerationController(
     ) = moderation.unban(actor(authentication), sub)
 
     @PostMapping("/moderation/posts/{id}/removal", consumes = ["application/json"])
+    @Operation(operationId = "removePost", tags = ["moderation"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun removePost(
         authentication: Authentication,
@@ -56,6 +60,7 @@ class ModerationController(
     ) = moderation.removePost(actor(authentication), id, requireNotNull(request.reason))
 
     @PostMapping("/moderation/comments/{id}/removal", consumes = ["application/json"])
+    @Operation(operationId = "removeComment", tags = ["moderation"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun removeComment(
         authentication: Authentication,

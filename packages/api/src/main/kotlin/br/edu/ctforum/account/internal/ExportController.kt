@@ -1,6 +1,7 @@
 package br.edu.ctforum.account.internal
 
 import br.edu.ctforum.shared.subjectId
+import io.swagger.v3.oas.annotations.Operation
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -15,6 +16,7 @@ class ExportController(
     private val exports: ExportService,
 ) {
     @GetMapping("/me/export", produces = ["application/json"])
+    @Operation(operationId = "exportMyData", tags = ["me"])
     @ResponseStatus(HttpStatus.OK)
     fun export(
         @AuthenticationPrincipal jwt: Jwt,
