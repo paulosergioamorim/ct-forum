@@ -34,12 +34,6 @@ scalar:
   telemetry: false
 
 forum:
-  # The client the API deletes the Keycloak user of a deleted account with (plan lgpd door 5), in the realm of the
-  # issuer; the defaults are those of the dev realm.
-  identity:
-    issuer-uri: ${spring.security.oauth2.resourceserver.jwt.issuer-uri}
-    client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:forum-account}
-    client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:forum-account-secret}
   # S3 compatible object storage of the attachments (plan attachments door 4); the defaults point at the compose stack.
   # The bucket is private and created by the infrastructure, never by the API.
   storage:

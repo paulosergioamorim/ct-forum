@@ -90,11 +90,20 @@ Se mudar a porta da API, o login pelo `/docs` só funciona depois de incluir `ht
 | `STORAGE_BUCKET` | `forum-attachments` |
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | `forum` / `forum-secret` |
 | `STORAGE_PATH_STYLE` | `true` |
-| `KEYCLOAK_ADMIN_CLIENT_ID` / `KEYCLOAK_ADMIN_CLIENT_SECRET` | `forum-account` / `forum-account-secret` (somente dev) |
-
-O client `forum-account` apaga no Keycloak o usuário de uma conta excluída: é confidencial, sem fluxo de login, e sua conta de serviço tem só o papel `manage-users` do client `realm-management`. A API o chama no mesmo Keycloak de `KEYCLOAK_ISSUER_URI`. O realm de desenvolvimento só é importado quando ainda não existe: num ambiente já criado, adicione o client no admin do Keycloak (Client authentication e Service accounts roles ligados, os demais fluxos desligados, o secret acima, o client scope `kc-admin-api` como Default, sem o qual o Keycloak 26.8 recusa o token na API de administração, e o papel `realm-management` / `manage-users` na conta de serviço) ou rode `docker compose -f packages/infra/docker-compose.yml down -v`, que apaga todos os dados. Enquanto a API não conseguir apagar o usuário, o pedido fica guardado, o token continua recusado e ela tenta de novo a cada hora. Fora de desenvolvimento, use um secret próprio.
 
 O bucket é de um único banco de dados: a limpeza horária apaga os objetos sob `attachments/` com mais de 24 horas que o banco não conhece. Não aponte dois ambientes para o mesmo bucket.
+
+## Exclusão de contas
+
+Quando alguém pede a exclusão da conta, a API apaga os dados 7 dias depois (até lá o pedido pode ser cancelado). O usuário no Keycloak é apagado **à mão**: a API não tem nenhuma credencial do Keycloak. Enquanto houver conta esperando, a API escreve no log, a cada hora, um aviso (`WARN`) com a quantidade e há quanto tempo espera a mais antiga, sem identificar ninguém.
+
+Quem tem o papel `ADMIN` no fórum faz, por exemplo pelo `/docs`:
+
+1. `GET /api/v1/admin/account-deletions` lista as contas já apagadas na API cujo usuário ainda falta apagar, da que espera há mais tempo para a mais nova, com o `sub`, a data (`erasedAt`) e o endereço do usuário no console do Keycloak (`consoleUrl`).
+2. Abra o `consoleUrl`, entre no console como administrador do Keycloak (realm `master`) e apague o usuário (menu `Action`, `Delete`). **Apague só os que estão na lista**: antes dos 7 dias a pessoa ainda pode cancelar o pedido, e o Keycloak não sabe disso.
+3. `POST /api/v1/admin/account-deletions/{sub}/confirmation` confirma a exclusão (`204`; repetir não muda nada). 24 horas depois a API apaga mais uma vez o que tenha sobrado e descarta o pedido.
+
+A confirmação não pode ser desfeita, e a API não tem como conferi-la. Se confirmar sem ter apagado o usuário no Keycloak, depois que o pedido for descartado a pessoa volta a entrar e ganha um perfil novo. O token da conta continua recusado enquanto o pedido existir.
 
 ## Licença
 

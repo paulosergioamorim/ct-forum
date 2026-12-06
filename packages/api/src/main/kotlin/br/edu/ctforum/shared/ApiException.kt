@@ -50,6 +50,7 @@ class ApiException(
                 "deletion_already_requested",
                 "deletion_not_requested",
                 "deletion_in_progress",
+                "deletion_not_erased",
                 "account_deleted",
                 "attachment_not_found",
                 "attachment_not_uploaded",

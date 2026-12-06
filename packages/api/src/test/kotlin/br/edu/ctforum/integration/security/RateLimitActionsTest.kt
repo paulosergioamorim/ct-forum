@@ -170,6 +170,7 @@ class RateLimitActionsTest {
             "PATCH /api/v1/me",
             "POST /api/v1/me/deletion",
             "DELETE /api/v1/me/deletion",
+            "POST /api/v1/admin/account-deletions/{sub}/confirmation",
             "POST /api/v1/attachments/{id}/confirm",
             "POST /api/v1/categories",
             "PATCH /api/v1/categories/{id}",

@@ -98,24 +98,6 @@
       "publicClient": false
     },
     {
-      "clientId": "forum-account",
-      "name": "Forum API: deletes the users of deleted accounts (dev-only secret)",
-      "enabled": true,
-      "publicClient": false,
-      "secret": "forum-account-secret",
-      "serviceAccountsEnabled": true,
-      "standardFlowEnabled": false,
-      "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
-      "redirectUris": [],
-      "defaultClientScopes": [
-        "basic",
-        "roles",
-        "service_account",
-        "kc-admin-api"
-      ]
-    },
-    {
       "clientId": "forum-e2e",
       "name": "DEV-ONLY: integration tests (direct access grants)",
       "enabled": true,
@@ -126,16 +108,6 @@
     }
   ],
   "users": [
-    {
-      "username": "service-account-forum-account",
-      "enabled": true,
-      "serviceAccountClientId": "forum-account",
-      "clientRoles": {
-        "realm-management": [
-          "manage-users"
-        ]
-      }
-    },
     {
       "username": "student",
       "email": "student@uni.edu.br",

@@ -37,6 +37,7 @@ class SecurityConfig(
                 authorize(HttpMethod.POST, "/api/v1/courses", hasRole("ADMIN"))
                 authorize(HttpMethod.PATCH, "/api/v1/courses/*", hasRole("ADMIN"))
                 authorize("/api/v1/moderation/**", hasAnyRole("MODERATOR", "ADMIN"))
+                authorize("/api/v1/admin/**", hasRole("ADMIN"))
                 authorize("/api/v1/**", authenticated)
                 authorize(anyRequest, permitAll)
             }

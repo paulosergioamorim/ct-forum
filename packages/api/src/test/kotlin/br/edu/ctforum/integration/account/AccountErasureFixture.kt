@@ -2,6 +2,7 @@ package br.edu.ctforum.integration.account
 
 import br.edu.ctforum.account.internal.AccountDeletionJob
 import br.edu.ctforum.account.internal.AccountDeletionService
+import br.edu.ctforum.account.internal.IdentityDeletionService
 import br.edu.ctforum.support.MovableClock
 import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestUser
@@ -16,6 +17,9 @@ abstract class AccountErasureFixture : ServiceNotificationFixture() {
 
     @Autowired
     lateinit var job: AccountDeletionJob
+
+    @Autowired
+    lateinit var identities: IdentityDeletionService
 
     @Autowired
     lateinit var clock: MovableClock

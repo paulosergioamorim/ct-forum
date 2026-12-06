@@ -4,7 +4,6 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
-import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
@@ -52,18 +51,20 @@ interface AccountDeletionRepository : JpaRepository<AccountDeletion, UUID> {
         @Param("now") now: Instant,
     ): Int
 
-    /** The accounts erased here whose user is still to be deleted in Keycloak, the longest waiting first. */
+    /** The requests erased here whose Keycloak user is not confirmed as deleted, the longest waiting first. */
     @Query(
         """
-        SELECT d.sub FROM AccountDeletion d
+        SELECT d FROM AccountDeletion d
         WHERE d.erasedAt IS NOT NULL AND d.identityDeletedAt IS NULL
         ORDER BY d.erasedAt, d.sub
         """,
     )
-    fun findAwaitingIdentityDeletion(): List<UUID>
+    fun findAwaitingIdentityDeletion(): List<AccountDeletion>
 
-    /** Records, once, that the Keycloak user of an erased account is gone. */
-    @Transactional
+    /**
+     * Records that the Keycloak user of an erased account is gone, in one statement (AD-012): 1 the first time, 0 when
+     * it was already recorded, the account is not erased or there is no request.
+     */
     @Modifying
     @Query(
         value = """

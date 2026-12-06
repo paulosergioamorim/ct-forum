@@ -4,6 +4,7 @@ import br.edu.ctforum.account.internal.AccountPolicy
 import br.edu.ctforum.shared.ApiException
 import org.junit.jupiter.api.Test
 import java.time.Instant
+import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -34,6 +35,20 @@ class AccountPolicyTest {
     @Test
     fun `criterion 31 - a request is ready to be dropped 24 hours after the identity was deleted`() {
         assertEquals(Instant.parse("2027-01-01T10:00:00Z"), AccountPolicy.settledBefore(Instant.parse("2027-01-02T10:00:00Z")))
+    }
+
+    @Test
+    fun `criterion 29 - the console page of a user is that of its realm, in the console of master`() {
+        val sub = UUID.fromString("0198c1f0-0000-7000-8000-000000000001")
+        assertEquals(
+            "http://localhost:8180/admin/master/console/#/forum/users/$sub/settings",
+            AccountPolicy.consoleUserUrl("http://localhost:8180/realms/forum", sub),
+        )
+        // A Keycloak served under a path.
+        assertEquals(
+            "https://id.uni.edu.br/auth/admin/master/console/#/ct-forum/users/$sub/settings",
+            AccountPolicy.consoleUserUrl("https://id.uni.edu.br/auth/realms/ct-forum", sub),
+        )
     }
 
     @Test
