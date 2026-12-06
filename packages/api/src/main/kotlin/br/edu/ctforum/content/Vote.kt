@@ -1,5 +1,6 @@
 package br.edu.ctforum.content
 
+import io.swagger.v3.oas.annotations.media.Schema
 import jakarta.validation.constraints.NotNull
 
 /** The target's `score` after the change and the caller's own vote (0 when none). */
@@ -10,5 +11,7 @@ data class VoteResponse(
 
 /** `value` must be 1 or -1; the service rejects anything else with `validation_failed`. */
 data class VoteRequest(
-    @field:NotNull val value: Int?,
+    @field:NotNull
+    @field:Schema(allowableValues = ["1", "-1"])
+    val value: Int?,
 )

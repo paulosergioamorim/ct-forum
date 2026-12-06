@@ -3,6 +3,8 @@ package br.edu.ctforum.moderation.internal
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -40,8 +42,10 @@ class ReportQueueController(
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Bad `status` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     fun list(
+        @Parameter(schema = Schema(allowableValues = ["OPEN", "RESOLVED"], defaultValue = "OPEN"))
         @RequestParam(required = false) status: String?,
         @RequestParam(required = false) cursor: String?,
+        @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
     ): ReportQueuePage = queue.list(status, cursor, limit)
 

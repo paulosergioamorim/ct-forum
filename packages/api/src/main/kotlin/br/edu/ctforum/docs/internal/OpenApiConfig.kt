@@ -25,7 +25,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
 private const val OIDC = "keycloak"
-private const val PROBLEM = "ProblemDetail"
+internal const val PROBLEM = "ProblemDetail"
 
 @Configuration
 class OpenApiConfig {

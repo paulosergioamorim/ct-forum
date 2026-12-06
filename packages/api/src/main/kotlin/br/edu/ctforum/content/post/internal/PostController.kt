@@ -178,8 +178,10 @@ class PostController(
         @Parameter(schema = Schema(allowableValues = ["new", "top", "hot"], defaultValue = "new"))
         @RequestParam(required = false)
         sort: String?,
+        @Parameter(schema = Schema(allowableValues = ["day", "week", "month", "all"], defaultValue = "week"))
         @RequestParam(required = false) period: String?,
         @RequestParam(required = false) cursor: String?,
+        @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
     ): FeedPage = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), period ?: "week", cursor, limit ?: 20)
 
@@ -189,9 +191,11 @@ class PostController(
     @ApiResponse(responseCode = "400", description = "Bad `q` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     @ApiResponse(responseCode = "404", description = "Unknown `categoryId` (code `category_not_found`)")
     fun search(
+        @Parameter(required = true, schema = Schema(type = "string", minLength = 2, maxLength = 100))
         @RequestParam(required = false) q: String?,
         @RequestParam(required = false) categoryId: UUID?,
         @RequestParam(required = false) cursor: String?,
+        @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
     ): SearchPage = posts.search(q, categoryId, cursor, limit)
 

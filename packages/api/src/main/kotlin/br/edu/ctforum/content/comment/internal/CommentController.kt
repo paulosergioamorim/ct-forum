@@ -8,6 +8,7 @@ import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import jakarta.validation.Valid
@@ -113,6 +114,7 @@ class CommentController(
         @PathVariable postId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
         @RequestParam(required = false) cursor: String?,
+        @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
     ): CommentPageResponse = comments.list(postId, jwt.subjectId, cursor, limit)
 

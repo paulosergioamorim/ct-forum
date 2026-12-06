@@ -2,6 +2,8 @@ package br.edu.ctforum.notification.internal
 
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.Parameter
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -28,6 +30,7 @@ class NotificationController(
     fun list(
         @AuthenticationPrincipal jwt: Jwt,
         @RequestParam(required = false) cursor: String?,
+        @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
     ): NotificationPage = notifications.list(jwt.subjectId, cursor, limit)
 

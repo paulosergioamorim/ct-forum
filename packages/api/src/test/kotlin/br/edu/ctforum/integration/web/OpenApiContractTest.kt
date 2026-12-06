@@ -252,4 +252,110 @@ class OpenApiContractTest {
             assertTrue(own.size == 1 && own.single() in tags, "$name is tagged $own")
         }
     }
+
+    private fun JsonNode.texts(): List<String> = values().map { it.asString() }
+
+    private fun JsonNode.admitsNull(): Boolean {
+        val types = this["type"]?.let { if (it.isArray) it.texts() else listOf(it.asString()) }.orEmpty()
+        return "null" in types || this["oneOf"]?.values()?.any { it.admitsNull() } == true
+    }
+
+    private fun JsonNode.required(): Set<String> = this["required"]?.texts()?.toSet().orEmpty()
+
+    /** The names of the schemas reached from the bodies [bodies] picks of each operation. */
+    private fun reached(
+        spec: JsonNode,
+        bodies: (JsonNode) -> List<JsonNode>,
+    ): Set<String> {
+        val found = mutableSetOf<String>()
+
+        fun walk(node: JsonNode) {
+            val name = node["\$ref"]?.asString()?.substringAfterLast('/')
+            if (name == null) {
+                node.values().forEach(::walk)
+            } else if (name != "ProblemDetail" && found.add(name)) {
+                walk(spec["components"]["schemas"][name])
+            }
+        }
+        operations(spec).flatMap { bodies(it.node) }.forEach(::walk)
+        return found
+    }
+
+    @Test
+    fun `openapi-codegen criterion 9 - a required property of a request never admits null`() {
+        val spec = spec()
+        val schemas = spec["components"]["schemas"]
+        val requests = reached(spec) { op -> listOfNotNull(op["requestBody"]) }
+        assertTrue("CreatePostRequest" in requests && "VoteRequest" in requests, "$requests")
+        requests.forEach { name ->
+            schemas[name].required().forEach { assertTrue(!schemas[name]["properties"][it].admitsNull(), "$name.$it") }
+        }
+        assertEquals("string", schemas["CreatePostRequest"]["properties"]["title"]["type"].asString())
+        assertEquals("integer", schemas["VoteRequest"]["properties"]["value"]["type"].asString())
+        val parent = schemas["CreateCommentRequest"]
+        assertTrue("parentId" !in parent.required() && parent["properties"]["parentId"].admitsNull())
+    }
+
+    @Test
+    fun `openapi-codegen criterion 10 - a response requires every property it always sends`() {
+        val spec = spec()
+        val schemas = spec["components"]["schemas"]
+        val responses = reached(spec) { op -> op["responses"].values().toList() }
+        assertTrue("PostResponse" in responses && "ProfileExportDto" in responses, "$responses")
+        val optional =
+            responses.flatMap { name ->
+                (schemas[name]["properties"].propertyNames() - schemas[name].required()).map { "$name.$it" }
+            }
+        assertEquals(listOf("CommentResponse.replies"), optional)
+
+        fun nullable(
+            schema: String,
+            property: String,
+        ) = schemas[schema]["properties"][property].admitsNull()
+        assertTrue(nullable("PostResponse", "title") && nullable("PostResponse", "author"))
+        assertTrue(nullable("FeedPage", "nextCursor"))
+        assertTrue(!nullable("CommentResponse", "replies"))
+        assertTrue(!nullable("PostResponse", "id"))
+        val resolution = schemas["ReportCaseResponse"]["properties"]["resolution"]
+        assertTrue(resolution["enum"].values().any { it.isNull }, "a nullable enum lists null: $resolution")
+    }
+
+    private fun parameter(
+        spec: JsonNode,
+        path: String,
+        name: String,
+    ): JsonNode = spec["paths"][path]["get"]["parameters"].values().single { it["name"].asString() == name }
+
+    @Test
+    fun `openapi-codegen criterion 11 - closed sets of values are listed`() {
+        val spec = spec()
+        val value = spec["components"]["schemas"]["VoteRequest"]["properties"]["value"]
+        assertEquals(listOf(1, -1), value["enum"].values().map { it.asInt() })
+        assertTrue(value["enum"].values().all { it.isNumber })
+        val period = parameter(spec, "/api/v1/categories/{categoryId}/posts", "period")["schema"]
+        assertEquals(listOf("day", "week", "month", "all"), period["enum"].texts())
+        assertEquals("week", period["default"].asString())
+        val status = parameter(spec, "/api/v1/moderation/reports", "status")["schema"]
+        assertEquals(listOf("OPEN", "RESOLVED"), status["enum"].texts())
+        assertEquals("OPEN", status["default"].asString())
+    }
+
+    @Test
+    fun `openapi-codegen criterion 12 - limit and q declare their bounds`() {
+        val spec = spec()
+        listOf(
+            "/api/v1/categories/{categoryId}/posts",
+            "/api/v1/posts/search",
+            "/api/v1/posts/{postId}/comments",
+            "/api/v1/notifications",
+            "/api/v1/moderation/reports",
+        ).forEach { path ->
+            val limit = parameter(spec, path, "limit")["schema"]
+            assertEquals("integer", limit["type"].asString(), path)
+            assertEquals(listOf(1, 50, 20), listOf("minimum", "maximum", "default").map { limit[it].asInt() }, path)
+        }
+        val q = parameter(spec, "/api/v1/posts/search", "q")
+        assertTrue(q["required"].asBoolean())
+        assertEquals(listOf(2, 100), listOf("minLength", "maxLength").map { q["schema"][it].asInt() })
+    }
 }

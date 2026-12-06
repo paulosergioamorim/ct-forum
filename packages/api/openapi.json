@@ -542,7 +542,10 @@
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 50,
+            "minimum" : 1
           }
         } ],
         "responses" : {
@@ -1743,7 +1746,9 @@
           "in" : "query",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "default" : "week",
+            "enum" : [ "day", "week", "month", "all" ]
           }
         }, {
           "name" : "cursor",
@@ -1758,7 +1763,10 @@
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 50,
+            "minimum" : 1
           }
         } ],
         "responses" : {
@@ -2976,9 +2984,11 @@
         "parameters" : [ {
           "name" : "q",
           "in" : "query",
-          "required" : false,
+          "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 2
           }
         }, {
           "name" : "categoryId",
@@ -3001,7 +3011,10 @@
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 50,
+            "minimum" : 1
           }
         } ],
         "responses" : {
@@ -3078,7 +3091,10 @@
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 50,
+            "minimum" : 1
           }
         } ],
         "responses" : {
@@ -3178,7 +3194,9 @@
           "in" : "query",
           "required" : false,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "default" : "OPEN",
+            "enum" : [ "OPEN", "RESOLVED" ]
           }
         }, {
           "name" : "cursor",
@@ -3193,7 +3211,10 @@
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 50,
+            "minimum" : 1
           }
         } ],
         "responses" : {
@@ -3444,8 +3465,9 @@
         "type" : "object",
         "properties" : {
           "value" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "type" : "integer",
+            "format" : "int32",
+            "enum" : [ 1, -1 ]
           }
         },
         "required" : [ "value" ]
@@ -3468,7 +3490,7 @@
         "type" : "object",
         "properties" : {
           "reason" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "maxLength" : 300,
             "minLength" : 3
           }
@@ -3479,7 +3501,7 @@
         "type" : "object",
         "properties" : {
           "body" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "description" : "Markdown: CommonMark with the GFM tables, strikethrough and automatic links. Outside code, HTML, images and bare addresses of a scheme other than http, https or mailto are refused, and the address of a link with such a scheme is removed, so the stored body can differ from this one.",
             "maxLength" : 5000,
             "minLength" : 1
@@ -3554,19 +3576,19 @@
             "format" : "date-time"
           },
           "replies" : {
-            "type" : [ "array", "null" ],
+            "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/CommentResponse"
             }
           }
         },
-        "required" : [ "createdAt", "depth", "id", "myVote", "postId", "score", "status" ]
+        "required" : [ "author", "body", "createdAt", "depth", "editedAt", "id", "myVote", "parentId", "postId", "score", "status" ]
       },
       "ReportRequest" : {
         "type" : "object",
         "properties" : {
           "reason" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "enum" : [ "SPAM", "OFFENSIVE", "OFF_TOPIC", "OTHER" ]
           },
           "details" : {
@@ -3581,7 +3603,7 @@
         "type" : "object",
         "properties" : {
           "outcome" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "enum" : [ "DISMISSED", "ACTIONED" ]
           },
           "reason" : {
@@ -3594,7 +3616,7 @@
         "type" : "object",
         "properties" : {
           "nickname" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "description" : "The caller's current nickname, in any letter case, to confirm the request"
           },
           "eraseContent" : {
@@ -3625,7 +3647,7 @@
         "type" : "object",
         "properties" : {
           "name" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "maxLength" : 80,
             "minLength" : 3
           }
@@ -3649,12 +3671,12 @@
         "type" : "object",
         "properties" : {
           "name" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "maxLength" : 60,
             "minLength" : 3
           },
           "slug" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "maxLength" : 60,
             "minLength" : 3,
             "pattern" : "^[a-z0-9]+(-[a-z0-9]+)*$"
@@ -3704,7 +3726,7 @@
         "type" : "object",
         "properties" : {
           "title" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "maxLength" : 150,
             "minLength" : 3
           },
@@ -3803,22 +3825,22 @@
             }
           }
         },
-        "required" : [ "attachments", "categoryId", "createdAt", "id", "myVote", "score", "status" ]
+        "required" : [ "attachments", "author", "body", "categoryId", "createdAt", "editedAt", "id", "myVote", "score", "status", "title" ]
       },
       "CreateAttachmentRequest" : {
         "type" : "object",
         "properties" : {
           "fileName" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "maxLength" : 255,
             "minLength" : 1,
             "pattern" : "[^/\\\\\\p{Cc}]*"
           },
           "contentType" : {
-            "type" : [ "string", "null" ]
+            "type" : "string"
           },
           "size" : {
-            "type" : [ "integer", "null" ],
+            "type" : "integer",
             "format" : "int64",
             "description" : "Size of the file in bytes",
             "exclusiveMinimum" : 0
@@ -3930,13 +3952,13 @@
             "format" : "uuid"
           }
         },
-        "required" : [ "banned", "id", "nickname", "roles" ]
+        "required" : [ "banned", "courseId", "id", "nickname", "roles" ]
       },
       "UpdateCommentRequest" : {
         "type" : "object",
         "properties" : {
           "body" : {
-            "type" : [ "string", "null" ],
+            "type" : "string",
             "description" : "Markdown: CommonMark with the GFM tables, strikethrough and automatic links. Outside code, HTML, images and bare addresses of a scheme other than http, https or mailto are refused, and the address of a link with such a scheme is removed, so the stored body can differ from this one.",
             "maxLength" : 5000,
             "minLength" : 1
@@ -3979,7 +4001,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "items" ]
+        "required" : [ "items", "nextCursor" ]
       },
       "SearchPage" : {
         "type" : "object",
@@ -3994,7 +4016,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "items" ]
+        "required" : [ "items", "nextCursor" ]
       },
       "SearchResult" : {
         "type" : "object",
@@ -4026,7 +4048,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "categoryId", "createdAt", "id", "score", "title" ]
+        "required" : [ "author", "categoryId", "createdAt", "id", "score", "title" ]
       },
       "NotificationPage" : {
         "type" : "object",
@@ -4041,7 +4063,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "items" ]
+        "required" : [ "items", "nextCursor" ]
       },
       "NotificationResponse" : {
         "type" : "object",
@@ -4088,7 +4110,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "createdAt", "id", "postId", "read", "sourceId", "sourceType", "status", "type" ]
+        "required" : [ "actor", "createdAt", "id", "postId", "preview", "read", "sourceId", "sourceType", "status", "type" ]
       },
       "UnreadCountResponse" : {
         "type" : "object",
@@ -4147,14 +4169,14 @@
           },
           "resolution" : {
             "type" : [ "string", "null" ],
-            "enum" : [ "DISMISSED", "ACTIONED" ]
+            "enum" : [ "DISMISSED", "ACTIONED", null ]
           },
           "resolvedAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
           }
         },
-        "required" : [ "firstReportedAt", "id", "lastReportedAt", "reasons", "reportCount", "status", "targetId", "targetStatus", "targetType" ]
+        "required" : [ "firstReportedAt", "id", "lastReportedAt", "preview", "reasons", "reportCount", "resolution", "resolvedAt", "status", "targetId", "targetStatus", "targetType" ]
       },
       "ReportQueuePage" : {
         "type" : "object",
@@ -4169,7 +4191,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "items" ]
+        "required" : [ "items", "nextCursor" ]
       },
       "AccountExportResponse" : {
         "type" : "object",
@@ -4237,7 +4259,7 @@
             }
           }
         },
-        "required" : [ "attachments", "comments", "generatedAt", "identity", "moderationActions", "notifications", "posts", "reports", "sections", "votes" ]
+        "required" : [ "attachments", "comments", "generatedAt", "identity", "moderationActions", "notifications", "posts", "profile", "reports", "sections", "votes" ]
       },
       "AttachmentExportDto" : {
         "type" : "object",
@@ -4275,7 +4297,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "contentType", "createdAt", "fileName", "id", "size", "status" ]
+        "required" : [ "contentType", "createdAt", "fileName", "id", "postId", "size", "status", "url", "urlExpiresAt" ]
       },
       "CommentExportDto" : {
         "type" : "object",
@@ -4308,7 +4330,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "body", "createdAt", "id", "postId", "status" ]
+        "required" : [ "body", "createdAt", "editedAt", "id", "parentId", "postId", "status" ]
       },
       "ExportSectionResponse" : {
         "type" : "object",
@@ -4337,7 +4359,8 @@
           "username" : {
             "type" : [ "string", "null" ]
           }
-        }
+        },
+        "required" : [ "email", "name", "username" ]
       },
       "ModerationActionExportDto" : {
         "type" : "object",
@@ -4357,7 +4380,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "action", "createdAt" ]
+        "required" : [ "action", "createdAt", "reason", "targetId" ]
       },
       "NotificationExportDto" : {
         "type" : "object",
@@ -4381,7 +4404,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "createdAt", "sourceId", "sourceType", "type" ]
+        "required" : [ "createdAt", "readAt", "sourceId", "sourceType", "type" ]
       },
       "PostExportDto" : {
         "type" : "object",
@@ -4413,7 +4436,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "body", "categoryId", "createdAt", "id", "status", "title" ]
+        "required" : [ "body", "categoryId", "createdAt", "editedAt", "id", "status", "title" ]
       },
       "ProfileExportDto" : {
         "type" : "object",
@@ -4434,7 +4457,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "createdAt", "nickname" ]
+        "required" : [ "bannedAt", "courseId", "createdAt", "nickname" ]
       },
       "ReportExportDto" : {
         "type" : "object",
@@ -4457,7 +4480,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "createdAt", "reason", "targetId", "targetType" ]
+        "required" : [ "createdAt", "details", "reason", "targetId", "targetType" ]
       },
       "VoteExportDto" : {
         "type" : "object",
@@ -4493,7 +4516,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "items" ]
+        "required" : [ "items", "nextCursor" ]
       },
       "PostSummary" : {
         "type" : "object",
@@ -4537,7 +4560,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "categoryId", "createdAt", "id", "myVote", "score", "status" ]
+        "required" : [ "author", "categoryId", "createdAt", "editedAt", "id", "myVote", "score", "status", "title" ]
       },
       "PendingIdentityDeletionResponse" : {
         "type" : "object",
