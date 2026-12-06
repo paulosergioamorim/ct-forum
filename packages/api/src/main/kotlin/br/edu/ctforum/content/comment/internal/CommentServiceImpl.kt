@@ -165,7 +165,7 @@ class CommentServiceImpl(
         actorSub: UUID,
         body: String,
     ): CommentResponse {
-        val comment = find(id)
+        val comment = findForUpdate(id)
         policy.requireEditable(comment.authorSub, actorSub, comment.status, comment.createdAt, clock.instant())
         val accepted = markdown.accept(body).also(policy::requireCommentBody)
         val previousBody = comment.body
@@ -191,7 +191,7 @@ class CommentServiceImpl(
         id: UUID,
         actorSub: UUID,
     ) {
-        val comment = find(id)
+        val comment = findForUpdate(id)
         policy.requireAuthorOfActive(comment.authorSub, actorSub, comment.status)
         comment.status = ContentStatus.DELETED_BY_AUTHOR
     }
@@ -201,6 +201,8 @@ class CommentServiceImpl(
         postId: UUID,
         parent: Comment?,
     ): UUID = parent?.authorSub ?: posts.authorOf(postId)
+
+    private fun findForUpdate(id: UUID): Comment = comments.findForUpdate(id) ?: throw commentNotFound()
 
     private fun find(id: UUID): Comment = comments.findById(id).orElseThrow { commentNotFound() }
 

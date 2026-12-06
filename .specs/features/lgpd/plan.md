@@ -1,9 +1,9 @@
 # LGPD: account export and deletion
 
 **Approved**: 2026-12-05 - user: "@.specs/features/lgpd/ implemente"
-**Settled mid-build:** <what the user settles while it is built, in their words; or none>
-**Review:** <written when the review is sent - sent at <HEAD short hash>>
-**Fix pass:** <written when the fix pass is made - done - <what it changed, or no changes needed>>
+**Settled mid-build:** none
+**Review:** sent at 738fc97
+**Fix pass:** done - F2: editing and deleting a comment lock its row (AD-061); F3 and F4: tests for the last erasure of what landed on the pseudonym and for a new profile meeting the erasure of a nickname; F6: AD-010 marked as amended. Not changed: F1 (see the report) and F5 (`CLAUDE.md` files, left to the user)
 
 ## Problem
 

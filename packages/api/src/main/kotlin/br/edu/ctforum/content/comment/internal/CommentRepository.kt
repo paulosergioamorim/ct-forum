@@ -1,7 +1,9 @@
 package br.edu.ctforum.content.comment.internal
 
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -21,6 +23,16 @@ interface CommentRepository : JpaRepository<Comment, UUID> {
 
     /** Every comment of this author, in any state, oldest first. */
     fun findByAuthorSubOrderById(authorSub: UUID): List<Comment>
+
+    /**
+     * The comment with its row locked until commit: for a change that writes the entity, so it cannot undo a removal or
+     * an erasure made meanwhile.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Comment c WHERE c.id = :id")
+    fun findForUpdate(
+        @Param("id") id: UUID,
+    ): Comment?
 
     /** Moderator removal as one conditional UPDATE (AD-012): 1 when it changed an `ACTIVE` row, 0 otherwise. */
     @Modifying

@@ -383,6 +383,68 @@ class AccountErasureServiceTest : AccountErasureFixture() {
         assertEquals(other.nickname, text("SELECT nickname FROM user_profile WHERE sub = ?", other.sub))
     }
 
+    @Test
+    fun `criterion 15 - a comment edit or deletion that meets the erasure of the content does not bring the text back`() {
+        listOf<(UUID, UUID) -> Unit>(
+            { comment, author -> commentService.edit(comment, author, "texto da edição em curso") },
+            { comment, author -> commentService.delete(comment, author) },
+        ).forEach { change ->
+            val leaving = user()
+            val comment = id(comment(publish(user()), leaving, "texto original"))
+            settle()
+            ask(leaving, eraseContent = true)
+            comeDue()
+
+            whileErasureIsOpen({ job.run() }) { pool ->
+                val late = pool.submit<Unit> { change(comment, leaving.sub) }
+                assertFailsWith<TimeoutException> { late.get(500, TimeUnit.MILLISECONDS) }
+                return@whileErasureIsOpen {
+                    assertRefused(403, "not_author") {
+                        runCatching { late.get(10, TimeUnit.SECONDS) }.onFailure { throw it.cause ?: it }
+                    }
+                }
+            }
+
+            assertEquals("", text("SELECT body FROM comment WHERE id = ?", comment))
+            assertEquals("DELETED_BY_AUTHOR", text("SELECT status FROM comment WHERE id = ?", comment))
+        }
+    }
+
+    @Test
+    fun `criterion 31 - the last erasure also erases what landed late on the pseudonym`() {
+        val leaving = user()
+        val post = id(publish(leaving))
+        val comment = id(comment(publish(user()), leaving))
+        erase(leaving, eraseContent = true)
+        // As a write under way during the first erasure could leave them.
+        jdbc.update("UPDATE post SET status = 'ACTIVE', title = 't', body = 'tarde', body_text = 'tarde' WHERE id = ?", post)
+        jdbc.update("UPDATE comment SET status = 'ACTIVE', body = 'tarde' WHERE id = ?", comment)
+        jdbc.update("UPDATE account_deletion SET identity_deleted_at = ? WHERE sub = ?", Timestamp.from(clock.instant()), leaving.sub)
+        clock.advance(Duration.ofHours(24))
+
+        job.run()
+
+        assertEquals(0, count("SELECT count(*) FROM account_deletion WHERE sub = ?", leaving.sub))
+        listOf("post" to post, "comment" to comment).forEach { (table, id) ->
+            assertEquals("", text("SELECT body FROM $table WHERE id = ?", id))
+            assertEquals("DELETED_BY_AUTHOR", text("SELECT status FROM $table WHERE id = ?", id))
+        }
+    }
+
+    @Test
+    fun `criterion 20 - a new profile that meets the erasure of the nickname waits for it and gets another`() {
+        val leaving = user()
+        val newcomer = UUID.randomUUID()
+        ask(leaving)
+        comeDue()
+
+        whileErasureIsOpen({ job.run() }) { pool ->
+            val created = pool.submit<String> { profileService.ensureProfile(newcomer, leaving.nickname).nickname }
+            assertFailsWith<TimeoutException> { created.get(500, TimeUnit.MILLISECONDS) }
+            return@whileErasureIsOpen { assertNotEquals(leaving.nickname.lowercase(), created.get(10, TimeUnit.SECONDS).lowercase()) }
+        }
+    }
+
     /**
      * Runs [first] in a transaction left open while [meanwhile] starts what has to meet it; then commits and runs the
      * check that [meanwhile] answered.
