@@ -1,10 +1,12 @@
 package br.edu.ctforum.account.internal
 
 import br.edu.ctforum.shared.subjectId
+import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -13,6 +15,7 @@ class ExportController(
     private val exports: ExportService,
 ) {
     @GetMapping("/me/export", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     fun export(
         @AuthenticationPrincipal jwt: Jwt,
     ): AccountExportResponse =

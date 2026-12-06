@@ -36,15 +36,15 @@
           "400" : {
             "description" : "`value` is not 1 or -1 (code `validation_failed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/VoteResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -56,15 +56,25 @@
           "404" : {
             "description" : "Unknown post (code `post_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/VoteResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "409" : {
             "description" : "Post deleted or removed (code `content_removed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -131,7 +141,7 @@
         } ],
         "responses" : {
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (code `user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -143,15 +153,25 @@
           "404" : {
             "description" : "Unknown post (code `post_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/VoteResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "409" : {
             "description" : "Post deleted or removed (code `content_removed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -327,15 +347,15 @@
           "400" : {
             "description" : "`value` is not 1 or -1 (code `validation_failed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/VoteResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -347,15 +367,25 @@
           "404" : {
             "description" : "Unknown comment (code `comment_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/VoteResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "409" : {
             "description" : "Comment deleted or removed (code `content_removed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -422,7 +452,7 @@
         } ],
         "responses" : {
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (code `user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -434,15 +464,25 @@
           "404" : {
             "description" : "Unknown comment (code `comment_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/VoteResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "409" : {
             "description" : "Comment deleted or removed (code `content_removed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -509,15 +549,25 @@
           "400" : {
             "description" : "`limit` outside 1-50 (`validation_failed`) or a bad `cursor` (`invalid_cursor`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CommentPageResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "404" : {
             "description" : "Unknown post (code `post_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -577,15 +627,15 @@
           "400" : {
             "description" : "Invalid body (`validation_failed`) or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), or a bare address of another scheme (`link_not_allowed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CommentResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -597,9 +647,9 @@
           "404" : {
             "description" : "Unknown post (`post_not_found`) or parent (`comment_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CommentResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -607,9 +657,9 @@
           "409" : {
             "description" : "Post or parent deleted or removed (code `content_removed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CommentResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -617,9 +667,9 @@
           "422" : {
             "description" : "The parent is at level 6 (code `max_depth_exceeded`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CommentResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -714,7 +764,7 @@
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Own post (`cannot_report_own`) or banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -806,7 +856,7 @@
         } ],
         "responses" : {
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (code `user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -860,7 +910,7 @@
         "operationId" : "markAllRead",
         "responses" : {
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (code `user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -933,7 +983,7 @@
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Not a moderator (`forbidden`) or banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1125,6 +1175,16 @@
           "404" : {
             "description" : "No request (`deletion_not_requested`)",
             "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DeletionResponse"
@@ -1174,9 +1234,9 @@
           "400" : {
             "description" : "Invalid body (`validation_failed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/DeletionResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1184,9 +1244,9 @@
           "409" : {
             "description" : "Already requested (`deletion_already_requested`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/DeletionResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1194,9 +1254,9 @@
           "422" : {
             "description" : "Not the caller's nickname (`nickname_mismatch`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/DeletionResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1349,15 +1409,15 @@
           "400" : {
             "description" : "Invalid body (code `validation_failed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CourseDto"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Not an admin (`forbidden`) or banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1369,9 +1429,9 @@
           "409" : {
             "description" : "Name already exists (code `course_name_taken`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CourseDto"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1447,7 +1507,7 @@
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Own comment (`cannot_report_own`) or banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1584,9 +1644,9 @@
           "400" : {
             "description" : "Invalid body (code `validation_failed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CategoryResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1594,9 +1654,9 @@
           "404" : {
             "description" : "Unknown course in `allowedCourseIds` (code `course_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CategoryResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1604,9 +1664,9 @@
           "409" : {
             "description" : "Name or slug already exists (`category_name_taken`, `category_slug_taken`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CategoryResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1705,15 +1765,25 @@
           "400" : {
             "description" : "Bad `limit`, `sort` or `period` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/FeedPage"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "404" : {
             "description" : "Unknown category (code `category_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -1773,15 +1843,15 @@
           "400" : {
             "description" : "Invalid body (`validation_failed`) or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), or a bare address of another scheme (`link_not_allowed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PostResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (`user_banned`) or the category is closed to the user's course (`course_not_allowed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1793,9 +1863,9 @@
           "404" : {
             "description" : "Unknown category (code `category_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PostResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1803,9 +1873,9 @@
           "422" : {
             "description" : "An attachment cannot be used (`attachment_not_usable`), or more than 5 attachments or 1 video (`attachment_limit_exceeded`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PostResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1883,15 +1953,15 @@
           "400" : {
             "description" : "Invalid body (`validation_failed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/UploadResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1903,9 +1973,9 @@
           "422" : {
             "description" : "Type not accepted (`attachment_type_not_allowed`), file above the limit of its type (`attachment_too_large`) or above the quota of a student (`attachment_quota_exceeded`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/UploadResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -1980,7 +2050,7 @@
         } ],
         "responses" : {
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1992,9 +2062,9 @@
           "404" : {
             "description" : "Unknown or someone else's (`attachment_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ConfirmedAttachmentResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -2002,15 +2072,25 @@
           "409" : {
             "description" : "Nothing in the storage yet (`attachment_not_uploaded`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ConfirmedAttachmentResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "422" : {
             "description" : "The file is not what was declared (`attachment_content_mismatch`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2135,6 +2215,16 @@
           "404" : {
             "description" : "Unknown post (code `post_not_found`)",
             "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PostResponse"
@@ -2181,7 +2271,7 @@
         } ],
         "responses" : {
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Not the author (`not_author`) or banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2264,15 +2354,15 @@
           "400" : {
             "description" : "Invalid body or none of title, body and attachmentIds sent (`validation_failed`), or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), or a bare address of another scheme (`link_not_allowed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PostResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Not the author (`not_author`) or banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2284,9 +2374,9 @@
           "404" : {
             "description" : "Unknown post (code `post_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PostResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -2294,15 +2384,25 @@
           "409" : {
             "description" : "Post deleted or removed (code `content_removed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PostResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "422" : {
             "description" : "More than 15 minutes after creation (`edit_window_closed`), an attachment cannot be used (`attachment_not_usable`) or more than 5 attachments or 1 video (`attachment_limit_exceeded`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2394,15 +2494,15 @@
           "400" : {
             "description" : "Invalid body, or neither `nickname` nor `courseId` sent (code `validation_failed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/MeResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Banned (code `user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2414,15 +2514,25 @@
           "404" : {
             "description" : "Unknown course (code `course_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/MeResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "409" : {
             "description" : "Nickname in use (code `nickname_taken`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2484,15 +2594,15 @@
           "400" : {
             "description" : "Invalid body (code `validation_failed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CourseDto"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Not an admin (`forbidden`) or banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2504,15 +2614,25 @@
           "404" : {
             "description" : "Unknown course (code `course_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CourseDto"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "409" : {
             "description" : "Name already exists (code `course_name_taken`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2562,7 +2682,7 @@
         } ],
         "responses" : {
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Not the author (`not_author`) or banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2645,15 +2765,15 @@
           "400" : {
             "description" : "Invalid body (`validation_failed`) or HTML or an image outside code (`html_not_allowed`, `image_not_allowed`), or a bare address of another scheme (`link_not_allowed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CommentResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "403" : {
-            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
+            "description" : "Not the author (`not_author`) or banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2665,9 +2785,9 @@
           "404" : {
             "description" : "Unknown comment (code `comment_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CommentResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -2675,15 +2795,25 @@
           "409" : {
             "description" : "Comment deleted or removed (code `content_removed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CommentResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "422" : {
             "description" : "More than 15 minutes after creation (code `edit_window_closed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2745,9 +2875,9 @@
           "400" : {
             "description" : "Invalid body (code `validation_failed`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CategoryResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
@@ -2755,15 +2885,25 @@
           "404" : {
             "description" : "Unknown category (`category_not_found`) or course (`course_not_found`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CategoryResponse"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "409" : {
             "description" : "Name already exists (code `category_name_taken`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2868,15 +3008,25 @@
           "400" : {
             "description" : "Bad `q` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SearchPage"
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "404" : {
             "description" : "Unknown `categoryId` (code `category_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -2934,6 +3084,16 @@
         "responses" : {
           "400" : {
             "description" : "Bad `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -3040,6 +3200,16 @@
           "400" : {
             "description" : "Bad `status` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
             "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ReportQueuePage"
@@ -3049,6 +3219,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3090,18 +3270,25 @@
           "403" : {
             "description" : "Not a moderator or admin",
             "content" : {
-              "application/json" : {
+              "application/problem+json" : {
                 "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/PostAttachmentResponse"
-                  }
+                  "$ref" : "#/components/schemas/ProblemDetail"
                 }
               }
             }
           },
           "404" : {
             "description" : "Unknown post (code `post_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -4394,7 +4581,10 @@
           "title" : {
             "type" : "string"
           },
-          "status" : { },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "detail" : {
             "type" : "string"
           },

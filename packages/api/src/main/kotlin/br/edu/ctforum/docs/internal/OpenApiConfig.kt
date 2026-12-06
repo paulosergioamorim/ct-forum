@@ -66,8 +66,11 @@ class OpenApiConfig {
                         "401",
                         problem("Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)"),
                     )
-                    // The deletion of the own account asks for no role and is open to a banned user (plan lgpd Surface).
-                    if (path.startsWith("/api/v1/admin") || (item.get != op && path != "/api/v1/me/deletion")) {
+                    // Reads under these prefixes ask for a role; the deletion of the own account asks for none and is open
+                    // to a banned user (plan lgpd Surface). A 403 described on the controller is kept.
+                    val asksRole = path.startsWith("/api/v1/admin") || path.startsWith("/api/v1/moderation")
+                    val canRefuse = asksRole || (item.get != op && path != "/api/v1/me/deletion")
+                    if (canRefuse && !op.responses.containsKey("403")) {
                         op.responses.addApiResponse(
                             "403",
                             problem("Caller lacks the required role (`forbidden`) or is banned (`user_banned`)"),
@@ -84,13 +87,9 @@ class OpenApiConfig {
                                 ),
                         )
                     }
-                    // Responses declared with @ApiResponse and no body are problem+json too.
+                    // Every 4xx is problem+json, whatever springdoc inferred for a response declared with @ApiResponse.
                     op.responses.forEach { (status, response) ->
-                        if (status.startsWith("4") && response.content == null &&
-                            response.`$ref` == null
-                        ) {
-                            response.content = problem("").content
-                        }
+                        if (status.startsWith("4")) response.content = problem("").content
                     }
                 }
             }
@@ -111,7 +110,7 @@ class OpenApiConfig {
             .description("RFC 9457 problem details with a stable machine-readable `code`")
             .addProperty("type", StringSchema())
             .addProperty("title", StringSchema())
-            .addProperty("status", Schema<Int>().type("integer"))
+            .addProperty("status", IntegerSchema().format("int32"))
             .addProperty("detail", StringSchema())
             .addProperty("instance", StringSchema())
             .addProperty(

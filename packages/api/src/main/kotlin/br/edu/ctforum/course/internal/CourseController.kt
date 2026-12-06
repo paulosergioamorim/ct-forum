@@ -30,6 +30,7 @@ class CourseController(
     private val courses: CourseServiceImpl,
 ) {
     @GetMapping("/courses", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     fun list(): List<CourseDto> = courses.list()
 
     @PostMapping("/courses", produces = ["application/json"])
@@ -42,6 +43,7 @@ class CourseController(
     ): CourseDto = courses.create(requireNotNull(request.name))
 
     @PatchMapping("/courses/{id}", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
     @ApiResponse(responseCode = "403", description = "Not an admin (`forbidden`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown course (code `course_not_found`)")

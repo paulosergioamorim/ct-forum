@@ -49,6 +49,7 @@ class AccountDeletionController(
     ): DeletionResponse = deletions.request(jwt.subjectId, requireNotNull(request.nickname), request.eraseContent ?: false)
 
     @GetMapping("/me/deletion", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "404", description = "No request (`deletion_not_requested`)")
     fun find(
         @AuthenticationPrincipal jwt: Jwt,

@@ -163,6 +163,7 @@ class PostController(
         )
 
     @GetMapping("/categories/{categoryId}/posts", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(
         responseCode = "400",
         description = "Bad `limit`, `sort` or `period` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
@@ -180,6 +181,7 @@ class PostController(
     ): FeedPage = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), period ?: "week", cursor, limit ?: 20)
 
     @GetMapping("/posts/search", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Bad `q` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     @ApiResponse(responseCode = "404", description = "Unknown `categoryId` (code `category_not_found`)")
     fun search(
@@ -190,6 +192,7 @@ class PostController(
     ): SearchPage = posts.search(q, categoryId, cursor, limit)
 
     @GetMapping("/posts/{id}", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
     fun get(
         @PathVariable id: UUID,
@@ -197,6 +200,7 @@ class PostController(
     ): PostResponse = posts.get(id, jwt.subjectId)
 
     @PatchMapping("/posts/{id}", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(
         responseCode = "400",
         description =
@@ -221,6 +225,7 @@ class PostController(
 
     /** Under `/moderation`, so only MODERATOR and ADMIN reach it. */
     @GetMapping("/moderation/posts/{id}/attachments", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "403", description = "Not a moderator or admin")
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
     fun attachmentsForModeration(

@@ -33,6 +33,7 @@ class IdentityDeletionController(
     private val identities: IdentityDeletionService,
 ) {
     @GetMapping("/admin/account-deletions", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     fun pending(): PendingIdentityDeletionsResponse = identities.pending()
 
     @PostMapping("/admin/account-deletions/{sub}/confirmation")

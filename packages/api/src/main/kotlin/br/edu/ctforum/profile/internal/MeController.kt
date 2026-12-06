@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
@@ -37,6 +38,7 @@ class MeController(
     private val profiles: ProfileServiceImpl,
 ) {
     @GetMapping("/me", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     fun me(authentication: Authentication): MeResponse {
         val jwt = authentication.principal as Jwt
         val profile = profiles.ensureProfile(jwt.subjectId, jwt.getClaimAsString("preferred_username"))
@@ -44,6 +46,7 @@ class MeController(
     }
 
     @PatchMapping("/me", consumes = ["application/json"], produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Invalid body, or neither `nickname` nor `courseId` sent (code `validation_failed`)")
     @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown course (code `course_not_found`)")

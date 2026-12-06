@@ -21,6 +21,7 @@ class NotificationController(
     private val notifications: NotificationService,
 ) {
     @GetMapping("/notifications", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Bad `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     fun list(
         @AuthenticationPrincipal jwt: Jwt,
@@ -29,6 +30,7 @@ class NotificationController(
     ): NotificationPage = notifications.list(jwt.subjectId, cursor, limit)
 
     @GetMapping("/notifications/unread-count", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     fun unreadCount(
         @AuthenticationPrincipal jwt: Jwt,
     ): UnreadCountResponse = notifications.unreadCount(jwt.subjectId)

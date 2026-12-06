@@ -35,6 +35,7 @@ class ReportQueueController(
     private val queue: ReportQueueService,
 ) {
     @GetMapping("/moderation/reports", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Bad `status` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     fun list(
         @RequestParam(required = false) status: String?,

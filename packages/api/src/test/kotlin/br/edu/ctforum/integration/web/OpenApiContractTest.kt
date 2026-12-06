@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.io.File
 import kotlin.test.assertEquals
@@ -88,5 +89,97 @@ class OpenApiContractTest {
         assertEquals(counted, documented)
         val codes = spec["components"]["schemas"]["ProblemDetail"]["properties"]["code"]["enum"]
         assertTrue((0 until codes.size()).any { codes[it].asString() == "rate_limited" })
+    }
+
+    private data class Operation(
+        val name: String,
+        val node: JsonNode,
+    )
+
+    private fun spec(): JsonNode = mapper.readTree(generated())
+
+    private fun operations(spec: JsonNode): List<Operation> =
+        spec["paths"].properties().flatMap { (path, item) ->
+            item.properties().map { (method, op) -> Operation("$method $path", op) }
+        }
+
+    private fun JsonNode.schemaRef(mediaType: String): String? =
+        this["content"]
+            ?.get(mediaType)
+            ?.get("schema")
+            ?.get("\$ref")
+            ?.asString()
+
+    @Test
+    fun `openapi-codegen criterion 1 - every operation declares its success status and the body it sends`() {
+        val spec = spec()
+        val operations = operations(spec)
+        assertEquals(44, operations.size)
+        operations.forEach { (name, op) ->
+            val success = op["responses"].properties().filter { it.key.startsWith("2") }
+            assertEquals(1, success.size, "$name declares one success status")
+            val (status, response) = success.single()
+            if (status == "204") {
+                assertTrue(!response.has("content"), "$name sends no body")
+            } else {
+                assertTrue(response["content"]["application/json"].has("schema"), "$name describes its body")
+            }
+        }
+        val paths = spec["paths"]
+
+        fun ok(
+            path: String,
+            method: String,
+        ) = paths[path][method]["responses"]["200"].schemaRef("application/json")
+        assertEquals("#/components/schemas/PostResponse", ok("/api/v1/posts/{id}", "get"))
+        assertEquals("#/components/schemas/VoteResponse", ok("/api/v1/posts/{id}/vote", "delete"))
+        assertTrue(paths["/api/v1/categories"]["post"]["responses"].has("201"))
+        assertTrue(paths["/api/v1/posts/{id}"]["delete"]["responses"].has("204"))
+    }
+
+    @Test
+    fun `openapi-codegen criteria 2 and 6 - every 4xx is a ProblemDetail`() {
+        val spec = spec()
+        operations(spec).forEach { (name, op) ->
+            op["responses"].properties().filter { it.key.startsWith("4") }.forEach { (status, response) ->
+                assertEquals(listOf("application/problem+json"), response["content"].propertyNames().toList(), "$name $status")
+                assertEquals("#/components/schemas/ProblemDetail", response.schemaRef("application/problem+json"), "$name $status")
+            }
+        }
+        val unknown = spec["paths"]["/api/v1/posts/{id}"]["get"]["responses"]["404"]
+        assertTrue("post_not_found" in unknown["description"].asString())
+    }
+
+    @Test
+    fun `openapi-codegen criteria 3 and 6 - every property of every schema is typed`() {
+        val schemas = spec()["components"]["schemas"]
+        assertEquals("integer", schemas["ProblemDetail"]["properties"]["status"]["type"].asString())
+        val typing = listOf("type", "\$ref", "oneOf", "anyOf", "allOf")
+        schemas.properties().forEach { (schema, node) ->
+            node["properties"]?.properties()?.forEach { (property, value) ->
+                assertTrue(typing.any { value.has(it) }, "$schema.$property has no type")
+            }
+        }
+    }
+
+    @Test
+    fun `openapi-codegen criteria 4 and 5 - the 403 of the controller is shown and reads under a role declare one`() {
+        val paths = spec()["paths"]
+
+        fun forbidden(
+            path: String,
+            method: String,
+        ) = paths[path][method]["responses"]["403"]?.get("description")?.asString()
+        val vote = forbidden("/api/v1/posts/{id}/vote", "put").orEmpty()
+        assertTrue("user_banned" in vote && "course_not_allowed" in vote, vote)
+        assertEquals("Not an admin (`forbidden`) or banned (`user_banned`)", forbidden("/api/v1/courses", "post"))
+        paths.properties().forEach { (path, item) ->
+            if (path.startsWith("/api/v1/moderation") || path.startsWith("/api/v1/admin")) {
+                item.properties().forEach { (method, op) -> assertTrue(op["responses"].has("403"), "$method $path") }
+            }
+        }
+        assertEquals(null, forbidden("/api/v1/posts/{id}", "get"))
+        assertEquals(null, forbidden("/api/v1/me/deletion", "post"))
+        assertEquals(null, forbidden("/api/v1/me/deletion", "delete"))
     }
 }

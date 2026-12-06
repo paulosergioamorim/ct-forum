@@ -64,6 +64,7 @@ class CategoryController(
     private val categories: CategoryServiceImpl,
 ) {
     @GetMapping("/categories", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     fun list(): List<CategoryResponse> = categories.list()
 
     @PostMapping("/categories", produces = ["application/json"])
@@ -82,6 +83,7 @@ class CategoryController(
         )
 
     @PatchMapping("/categories/{id}", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
     @ApiResponse(responseCode = "404", description = "Unknown category (`category_not_found`) or course (`course_not_found`)")
     @ApiResponse(responseCode = "409", description = "Name already exists (code `category_name_taken`)")

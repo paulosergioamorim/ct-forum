@@ -1,7 +1,7 @@
 # OpenAPI ready for client generation
 
 **Approved**: 2026-12-05 - user: "implemente"
-**Settled mid-build:** none
+**Settled mid-build:** "depois implemente um teste para validar que todo endpoint tem pelo menos um 2xx e todo o resto é mapeado para ProblemDetail"
 **Review:**
 **Fix pass:**
 

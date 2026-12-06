@@ -89,6 +89,7 @@ class AttachmentController(
         )
 
     @PostMapping("/attachments/{id}/confirm", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "403", description = "Banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown or someone else's (`attachment_not_found`)")
     @ApiResponse(responseCode = "409", description = "Nothing in the storage yet (`attachment_not_uploaded`)")

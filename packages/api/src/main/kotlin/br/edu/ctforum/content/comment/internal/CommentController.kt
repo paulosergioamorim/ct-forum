@@ -103,6 +103,7 @@ class CommentController(
     ): CommentResponse = comments.create(postId, jwt.subjectId, requireNotNull(request.body), request.parentId, authentication.isStaff())
 
     @GetMapping("/posts/{postId}/comments", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "`limit` outside 1-50 (`validation_failed`) or a bad `cursor` (`invalid_cursor`)")
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
     fun list(
@@ -113,6 +114,7 @@ class CommentController(
     ): CommentPageResponse = comments.list(postId, jwt.subjectId, cursor, limit)
 
     @PatchMapping("/comments/{id}", produces = ["application/json"])
+    @ResponseStatus(HttpStatus.OK)
     @ApiResponse(
         responseCode = "400",
         description =
