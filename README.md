@@ -90,8 +90,16 @@ Se mudar a porta da API, o login pelo `/docs` só funciona depois de incluir `ht
 | `STORAGE_BUCKET` | `forum-attachments` |
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | `forum` / `forum-secret` |
 | `STORAGE_PATH_STYLE` | `true` |
+| `FORUM_DOCS_ENABLED` | `false` (`bootRun` liga) |
 
 O bucket é de um único banco de dados: a limpeza horária apaga os objetos sob `attachments/` com mais de 24 horas que o banco não conhece. Não aponte dois ambientes para o mesmo bucket.
+
+## Segurança e produção
+
+- **Token só para a API.** A API recusa (401) todo token que não tenha `forum-api` em `aud`. No realm de desenvolvimento, os clients `forum-web` e `forum-e2e` têm um mapeador `forum-api-audience` que põe esse valor no token. Depois de atualizar o repositório, um Keycloak de desenvolvimento que já importou o realm precisa ser reimportado (`docker compose -f packages/infra/docker-compose.yml down -v`, que apaga também os dados da API) ou receber o mesmo mapeador à mão no console; os tokens antigos deixam de valer e todo mundo entra de novo. Outro nome de audiência: `FORUM_SECURITY_AUDIENCE`.
+- **Nada público além do `/health`.** `/docs` e `/v3/api-docs` só existem com `FORUM_DOCS_ENABLED=true` (padrão `false`; `bootRun` e os testes ligam). Qualquer outra rota sem token responde 401.
+- **Limites.** Leituras: 120 seguidas e uma a mais a cada 250 ms; busca: 30 e uma a cada 500 ms; moderação e administração não têm limite. O limite por IP fica no proxy (Fase 4).
+- **Realm de produção.** Importe `packages/infra/keycloak/forum-realm.prod.json` no lugar do de desenvolvimento: sem o client `forum-e2e` (login direto por usuário e senha, só para testes), sem usuários de exemplo, TLS exigido para endereços externos, bloqueio por tentativas de senha e política de senha (mínimo de 10 caracteres). Antes de usar, troque o endereço de exemplo `https://forum.example.edu.br` em `redirectUris` e `webOrigins` do client `forum-web` e configure o e-mail (SMTP) do realm, que o arquivo não traz.
 
 ## Exclusão de contas
 
