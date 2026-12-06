@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
@@ -49,6 +50,48 @@ interface AccountDeletionRepository : JpaRepository<AccountDeletion, UUID> {
     fun claim(
         @Param("sub") sub: UUID,
         @Param("now") now: Instant,
+    ): Int
+
+    /** The accounts erased here whose user is still to be deleted in Keycloak, the longest waiting first. */
+    @Query(
+        """
+        SELECT d.sub FROM AccountDeletion d
+        WHERE d.erasedAt IS NOT NULL AND d.identityDeletedAt IS NULL
+        ORDER BY d.erasedAt, d.sub
+        """,
+    )
+    fun findAwaitingIdentityDeletion(): List<UUID>
+
+    /** Records, once, that the Keycloak user of an erased account is gone. */
+    @Transactional
+    @Modifying
+    @Query(
+        value = """
+            UPDATE account_deletion SET identity_deleted_at = :now
+            WHERE sub = :sub AND erased_at IS NOT NULL AND identity_deleted_at IS NULL
+        """,
+        nativeQuery = true,
+    )
+    fun markIdentityDeleted(
+        @Param("sub") sub: UUID,
+        @Param("now") now: Instant,
+    ): Int
+
+    /** The accounts whose Keycloak user was deleted at [before] or earlier. */
+    @Query("SELECT d.sub FROM AccountDeletion d WHERE d.identityDeletedAt <= :before ORDER BY d.identityDeletedAt, d.sub")
+    fun findSettled(
+        @Param("before") before: Instant,
+    ): List<UUID>
+
+    /**
+     * Removes a settled request, in one statement that holds the row until the transaction ends: 1 when it was still
+     * there, 0 when another run took it.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query(value = "DELETE FROM account_deletion WHERE sub = :sub AND identity_deleted_at <= :before", nativeQuery = true)
+    fun deleteSettled(
+        @Param("sub") sub: UUID,
+        @Param("before") before: Instant,
     ): Int
 
     /**

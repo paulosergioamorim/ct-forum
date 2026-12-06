@@ -34,6 +34,21 @@ class AccountEraser(
         erase(sub, deletion.pseudonym, deletion.eraseContent)
     }
 
+    /**
+     * Once the identity of [sub] has been gone since [before] or longer, erases once more under the same pseudonym, for
+     * what was being written while the account was first erased, and drops the request: no table holds the `sub` any
+     * more (plan lgpd criterion 31). All of it or nothing.
+     */
+    @Transactional
+    fun forgetIfSettled(
+        sub: UUID,
+        before: Instant,
+    ) {
+        val deletion = deletions.findById(sub).orElse(null) ?: return
+        if (deletions.deleteSettled(sub, before) == 0) return
+        erase(sub, deletion.pseudonym, deletion.eraseContent)
+    }
+
     private fun erase(
         sub: UUID,
         pseudonym: UUID,

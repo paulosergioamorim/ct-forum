@@ -32,6 +32,11 @@ class AccountPolicyTest {
     }
 
     @Test
+    fun `criterion 31 - a request is ready to be dropped 24 hours after the identity was deleted`() {
+        assertEquals(Instant.parse("2027-01-01T10:00:00Z"), AccountPolicy.settledBefore(Instant.parse("2027-01-02T10:00:00Z")))
+    }
+
+    @Test
     fun `criterion 8 - any other text is 422 nickname_mismatch`() {
         refused("ana_lim", "ana_lima")
         refused("ana_limaa", "ana_lima")

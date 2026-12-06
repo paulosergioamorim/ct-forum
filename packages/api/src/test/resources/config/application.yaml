@@ -1,0 +1,6 @@
+# Read on top of the application.yaml of the application, in every suite.
+# No suite deletes users in the Keycloak a developer has running: nothing listens on port 1, so the job logs the failure
+# and keeps the request. The suites that want a Keycloak start one and point this at it.
+forum:
+  identity:
+    issuer-uri: http://localhost:1/realms/forum

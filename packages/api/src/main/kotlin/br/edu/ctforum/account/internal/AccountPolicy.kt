@@ -12,6 +12,15 @@ object AccountPolicy {
 
     fun effectiveAt(requestedAt: Instant): Instant = requestedAt.plus(GRACE_PERIOD)
 
+    /**
+     * How long a request outlives the deletion of the identity: by then every token of the account has expired and what
+     * was being written under its `sub` has landed.
+     */
+    val SETTLE_PERIOD: Duration = Duration.ofHours(24)
+
+    /** At [now], a request whose identity was deleted at this instant or before is ready to be dropped. */
+    fun settledBefore(now: Instant): Instant = now.minus(SETTLE_PERIOD)
+
     /** The caller confirms a deletion with its own nickname, in any letter case. */
     fun requireOwnNickname(
         given: String,

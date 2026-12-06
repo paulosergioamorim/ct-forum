@@ -90,6 +90,9 @@ Se mudar a porta da API, o login pelo `/docs` só funciona depois de incluir `ht
 | `STORAGE_BUCKET` | `forum-attachments` |
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | `forum` / `forum-secret` |
 | `STORAGE_PATH_STYLE` | `true` |
+| `KEYCLOAK_ADMIN_CLIENT_ID` / `KEYCLOAK_ADMIN_CLIENT_SECRET` | `forum-account` / `forum-account-secret` (somente dev) |
+
+O client `forum-account` apaga no Keycloak o usuário de uma conta excluída: é confidencial, sem fluxo de login, e sua conta de serviço tem só o papel `manage-users` do client `realm-management`. A API o chama no mesmo Keycloak de `KEYCLOAK_ISSUER_URI`. O realm de desenvolvimento só é importado quando ainda não existe: num ambiente já criado, adicione o client no admin do Keycloak (Client authentication e Service accounts roles ligados, os demais fluxos desligados, o secret acima, o client scope `kc-admin-api` como Default, sem o qual o Keycloak 26.8 recusa o token na API de administração, e o papel `realm-management` / `manage-users` na conta de serviço) ou rode `docker compose -f packages/infra/docker-compose.yml down -v`, que apaga todos os dados. Enquanto a API não conseguir apagar o usuário, o pedido fica guardado, o token continua recusado e ela tenta de novo a cada hora. Fora de desenvolvimento, use um secret próprio.
 
 O bucket é de um único banco de dados: a limpeza horária apaga os objetos sob `attachments/` com mais de 24 horas que o banco não conhece. Não aponte dois ambientes para o mesmo bucket.
 
