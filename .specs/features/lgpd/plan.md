@@ -1,7 +1,7 @@
 # LGPD: account export and deletion
 
 **Approved**: 2026-12-05 - user: "@.specs/features/lgpd/ implemente"
-**Settled mid-build:** none
+**Settled mid-build:** after the review, 2026-12-05, the identity is deleted by hand (AD-062): "Sobre o forum-account, acho que seria melhor a exclusão manual a partir do painel do kc, quando requisitado, por agora, ao invés de ter uma possibilidade de vazamento de uma chave tão sensível"; on the early deletion, the log warning and how the admin learns of requests, asked and answered in `request.md` 18-22; "pode atualizar o plano e implementar em um subagente, mas já penso no futuro em implementar um sistema de emails". The review and fix pass lines below are of the build before this change
 **Review:** sent at 738fc97
 **Fix pass:** done - F2: editing and deleting a comment lock its row (AD-061); F3 and F4: tests for the last erasure of what landed on the pseudonym and for a new profile meeting the erasure of a nickname; F6: AD-010 marked as amended. Not changed: F1 (see the report) and F5 (`CLAUDE.md` files, left to the user)
 
@@ -19,14 +19,15 @@ afterwards nothing in the forum leads back to them, except the moderation eviden
 
 This reuses the states of content (deleted by author, removed by moderator), the attachment cleanup, the scheduled
 jobs and the write gate instead of a second way of hiding or purging things. Every rule runs in the API, reached by
-unit tests and by service tests against Postgres, RustFS and, for the identity, a Keycloak container; time rules read
+unit tests and by service tests against Postgres, RustFS and, for signing up again, a Keycloak container; time rules read
 the injected `Clock` (AD-022).
 
 1. request -> `security` (exists) - refuses a deleted account (door 2), counts exports
 2. `GET /api/v1/me/export` -> `account` (door 1) - asks `profile`, `content`, `moderation` and `notification` (exist) for what each holds of the caller
 3. `/api/v1/me/deletion` -> `account` (door 1) - records, shows or cancels a deletion request (door 2)
 4. hourly job -> `account` (door 1) - for each due request, one transaction in which each module erases or reassigns its own data (door 6), to a pseudonym (door 3)
-5. same job -> identity provider (door 5) - deletes the Keycloak user, then, 24 hours later, runs the erasure once more and drops the request
+5. admin -> `account` (door 5) - lists the erased accounts, deletes each user in the identity provider's console, confirms it
+   same job - warns in the log of what awaits confirmation and, 24 hours after one, runs the erasure once more and drops the request
 6. hourly job -> `content` and `moderation` (exist) - erase the text of removed content of deleted accounts, and the reason of its removal, when its 90 days end (door 4)
 
 ```mermaid
@@ -35,13 +36,16 @@ sequenceDiagram
     participant G as security (exists)
     participant A as account (door 1)
     participant M as profile, content, moderation, notification (exist)
-    participant K as identity provider (door 5)
+    participant D as admin
+    participant K as identity provider (exists)
     U->>G: 1. any request
     U->>A: 2. export
     A->>M: 2. what is held of this sub
     U->>A: 3. ask, read or cancel deletion
     A->>M: 4. erase or reassign to the pseudonym
-    A->>K: 5. delete the user
+    D->>A: 5. list what awaits
+    D->>K: 5. delete the user, by hand
+    D->>A: 5. confirm
     M->>M: 6. erase removed text and reason when due
 ```
 
@@ -54,7 +58,8 @@ sequenceDiagram
 | readers | feed, post, comments, search, notifications and the report queue show the pseudonym wherever they showed the account; ban and unban of a pseudonym answer as for an unknown user; the write gate lets the deletion routes through for a banned user |
 | notifications | none is created for or from a deleted account, also by an event still pending |
 | filters | the write gate, the rate limit and the refusal of a deleted account no longer go by the path as sent, which `%xx` escaped (AD-056) |
-| infrastructure | the realm gains a confidential client with a service account and the client scope `kc-admin-api`; the API gains its id and secret; an existing dev realm is not re-imported |
+| infrastructure | none for the identity: the API holds no credential of the identity provider and the realm gains no client (AD-062) |
+| operation | someone with the `ADMIN` role has to delete each user in the Keycloak console and confirm it |
 
 ```mermaid
 erDiagram
@@ -71,7 +76,7 @@ stateDiagram-v2
     [*] --> REQUESTED : user asks
     REQUESTED --> [*] : user cancels
     REQUESTED --> ERASED : 7 days later, data erased in the API
-    ERASED --> IDENTITY_DELETED : Keycloak user deleted
+    ERASED --> IDENTITY_DELETED : an admin deletes the Keycloak user and confirms
     IDENTITY_DELETED --> [*] : 24 h later, erased once more and dropped
 ```
 
@@ -83,6 +88,8 @@ stateDiagram-v2
 | `POST /api/v1/me/deletion` | `nickname`, `eraseContent` (optional, default `false`) | `requestedAt`, `effectiveAt`, `eraseContent` | `201`, `400`, `401`, `409`, `422` | the caller, banned too; without a token `401` |
 | `GET /api/v1/me/deletion` | none | `requestedAt`, `effectiveAt`, `eraseContent` | `200`, `401`, `404` | the caller, banned too; without a token `401` |
 | `DELETE /api/v1/me/deletion` | none | none | `204`, `401`, `404`, `409` | the caller, banned too; without a token `401` |
+| `GET /api/v1/admin/account-deletions` | none | `items`: `sub`, `erasedAt`, `consoleUrl` | `200`, `401`, `403` | `ADMIN` |
+| `POST /api/v1/admin/account-deletions/{sub}/confirmation` | none | none | `204`, `401`, `403`, `404`, `409` | `ADMIN` |
 | every route under `/api/v1` | a token of a deleted account | `account_deleted` | `401` | nobody holding such a token |
 
 ## Landing
@@ -93,10 +100,9 @@ stateDiagram-v2
 | 2. table `account_deletion` | `sub uuid` primary key, `pseudonym uuid`, requested, effective, erased and identity-deleted times, `erase_content boolean`; a row from `ERASED` on makes every request of that `sub` answer `401` | refusing by Keycloak alone: a token issued before the deletion stays valid until it expires, and a write would recreate the profile |
 | 3. pseudonym | a random UUID per deleted account replaces the `sub` in every table; it has a `user_profile` row marked deleted with nickname `usuário removido`; nickname uniqueness applies to unmarked rows only | keeping the `sub`: it is the key that leads back to the person. `author: null`: already means content that is not visible |
 | 4. removal time on content | `post` and `comment` store when a moderator removed them | reading `moderation_action` from `content`: a dependency from `content` on `moderation`, which already uses `content` |
-| 5. identity provider | a client of its own, `forum-account`: confidential, no login flow, a service account holding only `realm-management/manage-users`; the default client scope `kc-admin-api` (door 8); `forum-api` unchanged; called with plain HTTP; `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` | a service account on `forum-api`: the client that stands for the API as receiver of tokens would also administer users, and the access could not be switched off by disabling one client. The Keycloak admin client library: a large dependency for one call. Keycloak's own "delete account" action: the API would not learn of it |
+| 5. identity provider | the API holds no credential of Keycloak and never calls it to change a user; an admin deletes the user in the console and confirms it to the API, which records the identity-deleted time of door 2 (AD-062) | a client `forum-account` with `realm-management/manage-users`, built first: whoever got its secret could also set the password of any user, an admin included. Dropping the request without a confirmation: the person could sign in again and get a new profile |
 | 6. erasure is one transaction | `account` calls each module synchronously; all of it happens or none | events per module (AD-035): the account would be half erased between listeners, and the events would carry the `sub` being erased |
 | 7. retired nicknames | table holding the SHA-256 of the lowercase nickname, linked to nothing | keeping the nickname on the pseudonym row: it would name the person on every kept post |
-| 8. calling the identity provider | `forum-account` also has the default client scope `kc-admin-api`, without which Keycloak 26.8 answers 401 in its admin API; the admin URL is derived from the issuer URI (`<keycloak>/realms/<r>` to `<keycloak>/admin/realms/<r>`); only 204, or 404 `User not found`, counts as deleted (AD-060) | a third variable for the admin URL: one more value to keep equal to the issuer. Any 404 as already absent: a proxy's 404 would drop the request with the user still there |
 
 - Nothing else in this change is hard to reverse
 
@@ -165,14 +171,18 @@ What a moderator removed stays 90 days and then goes, for deleted accounts.
 
 ### S5: the identity is gone too (P1)
 
-The person cannot sign in again with the deleted account.
+An admin removes the identity by hand, and the person cannot sign in again with the deleted account.
 
 **Acceptance Criteria**
 
-29. WHEN an account is erased in the API THEN the system SHALL delete its Keycloak user; a user already absent counts as deleted
-30. IF Keycloak cannot be reached or refuses THEN the system SHALL keep the request, keep refusing the token, and try again at the next run
-31. WHEN 24 hours have passed since the Keycloak user was deleted THEN the system SHALL erase once more under the same pseudonym and drop the request, so that no table holds the old `sub`
+29. WHEN an ADMIN asks for the pending identity deletions THEN the system SHALL answer 200 with, for each account erased in the API whose identity deletion is not confirmed, its `sub`, `erasedAt` and the address of that user in the Keycloak console, longest waiting first
+    - a request still in its 7 days, due but not yet erased, or already confirmed is not listed
+30. WHEN an ADMIN confirms the identity deletion of an erased account THEN the system SHALL answer 204 and record the time, and a repeated confirmation SHALL answer 204 without changing it
+    - IF the `sub` has no request THEN 404 `deletion_not_requested`; IF the account is not yet erased THEN 409 `deletion_not_erased` and nothing changes; MODERATOR and STUDENT → 403 `forbidden`
+31. WHEN 24 hours have passed since the confirmation THEN the system SHALL erase once more under the same pseudonym and drop the request, so that no table holds the old `sub`
 32. WHEN someone signs up again with the e-mail of a deleted account THEN the system SHALL treat them as a new user, without its ban (AD-054)
+33. WHILE the identity deletion of an erased account is not confirmed the system SHALL keep the request and keep refusing its token, however long
+34. WHEN the hourly job finds erased accounts awaiting confirmation THEN the system SHALL log one warning with how many and how long the oldest has waited, and no `sub`, pseudonym, nickname or e-mail; with none, no warning
 
 ## Execution
 
@@ -185,8 +195,9 @@ How the build is split, as asked by the user: at most 3 sub-agents in all (2 bui
 | | agent B, own worktree | S2, criteria 7-11 |
 | 2. integrate | main session | merge A and B, then all of S3, criteria 12-24 |
 | 3. parallel | agent A resumed | S4, criteria 25-28 |
-| | agent B resumed | S5, criteria 29-32 |
+| | agent B resumed | S5, criteria 29-32 as first written |
 | 4. review | agent C, fresh | the review of the skill, then one fix pass by the main session |
+| 5. identity by hand | agent B resumed, on `feat/lgpd` | S5, criteria 29-34 |
 
 - A and B are resumed in step 3, not replaced. In a new session, where they cannot be resumed, start one agent for S4 and one for S5 and still use one reviewer; ask the user first if that passes 3
 - S3 is not split: one transaction across every module
@@ -200,13 +211,14 @@ How the build is split, as asked by the user: at most 3 sub-agents in all (2 bui
 | --- | --- |
 | Deleting someone else's account | user: "não pode" |
 | Recognizing a banned user who signs up again | user chose to keep nothing (AD-054) |
-| E-mail about the request or the deletion | not in the first version |
+| E-mail about the request or the deletion, and to the admin about what awaits | not in the first version; the user thinks of an e-mail system later |
 | Screens | `packages/web` is Fase 4 |
 | Correcting identity data | Keycloak's account console; forum data by `PATCH /me` |
 | Logs and backups | deploy is Fase 4; to be decided there |
 | Data protection officer, record of processing, legal basis, minors | duties of whoever operates the forum; the project is personal for now |
 | `@nickname` written in other people's texts | user: leave as they are |
-| A user deleted directly in Keycloak's admin console | known limitation: the API does not learn of it and keeps their data; accounts are deleted through the API |
+| A user deleted in Keycloak's console with no request in the API | known limitation: the API does not learn of it and keeps their data; the user asks through the API |
+| Stopping an admin from deleting in Keycloak before the 7 days | the API has no say there; it lists only erased accounts, and deleting earlier takes away the chance to cancel |
 
 ## Assumptions
 
@@ -220,6 +232,9 @@ How the build is split, as asked by the user: at most 3 sub-agents in all (2 bui
 | File names of retained attachments | kept until the file goes | part of the evidence | y |
 | Keycloak's own "delete account" action | stays disabled | asked: user "6 ok" | y |
 | Export size | one response, no paging | forum-sized data; art. 19 allows an immediate answer | y |
+| Who lists and confirms | `ADMIN` only, by two routes; a confirmation is not undone and only an erased account takes one | asked after the review, items 1 and 3 | y |
+| How the admin learns of it | one warning an hour in the log, with no identifiers | asked after the review, item 2 | y |
+| Confirming a deletion that was not done | accepted risk: the API cannot check without a credential; the person could then sign in again with a new profile | told before "pode atualizar o plano" | y |
 
 **Open questions:** none - all resolved or logged above.
 

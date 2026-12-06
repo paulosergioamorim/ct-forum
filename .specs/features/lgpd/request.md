@@ -85,3 +85,8 @@ Roadmap item (ROADMAP.md, Fase 3): "LGPD: exportação e exclusão de conta e da
 15. "muitos agentes não, no máximo 2 ou 3"
 16. "salve isso no plan" - about the arrangement with 3 agents proposed after message 15.
 17. "@.specs/features/lgpd/ implemente"
+18. "Sobre o forum-account, acho que seria melhor a exclusão manual a partir do painel do kc, quando requisitado, por agora, ao invés de ter uma possibilidade de vazamento de uma chave tão sensível" - answered with the flow and four items: 1 two ADMIN routes, list and confirm; 2 an hourly log warning; 3 a confirmation is not undone and only an erased account takes one; 4 now, on `feat/lgpd`, before the PR.
+19. "3 - estabelecemos período de cancelamento de 7 dias. o admin pode apagar o usuário no kc antes?"
+20. "como é esse aviso de log"
+21. "como o kc sabe quais são as contas que pediram deleção?"
+22. "pode atualizar o plano e implementar em um subagente, mas já penso no futuro em implementar um sistema de emails. salve isso no ai-memory"
