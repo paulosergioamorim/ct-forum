@@ -55,20 +55,25 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         @Param("sourceId") sourceId: UUID,
     ): Long
 
-    /** The unique `(recipient_sub, source_type, source_id)` makes a repeated delivery a no-op (plan door 4). */
+    /**
+     * One notification for each pair of [recipients] and [types] (same position), in one statement, in that order.
+     * The unique `(recipient_sub, source_type, source_id)` makes a repeated delivery a no-op (plan door 4).
+     */
     @Modifying
     @Query(
         value = """
             INSERT INTO notification (id, recipient_sub, actor_sub, type, source_type, source_id, post_id, created_at)
-            VALUES (uuidv7(), :recipient, :actor, :type, :sourceType, :sourceId, :postId, :createdAt)
+            SELECT uuidv7(), r.sub, :actor, r.type, :sourceType, :sourceId, :postId, :createdAt
+            FROM unnest(CAST(:recipients AS uuid[]), CAST(:types AS text[])) WITH ORDINALITY AS r(sub, type, position)
+            ORDER BY r.position
             ON CONFLICT (recipient_sub, source_type, source_id) DO NOTHING
         """,
         nativeQuery = true,
     )
-    fun insertIfAbsent(
-        @Param("recipient") recipientSub: UUID,
+    fun insertAllIfAbsent(
+        @Param("recipients") recipients: Array<UUID>,
+        @Param("types") types: Array<String>,
         @Param("actor") actorSub: UUID,
-        @Param("type") type: String,
         @Param("sourceType") sourceType: String,
         @Param("sourceId") sourceId: UUID,
         @Param("postId") postId: UUID,

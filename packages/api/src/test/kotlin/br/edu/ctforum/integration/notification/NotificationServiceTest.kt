@@ -1,5 +1,9 @@
 package br.edu.ctforum.integration.notification
 
+import br.edu.ctforum.notification.internal.NotificationSource
+import br.edu.ctforum.notification.internal.NotificationType
+import br.edu.ctforum.notification.internal.Recipient
+import br.edu.ctforum.notification.internal.SourceType
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig
@@ -11,6 +15,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import java.sql.Timestamp
+import java.time.Instant
 import java.util.UUID
 import kotlin.test.assertEquals
 
@@ -172,5 +177,40 @@ class NotificationServiceTest : ServiceNotificationFixture() {
 
         assertEquals(1, unread(me))
         assertEquals(0, unread(user()))
+    }
+
+    @Test
+    fun `recording 10 recipients costs the statements of recording 1 and keeps their order`() {
+        val author = user()
+        val postId = UUID.fromString(publish(author))
+        val others = List(10) { user() }
+        val stats = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
+        stats.isStatisticsEnabled = true
+
+        fun record(
+            to: List<TestUser>,
+            sourceId: UUID,
+        ): Long {
+            stats.clear()
+            notificationService.record(
+                to.map { Recipient(it.sub, NotificationType.MENTION) },
+                NotificationSource(author.sub, SourceType.COMMENT, sourceId, postId, Instant.now()),
+            )
+            return stats.prepareStatementCount
+        }
+
+        val oneSource = UUID.randomUUID()
+        val tenSource = UUID.randomUUID()
+        val one = record(others.take(1), oneSource)
+        val ten = record(others, tenSource)
+
+        assertEquals(one, ten)
+        val stored =
+            jdbc.queryForList(
+                "SELECT recipient_sub FROM notification WHERE source_id = ? ORDER BY id",
+                UUID::class.java,
+                tenSource,
+            )
+        assertEquals(others.map { it.sub }, stored)
     }
 }

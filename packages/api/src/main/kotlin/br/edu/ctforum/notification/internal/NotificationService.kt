@@ -59,17 +59,17 @@ class NotificationService(
         if (reachable.isEmpty()) return
         notifications.lockSource(source.id)
         val alreadyTold = notifications.findBySourceTypeAndSourceId(source.type, source.id).associate { it.recipientSub to it.type }
-        NotificationPolicy.admit(reachable, alreadyTold).forEach {
-            notifications.insertIfAbsent(
-                it.sub,
-                source.actorSub,
-                it.type.name,
-                source.type.name,
-                source.id,
-                source.postId,
-                source.occurredAt,
-            )
-        }
+        val admitted = NotificationPolicy.admit(reachable, alreadyTold)
+        if (admitted.isEmpty()) return
+        notifications.insertAllIfAbsent(
+            admitted.map { it.sub }.toTypedArray(),
+            admitted.map { it.type.name }.toTypedArray(),
+            source.actorSub,
+            source.type.name,
+            source.id,
+            source.postId,
+            source.occurredAt,
+        )
     }
 
     /**
