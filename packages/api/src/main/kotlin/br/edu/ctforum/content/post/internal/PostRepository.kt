@@ -106,11 +106,38 @@ interface PostRepository : JpaRepository<Post, UUID> {
     /** Moderator removal as one conditional UPDATE (AD-012): 1 when it changed an `ACTIVE` row, 0 otherwise. */
     @Modifying
     @Query(
-        value = "UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = :id AND status = 'ACTIVE'",
+        value = "UPDATE post SET status = 'REMOVED_BY_MODERATOR', removed_at = :now WHERE id = :id AND status = 'ACTIVE'",
         nativeQuery = true,
     )
     fun markRemoved(
         @Param("id") id: UUID,
+        @Param("now") now: Instant,
+    ): Int
+
+    /**
+     * The posts of deleted accounts, or only those of [authorSub], that a moderator removed at [removedUpTo] or before
+     * and that still hold their text. Whether an account is deleted is known by `profile`, hence the read only join with
+     * its table (AD-021 section 3).
+     */
+    @Query(
+        value = """
+            SELECT p.id
+            FROM post p
+            JOIN user_profile u ON u.sub = p.author_sub
+            WHERE u.deleted AND p.status = 'REMOVED_BY_MODERATOR' AND p.removed_at <= :removedUpTo AND p.title <> ''
+                AND (CAST(:author AS uuid) IS NULL OR p.author_sub = CAST(:author AS uuid))
+        """,
+        nativeQuery = true,
+    )
+    fun findExpiredRemovalsOfDeletedAccounts(
+        @Param("removedUpTo") removedUpTo: Instant,
+        @Param("author") authorSub: UUID?,
+    ): List<UUID>
+
+    @Modifying(clearAutomatically = true)
+    @Query(value = "UPDATE post SET title = '', body = '', body_text = '' WHERE id IN (:ids)", nativeQuery = true)
+    fun eraseText(
+        @Param("ids") ids: Collection<UUID>,
     ): Int
 
     /**

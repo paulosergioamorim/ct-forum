@@ -20,6 +20,13 @@ import kotlin.test.assertTrue
 class ContentPolicyTest {
     private val policy = ContentPolicyImpl(MarkdownImpl())
 
+    @Test
+    fun `lgpd criterion 25 - the evidence of a removal is kept 90 days`() {
+        val removedAt = Instant.parse("2026-01-01T00:00:00Z")
+        assertEquals(Instant.parse("2026-04-01T00:00:00Z"), policy.evidenceEndsAt(removedAt))
+        assertEquals(removedAt, policy.evidenceCutoff(Instant.parse("2026-04-01T00:00:00Z")))
+    }
+
     /** Pure rules, no Spring: authorship (criterion 15) and state (criterion 17). */
     @Nested
     inner class Authorship {

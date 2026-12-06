@@ -43,4 +43,15 @@ interface ModerationActionRepository : JpaRepository<ModerationAction, UUID> {
         @Param("sub") sub: UUID,
         @Param("pseudonym") pseudonym: UUID,
     ): Int
+
+    /** Erases the reason written for the removal of these targets; the record of the removal stays. */
+    @Modifying(clearAutomatically = true)
+    @Query(
+        value = "UPDATE moderation_action SET reason = NULL WHERE target_type = :type AND target_id IN (:ids)",
+        nativeQuery = true,
+    )
+    fun eraseReasons(
+        @Param("type") targetType: String,
+        @Param("ids") targetIds: Collection<UUID>,
+    ): Int
 }

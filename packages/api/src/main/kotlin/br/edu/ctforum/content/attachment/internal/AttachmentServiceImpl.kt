@@ -1,6 +1,7 @@
 package br.edu.ctforum.content.attachment.internal
 
 import br.edu.ctforum.content.AttachmentExportDto
+import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.attachment.AttachmentDto
 import br.edu.ctforum.content.attachment.AttachmentService
 import br.edu.ctforum.shared.ApiException
@@ -21,6 +22,7 @@ class AttachmentServiceImpl(
     private val attachments: AttachmentRepository,
     private val storage: ObjectStorage,
     private val clock: Clock,
+    private val policy: ContentPolicy,
 ) : AttachmentService {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -123,7 +125,7 @@ class AttachmentServiceImpl(
 
     @Transactional(propagation = Propagation.MANDATORY)
     override fun retain(postId: UUID) {
-        attachments.retainOfPost(postId, now().plus(EVIDENCE_LIFETIME))
+        attachments.retainOfPost(postId, policy.evidenceEndsAt(now()))
     }
 
     @Transactional(readOnly = true)
@@ -228,9 +230,6 @@ private const val QUOTA_BYTES = 500L * 1024 * 1024
 
 private const val MAX_PER_POST = 5
 private const val MAX_VIDEOS_PER_POST = 1
-
-/** How long the files of a post removed by a moderator are kept. */
-private val EVIDENCE_LIFETIME: Duration = Duration.ofDays(90)
 
 private val ON_POST = setOf(AttachmentStatus.LINKED)
 

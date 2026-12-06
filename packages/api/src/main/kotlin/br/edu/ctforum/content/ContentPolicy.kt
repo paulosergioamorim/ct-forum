@@ -51,4 +51,10 @@ interface ContentPolicy {
 
     /** Whether title, body and author may be shown: only when the status is `ACTIVE`. */
     fun isVisible(status: ContentStatus): Boolean
+
+    /** Until when what a moderator removed at [removedAt] is kept as evidence: 90 days (AD-053, AD-054). */
+    fun evidenceEndsAt(removedAt: Instant): Instant
+
+    /** The latest removal time whose evidence period is over at [now]. */
+    fun evidenceCutoff(now: Instant): Instant
 }

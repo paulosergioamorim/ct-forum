@@ -114,10 +114,17 @@ class PostServiceImpl(
         posts.reassign(sub, pseudonym)
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun eraseExpiredRemovals(authorSub: UUID?): List<UUID> {
+        val ids = posts.findExpiredRemovalsOfDeletedAccounts(policy.evidenceCutoff(clock.instant()), authorSub)
+        if (ids.isNotEmpty()) posts.eraseText(ids)
+        return ids
+    }
+
     /** One conditional UPDATE (AD-012); the files stay as evidence. */
     @Transactional
     override fun removeByModerator(id: UUID) {
-        if (posts.markRemoved(id) == 1) {
+        if (posts.markRemoved(id, clock.instant().truncatedTo(ChronoUnit.MICROS)) == 1) {
             attachments.retain(id)
             return
         }
