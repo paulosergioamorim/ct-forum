@@ -138,14 +138,23 @@ class OpenApiContractTest {
     }
 
     @Test
-    fun `openapi-codegen criteria 2 and 6 - every 4xx is a ProblemDetail`() {
+    fun `openapi-codegen criteria 2 and 6 - every operation has a 2xx and every other response is a ProblemDetail`() {
         val spec = spec()
-        operations(spec).forEach { (name, op) ->
-            op["responses"].properties().filter { it.key.startsWith("4") }.forEach { (status, response) ->
-                assertEquals(listOf("application/problem+json"), response["content"].propertyNames().toList(), "$name $status")
-                assertEquals("#/components/schemas/ProblemDetail", response.schemaRef("application/problem+json"), "$name $status")
+        val operations = operations(spec)
+        assertTrue(operations.isNotEmpty())
+        val withoutSuccess = operations.filter { op -> op.node["responses"].propertyNames().none { it.startsWith("2") } }
+        assertEquals(emptyList(), withoutSuccess.map { it.name }, "operations without a 2xx")
+        val notProblems =
+            operations.flatMap { (name, op) ->
+                op["responses"]
+                    .properties()
+                    .filterNot { it.key.startsWith("2") }
+                    .filterNot { (_, response) ->
+                        response["content"]?.propertyNames()?.toList() == listOf("application/problem+json") &&
+                            response.schemaRef("application/problem+json") == "#/components/schemas/ProblemDetail"
+                    }.map { "$name ${it.key}" }
             }
-        }
+        assertEquals(emptyList(), notProblems, "responses outside 2xx that are not a ProblemDetail")
         val unknown = spec["paths"]["/api/v1/posts/{id}"]["get"]["responses"]["404"]
         assertTrue("post_not_found" in unknown["description"].asString())
     }
