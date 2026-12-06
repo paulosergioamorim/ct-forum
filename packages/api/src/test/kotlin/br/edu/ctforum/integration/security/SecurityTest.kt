@@ -44,6 +44,24 @@ class SecurityTest {
     }
 
     @Test
+    fun `criterion 2 - a token for another audience or none returns 401 unauthenticated with Bearer challenge`() {
+        listOf(listOf("account"), emptyList(), null).forEach { audience ->
+            ping(TestTokens.token(roles = listOf("ADMIN"), audience = audience)).andExpect {
+                status { isUnauthorized() }
+                header { string("WWW-Authenticate", "Bearer") }
+                jsonPath("$.code") { value("unauthenticated") }
+            }
+        }
+    }
+
+    @Test
+    fun `criterion 1 - a token whose audience also lists other clients is served`() {
+        ping(TestTokens.token(roles = listOf("ADMIN"), audience = listOf("account", "forum-api"))).andExpect {
+            status { isCreated() }
+        }
+    }
+
+    @Test
     fun `token from another issuer returns 401`() {
         ping(TestTokens.token(roles = listOf("ADMIN"), issuer = "http://other/realms/x")).andExpect {
             status { isUnauthorized() }
