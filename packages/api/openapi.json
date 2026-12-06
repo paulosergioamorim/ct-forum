@@ -230,6 +230,36 @@
           "required" : true
         },
         "responses" : {
+          "400" : {
+            "description" : "Invalid body (`validation_failed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown user (`user_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "The caller (`cannot_ban_self`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "204" : {
             "description" : "No Content"
           },
@@ -281,6 +311,16 @@
           }
         } ],
         "responses" : {
+          "404" : {
+            "description" : "Unknown user (`user_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "204" : {
             "description" : "No Content"
           },
@@ -1068,6 +1108,36 @@
           "required" : true
         },
         "responses" : {
+          "400" : {
+            "description" : "Invalid body (`validation_failed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown post (`post_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Post already deleted or removed (`content_removed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "204" : {
             "description" : "No Content"
           },
@@ -1131,6 +1201,36 @@
           "required" : true
         },
         "responses" : {
+          "400" : {
+            "description" : "Invalid body (`validation_failed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown comment (`comment_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Comment already deleted or removed (`content_removed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "204" : {
             "description" : "No Content"
           },

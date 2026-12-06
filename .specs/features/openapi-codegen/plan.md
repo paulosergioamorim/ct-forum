@@ -1,9 +1,9 @@
 # OpenAPI ready for client generation
 
 **Approved**: 2026-12-05 - user: "implemente"
-**Settled mid-build:** "depois implemente um teste para validar que todo endpoint tem pelo menos um 2xx e todo o resto é mapeado para ProblemDetail"; "coloque o atributo da anotação `tags` no controlador quando possível, assim como /api/v1"
+**Settled mid-build:** "depois implemente um teste para validar que todo endpoint tem pelo menos um 2xx e todo o resto é mapeado para ProblemDetail"; "coloque o atributo da anotação `tags` no controlador quando possível, assim como /api/v1"; to "Incluo o F2 nesta feature?" (the moderation routes that declare none of their own 4xx): "Sim"; "você não deve criar um teste para cada módulo declarar os erros no openapi. Em vez disso, crie uma convenção no CLAUDE.md para especificar todos os @ApiResponse" / "Isso não escala"
 **Review:** sent at 759fb5b
-**Fix pass:** done - F1: a property omitted when null is neither required nor nullable also when it is an object (checked by adding the annotation to `PostResponse.author`, no test keeps it); the annotation on a class is not read, so `packages/api/CLAUDE.md` asks for it on the property; F3: the typing test walks nested, parameter and body schemas; F4: the wording of AD-064 and of the convention says what the tests enforce. F2 (the moderation routes declare none of their own 4xx) is older than the feature and left to the user
+**Fix pass:** done - F1: a property omitted when null is neither required nor nullable also when it is an object (checked by adding the annotation to `PostResponse.author`, no test keeps it); the annotation on a class is not read, so `packages/api/CLAUDE.md` asks for it on the property; F3: the typing test walks nested, parameter and body schemas; F4: the wording of AD-064 and of the convention says what the tests enforce. F2: the four moderation writes declare their 400, 404, 409 and 422 (criterion 14, asked of the user; held by the convention in `packages/api/CLAUDE.md`, with no test of its own)
 
 ## Problem
 
@@ -124,6 +124,9 @@ The generated types and validators refuse what the API refuses and accept what i
 12. The system SHALL declare `limit` with minimum 1, maximum 50 and default 20 on the feed, the search, the comments, the notifications and the report queue, and `q` of the search as required with 2 to 100 characters
 13. The system SHALL answer every request as before this change
     - `VoteRequest` without `value` → 400 `validation_failed`; `limit=51` → 400 `validation_failed`; the existing tests pass unchanged except those that read the spec
+
+14. The system SHALL declare on the moderation writes the errors they answer
+    - `banUser` → 400 `validation_failed`, 404 `user_not_found`, 422 `cannot_ban_self`; `unbanUser` → 404 `user_not_found`; `removePost` and `removeComment` → 400 `validation_failed`, 404 `post_not_found` / `comment_not_found`, 409 `content_removed`
 
 ## Out of scope
 

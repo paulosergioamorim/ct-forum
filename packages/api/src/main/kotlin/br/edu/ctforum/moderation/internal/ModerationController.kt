@@ -3,6 +3,7 @@ package br.edu.ctforum.moderation.internal
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
@@ -38,6 +39,9 @@ class ModerationController(
     @PutMapping("/moderation/users/{sub}/ban", consumes = ["application/json"])
     @Operation(operationId = "banUser")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`)")
+    @ApiResponse(responseCode = "404", description = "Unknown user (`user_not_found`)")
+    @ApiResponse(responseCode = "422", description = "The caller (`cannot_ban_self`)")
     fun ban(
         authentication: Authentication,
         @PathVariable sub: UUID,
@@ -47,6 +51,7 @@ class ModerationController(
     @DeleteMapping("/moderation/users/{sub}/ban")
     @Operation(operationId = "unbanUser")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "404", description = "Unknown user (`user_not_found`)")
     fun unban(
         authentication: Authentication,
         @PathVariable sub: UUID,
@@ -55,6 +60,9 @@ class ModerationController(
     @PostMapping("/moderation/posts/{id}/removal", consumes = ["application/json"])
     @Operation(operationId = "removePost")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`)")
+    @ApiResponse(responseCode = "404", description = "Unknown post (`post_not_found`)")
+    @ApiResponse(responseCode = "409", description = "Post already deleted or removed (`content_removed`)")
     fun removePost(
         authentication: Authentication,
         @PathVariable id: UUID,
@@ -64,6 +72,9 @@ class ModerationController(
     @PostMapping("/moderation/comments/{id}/removal", consumes = ["application/json"])
     @Operation(operationId = "removeComment")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`)")
+    @ApiResponse(responseCode = "404", description = "Unknown comment (`comment_not_found`)")
+    @ApiResponse(responseCode = "409", description = "Comment already deleted or removed (`content_removed`)")
     fun removeComment(
         authentication: Authentication,
         @PathVariable id: UUID,
