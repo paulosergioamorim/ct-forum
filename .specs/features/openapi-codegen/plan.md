@@ -47,7 +47,7 @@ flowchart LR
 | domain | nothing |
 | stored data | nothing to migrate |
 | readers | `openapi.json` and the Scalar page at `/docs` show new names, groups and types; no client is generated from the old names yet |
-| convention | a new route has to declare its success status, `operationId` and tag, or the build fails; written in `packages/api/CLAUDE.md` |
+| convention | a new route has to declare its success status, `operationId` and tag, or the build fails; written in `packages/api/CLAUDE.md` (AD-064) |
 
 Data: none - only the description of the API changes.
 
