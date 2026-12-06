@@ -34,4 +34,16 @@ interface PostService {
 
     /** Moderator removal: 404 `post_not_found` when absent, 409 `content_removed` when it was not `ACTIVE`. */
     fun removeByModerator(id: UUID)
+
+    /**
+     * The account of [sub] is erased: its votes go, leaving every score; the text of the posts it had deleted is erased,
+     * and with [eraseContent] its `ACTIVE` posts are deleted and erased too; all of its posts become [pseudonym]'s. The
+     * text of removed posts stays. What already is [pseudonym]'s is treated the same, so it is safe to run again. It
+     * joins the caller's transaction.
+     */
+    fun erase(
+        sub: UUID,
+        pseudonym: UUID,
+        eraseContent: Boolean,
+    )
 }

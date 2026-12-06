@@ -172,4 +172,25 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         id: UUID,
         now: Instant,
     ): Int
+
+    /** Discards the files of this owner that are not kept as evidence. */
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'DISCARDED', a.purgeAt = :now
+        WHERE a.ownerSub = :ownerSub AND a.status IN ('PENDING', 'READY', 'LINKED')
+        """,
+    )
+    fun discardOfOwner(
+        ownerSub: UUID,
+        now: Instant,
+    ): Int
+
+    /** Native because the entity never writes `owner_sub`. */
+    @Modifying(clearAutomatically = true)
+    @Query(value = "UPDATE attachment SET owner_sub = :pseudonym WHERE owner_sub = :sub", nativeQuery = true)
+    fun reassign(
+        sub: UUID,
+        pseudonym: UUID,
+    ): Int
 }

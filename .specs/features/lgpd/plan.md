@@ -53,6 +53,7 @@ sequenceDiagram
 | stored data | new tables for deletion requests and retired nicknames; `user_profile` marks pseudonyms; `post` and `comment` gain the removal time, filled from `moderation_action` for what is already removed |
 | readers | feed, post, comments, search, notifications and the report queue show the pseudonym wherever they showed the account; ban and unban of a pseudonym answer as for an unknown user; the write gate lets the deletion routes through for a banned user |
 | notifications | none is created for or from a deleted account, also by an event still pending |
+| filters | the write gate, the rate limit and the refusal of a deleted account no longer go by the path as sent, which `%xx` escaped (AD-056) |
 | infrastructure | the realm gains a confidential client with a service account; the API gains its id and secret; an existing dev realm is not re-imported |
 
 ```mermaid

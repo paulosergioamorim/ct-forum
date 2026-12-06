@@ -30,4 +30,28 @@ interface CommentRepository : JpaRepository<Comment, UUID> {
     fun markRemoved(
         @Param("id") id: UUID,
     ): Int
+
+    /** The `ACTIVE` comments of these authors become deleted by them. */
+    @Modifying
+    @Query(
+        value = "UPDATE comment SET status = 'DELETED_BY_AUTHOR' WHERE author_sub IN (:authors) AND status = 'ACTIVE'",
+        nativeQuery = true,
+    )
+    fun markDeletedOfAuthors(
+        @Param("authors") authors: Collection<UUID>,
+    ): Int
+
+    /** Erases the words of the comments these authors deleted. */
+    @Modifying
+    @Query(value = "UPDATE comment SET body = '' WHERE author_sub IN (:authors) AND status = 'DELETED_BY_AUTHOR'", nativeQuery = true)
+    fun eraseDeletedTextOfAuthors(
+        @Param("authors") authors: Collection<UUID>,
+    ): Int
+
+    @Modifying(clearAutomatically = true)
+    @Query(value = "UPDATE comment SET author_sub = :pseudonym WHERE author_sub = :sub", nativeQuery = true)
+    fun reassign(
+        @Param("sub") sub: UUID,
+        @Param("pseudonym") pseudonym: UUID,
+    ): Int
 }

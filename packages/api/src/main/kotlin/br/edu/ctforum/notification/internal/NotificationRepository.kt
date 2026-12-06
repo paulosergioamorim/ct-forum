@@ -74,4 +74,11 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         @Param("postId") postId: UUID,
         @Param("createdAt") createdAt: Instant,
     ): Int
+
+    /** Every notification a user received or caused. */
+    @Modifying
+    @Query(value = "DELETE FROM notification WHERE recipient_sub = :sub OR actor_sub = :sub", nativeQuery = true)
+    fun deleteOfUser(
+        @Param("sub") sub: UUID,
+    ): Int
 }

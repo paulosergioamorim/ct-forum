@@ -2,6 +2,7 @@ package br.edu.ctforum.profile.internal
 
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.ProblemWriter
+import br.edu.ctforum.shared.RequestPaths
 import br.edu.ctforum.shared.subjectId
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
@@ -22,9 +23,10 @@ import java.util.UUID
 class WriteGateFilter(
     private val profiles: ProfileServiceImpl,
     private val problems: ProblemWriter,
+    private val paths: RequestPaths,
 ) : OncePerRequestFilter() {
     override fun shouldNotFilter(request: HttpServletRequest): Boolean =
-        request.method in SAFE_METHODS || !request.requestURI.startsWith("/api/v1/")
+        request.method in SAFE_METHODS || !paths.routed(request).startsWith("/api/v1/")
 
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -35,7 +37,7 @@ class WriteGateFilter(
         if (jwt != null) {
             val profile = profiles.ensureProfile(jwt.subjectId, jwt.getClaimAsString("preferred_username"))
             try {
-                if (!ProfilePolicy.isOpenToBanned(request.method, request.requestURI)) ProfilePolicy.requireCanWrite(profile)
+                if (!ProfilePolicy.isOpenToBanned(request.method, paths.routed(request))) ProfilePolicy.requireCanWrite(profile)
             } catch (e: ApiException) {
                 problems.write(response, e.status, e.status.reasonPhrase, e.detail, e.code)
                 return

@@ -26,6 +26,31 @@ interface AccountDeletionRepository : JpaRepository<AccountDeletion, UUID> {
         @Param("eraseContent") eraseContent: Boolean,
     ): Int
 
+    fun existsBySubAndErasedAtIsNotNull(sub: UUID): Boolean
+
+    /** The accounts whose request is due at [now] and not yet erased, the longest due first. */
+    @Query("SELECT d.sub FROM AccountDeletion d WHERE d.erasedAt IS NULL AND d.effectiveAt <= :now ORDER BY d.effectiveAt, d.sub")
+    fun findDue(
+        @Param("now") now: Instant,
+    ): List<UUID>
+
+    /**
+     * Marks a due request as erased, in one statement that holds the row until the transaction ends: 1 when it is still
+     * there and due, 0 when it was cancelled or another run took it.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query(
+        value = """
+            UPDATE account_deletion SET erased_at = :now
+            WHERE sub = :sub AND erased_at IS NULL AND effective_at <= :now
+        """,
+        nativeQuery = true,
+    )
+    fun claim(
+        @Param("sub") sub: UUID,
+        @Param("now") now: Instant,
+    ): Int
+
     /**
      * Removes the request only while the account is not erased, in one statement: it waits for a transaction that is
      * erasing the row and then leaves it. Returns the rows removed (0 or 1).

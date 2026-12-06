@@ -62,7 +62,10 @@ class OpenApiConfig {
                 if (!path.startsWith("/api/v1")) return@forEach
                 item.readOperationsMap().forEach { (httpMethod, op) ->
                     op.addSecurityItem(SecurityRequirement().addList(OIDC))
-                    op.responses.addApiResponse("401", problem("Missing, expired or invalid token (code `unauthenticated`)"))
+                    op.responses.addApiResponse(
+                        "401",
+                        problem("Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)"),
+                    )
                     // The deletion of the own account asks for no role and is open to a banned user (plan lgpd Surface).
                     if (path.startsWith("/api/v1/admin") || (item.get != op && path != "/api/v1/me/deletion")) {
                         op.responses.addApiResponse(

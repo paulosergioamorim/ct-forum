@@ -45,9 +45,21 @@ class NotificationService(
         source: NotificationSource,
     ) {
         if (recipients.isEmpty()) return
+        // An event may be consumed after an account in it was deleted (plan lgpd criterion 22).
+        val users = profiles.findDtos(recipients.map { it.sub }.toSet() + source.actorSub)
+        val reachable =
+            NotificationPolicy.reachable(
+                recipients,
+                source.actorSub,
+                users.values
+                    .filter { it.deleted }
+                    .map { it.sub }
+                    .toSet(),
+            )
+        if (reachable.isEmpty()) return
         notifications.lockSource(source.id)
         val alreadyTold = notifications.findBySourceTypeAndSourceId(source.type, source.id).associate { it.recipientSub to it.type }
-        NotificationPolicy.admit(recipients, alreadyTold).forEach {
+        NotificationPolicy.admit(reachable, alreadyTold).forEach {
             notifications.insertIfAbsent(
                 it.sub,
                 source.actorSub,

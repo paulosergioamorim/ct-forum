@@ -156,11 +156,11 @@ class AccountDeletionControllerTest {
     }
 
     @Test
-    fun `criterion 9 - cancelling a request already erased is 409 deletion_in_progress`() {
+    fun `criterion 21 - once erased, the cancellation does not reach the route and is 401 account_deleted`() {
         val caller = Caller()
         ask(caller).andExpect { status { isCreated() } }
         jdbc.update("UPDATE account_deletion SET erased_at = now() WHERE sub = ?", caller.sub)
-        cancel(caller.auth).isProblem(409, "deletion_in_progress")
+        cancel(caller.auth).isProblem(401, "account_deleted")
     }
 
     @Test

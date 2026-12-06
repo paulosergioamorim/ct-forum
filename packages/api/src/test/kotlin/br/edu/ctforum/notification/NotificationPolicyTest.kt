@@ -13,6 +13,14 @@ class NotificationPolicyTest {
     private val replied = UUID.randomUUID()
 
     @Test
+    fun `lgpd criterion 22 - a deleted account is not told, and tells nobody`() {
+        val gone = UUID.randomUUID()
+        val recipients = listOf(Recipient(replied, REPLY), Recipient(gone, MENTION))
+        assertEquals(listOf(Recipient(replied, REPLY)), NotificationPolicy.reachable(recipients, author, setOf(gone)))
+        assertEquals(emptyList(), NotificationPolicy.reachable(recipients, author, setOf(author)))
+    }
+
+    @Test
     fun `criteria 1 and 2 - a comment tells the author of what it answers`() {
         assertEquals(listOf(Recipient(replied, REPLY)), NotificationPolicy.recipientsOfComment(author, replied, emptySet()))
     }

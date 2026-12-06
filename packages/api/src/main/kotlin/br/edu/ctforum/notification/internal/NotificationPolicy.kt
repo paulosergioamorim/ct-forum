@@ -27,6 +27,16 @@ object NotificationPolicy {
         return others + mentions.take(free.coerceAtLeast(0))
     }
 
+    /**
+     * Whom of [recipients] can be told by [actorSub], given the pseudonyms of [deleted] accounts: nobody by one of
+     * them, and none of them (plan lgpd criterion 22).
+     */
+    fun reachable(
+        recipients: List<Recipient>,
+        actorSub: UUID,
+        deleted: Set<UUID>,
+    ): List<Recipient> = if (actorSub in deleted) emptyList() else recipients.filter { it.sub !in deleted }
+
     /** A new post tells the people it mentions, never its own author (criteria 17 and 19). */
     fun recipientsOfPost(
         authorSub: UUID,

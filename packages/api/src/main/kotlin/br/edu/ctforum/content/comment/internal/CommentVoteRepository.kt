@@ -65,4 +65,11 @@ interface CommentVoteRepository : JpaRepository<CommentVote, CommentVoteId> {
         @Param("user") user: UUID,
         @Param("comments") comments: Collection<UUID>,
     ): List<CommentVote>
+
+    /** Removes every vote of a user without touching a score (plan lgpd criterion 18). */
+    @Modifying
+    @Query(value = "DELETE FROM comment_vote WHERE user_sub = :user", nativeQuery = true)
+    fun deleteAllOf(
+        @Param("user") user: UUID,
+    ): Int
 }

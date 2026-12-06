@@ -5,6 +5,7 @@ import br.edu.ctforum.moderation.ModerationActionExportDto
 import br.edu.ctforum.moderation.ModerationExportDto
 import br.edu.ctforum.moderation.ReportExportDto
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
@@ -29,8 +30,15 @@ class ModerationAccountServiceImpl(
             },
         )
 
+    @Transactional(propagation = Propagation.MANDATORY)
     override fun erase(
         sub: UUID,
         pseudonym: UUID,
-    ): Unit = TODO("S3")
+    ) {
+        cases.deleteDoubledReports(sub, pseudonym)
+        cases.reassignReports(sub, pseudonym)
+        cases.reassignResolutions(sub, pseudonym)
+        actions.reassignActor(sub, pseudonym)
+        actions.reassignTargetUser(sub, pseudonym)
+    }
 }

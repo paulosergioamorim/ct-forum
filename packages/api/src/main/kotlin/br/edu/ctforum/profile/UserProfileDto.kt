@@ -8,4 +8,6 @@ data class UserProfileDto(
     val nickname: String,
     val banned: Boolean,
     val courseId: UUID?,
+    /** The author a deleted account left: its `sub` is a pseudonym that no account owns. */
+    val deleted: Boolean = false,
 )

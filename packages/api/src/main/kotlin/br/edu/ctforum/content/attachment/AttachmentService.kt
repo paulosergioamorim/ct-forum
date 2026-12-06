@@ -52,4 +52,13 @@ interface AttachmentService {
      * carries a download url valid for 5 minutes. One statement.
      */
     fun exportOf(ownerSub: UUID): List<AttachmentExportDto>
+
+    /**
+     * The account of [ownerSub] is erased: its files are discarded, except those kept as evidence of a removal, which
+     * stay until their end date, and all of them become [pseudonym]'s. It joins the caller's transaction.
+     */
+    fun erase(
+        ownerSub: UUID,
+        pseudonym: UUID,
+    )
 }

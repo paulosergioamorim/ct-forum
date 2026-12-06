@@ -21,4 +21,7 @@ class UserProfile(
     var bannedAt: Instant? = null,
     @Column(name = "course_id")
     var courseId: UUID? = null,
+    /** A pseudonym: the author of what a deleted account left, owned by no account (plan lgpd door 3). */
+    @Column(name = "deleted", nullable = false, updatable = false)
+    val deleted: Boolean = false,
 )

@@ -113,6 +113,15 @@ class AttachmentServiceImpl(
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    override fun erase(
+        ownerSub: UUID,
+        pseudonym: UUID,
+    ) {
+        attachments.discardOfOwner(ownerSub, now())
+        attachments.reassign(ownerSub, pseudonym)
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     override fun retain(postId: UUID) {
         attachments.retainOfPost(postId, now().plus(EVIDENCE_LIFETIME))
     }

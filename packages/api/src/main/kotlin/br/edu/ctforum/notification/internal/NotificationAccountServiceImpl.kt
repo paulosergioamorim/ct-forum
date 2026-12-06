@@ -3,6 +3,7 @@ package br.edu.ctforum.notification.internal
 import br.edu.ctforum.notification.NotificationAccountService
 import br.edu.ctforum.notification.NotificationExportDto
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
@@ -16,5 +17,8 @@ class NotificationAccountServiceImpl(
             NotificationExportDto(it.type.name, it.sourceType.name, it.sourceId, it.createdAt, it.readAt)
         }
 
-    override fun erase(sub: UUID): Unit = TODO("S3")
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun erase(sub: UUID) {
+        notifications.deleteOfUser(sub)
+    }
 }

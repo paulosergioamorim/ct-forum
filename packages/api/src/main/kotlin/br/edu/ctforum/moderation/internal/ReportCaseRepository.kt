@@ -133,6 +133,37 @@ interface ReportCaseRepository : JpaRepository<ReportCase, UUID> {
     fun reasonCounts(
         @Param("ids") ids: Collection<UUID>,
     ): List<ReasonCountRow>
+
+    /** A report [sub] has on a target [pseudonym] already reported: it would break the one report per user and target. */
+    @Modifying
+    @Query(
+        value = """
+            DELETE FROM report r
+            WHERE r.reporter_sub = :sub AND EXISTS (
+                SELECT 1 FROM report p
+                WHERE p.reporter_sub = :pseudonym AND p.target_type = r.target_type AND p.target_id = r.target_id
+            )
+        """,
+        nativeQuery = true,
+    )
+    fun deleteDoubledReports(
+        @Param("sub") sub: UUID,
+        @Param("pseudonym") pseudonym: UUID,
+    ): Int
+
+    @Modifying
+    @Query(value = "UPDATE report SET reporter_sub = :pseudonym, details = NULL WHERE reporter_sub = :sub", nativeQuery = true)
+    fun reassignReports(
+        @Param("sub") sub: UUID,
+        @Param("pseudonym") pseudonym: UUID,
+    ): Int
+
+    @Modifying
+    @Query(value = "UPDATE report_case SET resolved_by = :pseudonym WHERE resolved_by = :sub", nativeQuery = true)
+    fun reassignResolutions(
+        @Param("sub") sub: UUID,
+        @Param("pseudonym") pseudonym: UUID,
+    ): Int
 }
 
 /** A case with its report aggregates, as the queue reads it. */

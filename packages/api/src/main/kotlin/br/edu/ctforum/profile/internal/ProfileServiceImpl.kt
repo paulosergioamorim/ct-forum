@@ -38,7 +38,11 @@ class ProfileServiceImpl(
         val base = NicknameGenerator.base(preferredUsername, sub)
         val candidates = listOf(base, NicknameGenerator.withSuffix(base, sub), "user_${sub.toString().replace("-", "").take(24)}")
         for (nickname in candidates) {
-            repository.insertIfAbsent(sub, nickname)
+            // Checked after the insert, which waits for an erasure still giving the nickname up (plan lgpd criterion 20).
+            if (repository.insertIfAbsent(sub, nickname) == 1 && repository.isRetired(nickname)) {
+                repository.deleteBySub(sub)
+                continue
+            }
             // Either we inserted, or a concurrent request for the same sub did; otherwise the nickname was taken.
             repository.findById(sub).orElse(null)?.let { return it.toDto() }
         }
@@ -65,8 +69,10 @@ class ProfileServiceImpl(
         try {
             repository.saveAndFlush(profile)
         } catch (_: DataIntegrityViolationException) {
-            throw ApiException(HttpStatus.CONFLICT, "nickname_taken", "That nickname is already in use.")
+            throw nicknameTaken()
         }
+        // Read after the write, which waits for an erasure still giving the nickname up. The refusal undoes the change.
+        if (nickname != null && repository.isRetired(nickname)) throw nicknameTaken()
         return profile.toDto()
     }
 
@@ -78,11 +84,14 @@ class ProfileServiceImpl(
 
     /** The conditional update touched no row: the user is already in the wanted state, or does not exist. */
     private fun stateUnchanged(sub: UUID): Boolean {
-        if (!repository.existsById(sub)) throw userNotFound()
+        if (!repository.existsBySubAndDeletedFalse(sub)) throw userNotFound()
         return false
     }
 
+    private fun nicknameTaken() = ApiException(HttpStatus.CONFLICT, "nickname_taken", "That nickname is already in use.")
+
     private fun userNotFound() = ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user.")
 
-    private fun UserProfile.toDto() = UserProfileDto(sub = sub, nickname = nickname, banned = bannedAt != null, courseId = courseId)
+    private fun UserProfile.toDto() =
+        UserProfileDto(sub = sub, nickname = nickname, banned = bannedAt != null, courseId = courseId, deleted = deleted)
 }

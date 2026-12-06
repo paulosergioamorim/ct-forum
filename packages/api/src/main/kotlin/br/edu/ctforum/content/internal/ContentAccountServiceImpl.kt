@@ -6,6 +6,7 @@ import br.edu.ctforum.content.attachment.AttachmentService
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
@@ -24,9 +25,14 @@ class ContentAccountServiceImpl(
             attachments.exportOf(sub),
         )
 
+    @Transactional(propagation = Propagation.MANDATORY)
     override fun erase(
         sub: UUID,
         pseudonym: UUID,
         eraseContent: Boolean,
-    ): Unit = TODO("S3")
+    ) {
+        attachments.erase(sub, pseudonym)
+        posts.erase(sub, pseudonym, eraseContent)
+        comments.erase(sub, pseudonym, eraseContent)
+    }
 }

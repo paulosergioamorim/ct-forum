@@ -22,6 +22,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Instant
@@ -98,6 +99,20 @@ class PostServiceImpl(
                 it.getId() to ContentTargetDto(it.getId(), it.authorSub, it.status, preview)
             }
         }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun erase(
+        sub: UUID,
+        pseudonym: UUID,
+        eraseContent: Boolean,
+    ) {
+        // The pseudonym too: a change the account had under way at the first erasure may have landed after it.
+        val authors = listOf(sub, pseudonym)
+        votes.deleteAllOf(sub)
+        if (eraseContent) posts.markDeletedOfAuthors(authors)
+        posts.eraseDeletedTextOfAuthors(authors)
+        posts.reassign(sub, pseudonym)
+    }
 
     /** One conditional UPDATE (AD-012); the files stay as evidence. */
     @Transactional

@@ -142,6 +142,36 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("id") id: UUID,
         @Param("limit") limit: Int,
     ): List<SearchHit>
+
+    /** The `ACTIVE` posts of these authors become deleted by them. */
+    @Modifying
+    @Query(
+        value = "UPDATE post SET status = 'DELETED_BY_AUTHOR' WHERE author_sub IN (:authors) AND status = 'ACTIVE'",
+        nativeQuery = true,
+    )
+    fun markDeletedOfAuthors(
+        @Param("authors") authors: Collection<UUID>,
+    ): Int
+
+    /** Erases the words of the posts these authors deleted; `body_text` with `body` (AD-041), so no search finds them. */
+    @Modifying
+    @Query(
+        value = """
+            UPDATE post SET title = '', body = '', body_text = ''
+            WHERE author_sub IN (:authors) AND status = 'DELETED_BY_AUTHOR'
+        """,
+        nativeQuery = true,
+    )
+    fun eraseDeletedTextOfAuthors(
+        @Param("authors") authors: Collection<UUID>,
+    ): Int
+
+    @Modifying(clearAutomatically = true)
+    @Query(value = "UPDATE post SET author_sub = :pseudonym WHERE author_sub = :sub", nativeQuery = true)
+    fun reassign(
+        @Param("sub") sub: UUID,
+        @Param("pseudonym") pseudonym: UUID,
+    ): Int
 }
 
 /** A row of [PostRepository.search]; the author is resolved by the service in one batch. */
