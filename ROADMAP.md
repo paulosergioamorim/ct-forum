@@ -91,4 +91,4 @@ Subfóruns criados por usuários, federação com o SSO da universidade, Elastic
 - Atributo de curso: claim do Keycloak ou tabela da API (decidido na Fase 2: tabela da API).
 - Rate limit no Caddy exige plugin de terceiros e uma imagem construída com `xcaddy` (o Caddy oficial não traz); confirmar a sintaxe e a versão do `caddy-ratelimit` no início da Fase 4. Plano B: nginx com `limit_req`, que é embutido.
 - LGPD: o projeto é pessoal por enquanto. Antes de abri-lo a outras pessoas, rever a retenção de dados identificados depois de um pedido de exclusão (AD-053; `.specs/features/lgpd/research.md`) e tratar os deveres de quem opera o fórum: encarregado, registro das operações, base legal e menores.
-- LGPD: um usuário apagado direto no console do Keycloak não é percebido pela API, que mantém os dados dele; contas são excluídas pela API.
+- LGPD: um usuário apagado no console do Keycloak sem pedido na API não é percebido por ela, que mantém os dados dele; a exclusão começa sempre por um pedido na API.
