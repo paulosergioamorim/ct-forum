@@ -46,6 +46,21 @@ class KeycloakLoginTest {
     }
 
     @Test
+    fun `criterion 4 - the tokens of forum-web and forum-e2e carry the audience of the api`() {
+        val token = KeycloakServer.accessToken("student", "student")
+        val payload =
+            String(
+                java.util.Base64
+                    .getUrlDecoder()
+                    .decode(token.split(".")[1]),
+            )
+        org.junit.jupiter.api.Assertions.assertTrue(
+            Regex(""""aud":\s*(\[[^\]]*"forum-api"[^\]]*]|"forum-api")""").containsMatchIn(payload),
+            payload,
+        )
+    }
+
+    @Test
     fun `realm rejects a user whose email is outside the institutional domain`() {
         val admin = KeycloakServer.accessToken("admin", "admin", "master", "admin-cli")
 

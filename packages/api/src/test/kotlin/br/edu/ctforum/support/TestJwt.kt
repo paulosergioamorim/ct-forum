@@ -19,6 +19,7 @@ import java.util.Base64
 import java.util.Date
 
 const val TEST_ISSUER = "http://test-issuer/realms/forum"
+const val TEST_AUDIENCE = "forum-api"
 
 /** Signs tokens with the test key pair; the app validates them with the real decoder (public key + issuer). */
 object TestTokens {
@@ -40,6 +41,7 @@ object TestTokens {
         signingKey: RSAPrivateKey = key,
         name: String? = null,
         email: String? = null,
+        audience: List<String>? = listOf(TEST_AUDIENCE),
     ): String {
         val claims =
             JWTClaimsSet
@@ -47,6 +49,7 @@ object TestTokens {
                 .subject(sub)
                 .issuer(issuer)
                 .expirationTime(Date(System.currentTimeMillis() + expiresInSeconds * 1000))
+        audience?.let { claims.audience(it) }
         username?.let { claims.claim("preferred_username", it) }
         name?.let { claims.claim("name", it) }
         email?.let { claims.claim("email", it) }
@@ -79,7 +82,7 @@ class TestJwtConfig {
                 .replace(Regex("-----[A-Z ]+-----|\\s"), "")
         val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.getDecoder().decode(pem))) as RSAPublicKey
         return NimbusJwtDecoder.withPublicKey(key).build().also {
-            it.setJwtValidator(JwtValidation.validator(TEST_ISSUER))
+            it.setJwtValidator(JwtValidation.validator(TEST_ISSUER, TEST_AUDIENCE))
         }
     }
 }

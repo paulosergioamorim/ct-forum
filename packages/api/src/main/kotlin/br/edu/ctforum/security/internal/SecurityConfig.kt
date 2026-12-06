@@ -4,6 +4,7 @@ import br.edu.ctforum.account.ErasedAccountGate
 import br.edu.ctforum.profile.WriteGate
 import br.edu.ctforum.shared.ProblemWriter
 import br.edu.ctforum.shared.RequestPaths
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
@@ -25,6 +26,7 @@ class SecurityConfig(
     private val paths: RequestPaths,
     private val rateLimiter: RateLimiter,
     private val rateLimitRoutes: RateLimitRoutesImpl,
+    @Value($$"${forum.docs.enabled:false}") private val docsEnabled: Boolean,
 ) {
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -39,7 +41,16 @@ class SecurityConfig(
                 authorize("/api/v1/moderation/**", hasAnyRole("MODERATOR", "ADMIN"))
                 authorize("/api/v1/admin/**", hasRole("ADMIN"))
                 authorize("/api/v1/**", authenticated)
-                authorize(anyRequest, permitAll)
+                authorize("/health", permitAll)
+                // The docs exist only while switched on (AD-066); with them off these routes are not registered at all.
+                if (docsEnabled) {
+                    authorize("/docs", permitAll)
+                    authorize("/docs/**", permitAll)
+                    authorize("/v3/api-docs", permitAll)
+                    authorize("/v3/api-docs/**", permitAll)
+                }
+                // Not permitAll and not denyAll: a route nobody mapped is 401 for a stranger and 404 for a signed-in user.
+                authorize(anyRequest, authenticated)
             }
             oauth2ResourceServer {
                 jwt { jwtAuthenticationConverter = RealmRoleConverter() }

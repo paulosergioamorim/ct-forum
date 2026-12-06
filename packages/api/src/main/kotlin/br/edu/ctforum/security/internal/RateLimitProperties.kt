@@ -13,6 +13,8 @@ data class RateLimitProperties(
     val report: Limit = Limit(5, Duration.ofMinutes(2)),
     val upload: Limit = Limit(20, Duration.ofSeconds(30)),
     val export: Limit = Limit(3, Duration.ofMinutes(20)),
+    val read: Limit = Limit(120, Duration.ofMillis(250)),
+    val search: Limit = Limit(30, Duration.ofMillis(500)),
 ) {
     data class Limit(
         val capacity: Long,
@@ -27,6 +29,8 @@ data class RateLimitProperties(
             RateLimitAction.REPORT -> report
             RateLimitAction.UPLOAD -> upload
             RateLimitAction.EXPORT -> export
+            RateLimitAction.READ -> read
+            RateLimitAction.SEARCH -> search
         }
 }
 

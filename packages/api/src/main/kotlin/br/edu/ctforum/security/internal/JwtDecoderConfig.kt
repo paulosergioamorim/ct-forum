@@ -4,7 +4,9 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator
+import org.springframework.security.oauth2.core.OAuth2Error
 import org.springframework.security.oauth2.core.OAuth2TokenValidator
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator
@@ -14,9 +16,25 @@ import org.springframework.security.oauth2.jwt.SupplierJwtDecoder
 import java.time.Duration
 
 object JwtValidation {
-    /** Issuer and expiry only (no `aud` check in phase 0); zero clock skew, so a token expired 1s ago is rejected. */
-    fun validator(issuer: String): OAuth2TokenValidator<Jwt> =
-        DelegatingOAuth2TokenValidator(JwtTimestampValidator(Duration.ZERO), JwtIssuerValidator(issuer))
+    /**
+     * Expiry, issuer and audience (AD-065): a token is for this API only when its `aud` names [audience], so a token the
+     * realm signed for another client is refused. Zero clock skew, so a token expired 1s ago is rejected.
+     */
+    fun validator(
+        issuer: String,
+        audience: String,
+    ): OAuth2TokenValidator<Jwt> =
+        DelegatingOAuth2TokenValidator(
+            JwtTimestampValidator(Duration.ZERO),
+            JwtIssuerValidator(issuer),
+            OAuth2TokenValidator { jwt ->
+                if (audience in jwt.audience.orEmpty()) {
+                    OAuth2TokenValidatorResult.success()
+                } else {
+                    OAuth2TokenValidatorResult.failure(OAuth2Error("invalid_token", "The token is not for this API.", null))
+                }
+            },
+        )
 }
 
 @Configuration
@@ -25,8 +43,9 @@ class JwtDecoderConfig {
     @Bean
     fun jwtDecoder(
         @Value($$"${spring.security.oauth2.resourceserver.jwt.issuer-uri}") issuer: String,
+        @Value($$"${forum.security.audience:forum-api}") audience: String,
     ): JwtDecoder =
         SupplierJwtDecoder {
-            NimbusJwtDecoder.withIssuerLocation(issuer).build().also { it.setJwtValidator(JwtValidation.validator(issuer)) }
+            NimbusJwtDecoder.withIssuerLocation(issuer).build().also { it.setJwtValidator(JwtValidation.validator(issuer, audience)) }
         }
 }

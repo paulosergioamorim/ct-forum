@@ -29,11 +29,19 @@ spring:
         processing: PT5M
         resubmitted: PT5M
 
+# The API docs are off unless FORUM_DOCS_ENABLED is true (bootRun and the tests set it): AD-066.
 scalar:
   path: /docs
   telemetry: false
+  enabled: ${forum.docs.enabled}
+
+springdoc:
+  api-docs:
+    enabled: ${forum.docs.enabled}
 
 forum:
+  docs:
+    enabled: ${FORUM_DOCS_ENABLED:false}
   # S3 compatible object storage of the attachments (plan attachments door 4); the defaults point at the compose stack.
   # The bucket is private and created by the infrastructure, never by the API.
   storage:
@@ -50,3 +58,6 @@ forum:
     report: { capacity: 5, refill-period: PT2M }
     upload: { capacity: 20, refill-period: PT30S }
     export: { capacity: 3, refill-period: PT20M }
+    # Reads: roomy and quick to refill, so only a loop meets it (AD-066).
+    read: { capacity: 120, refill-period: PT0.25S }
+    search: { capacity: 30, refill-period: PT0.5S }

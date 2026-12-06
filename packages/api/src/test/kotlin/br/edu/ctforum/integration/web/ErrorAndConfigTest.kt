@@ -1,6 +1,8 @@
 package br.edu.ctforum.integration.web
 
 import br.edu.ctforum.support.IntegrationTest
+import br.edu.ctforum.support.TestJwtConfig
+import br.edu.ctforum.support.TestTokens
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
@@ -22,7 +24,7 @@ class BoomConfig {
 }
 
 @IntegrationTest
-@Import(BoomConfig::class)
+@Import(BoomConfig::class, TestJwtConfig::class)
 class ErrorAndConfigTest {
     @Autowired
     lateinit var mvc: MockMvc
@@ -32,7 +34,8 @@ class ErrorAndConfigTest {
 
     @Test
     fun `unhandled exception returns 500 internal_error without leaking details`() {
-        mvc.get("/test-boom").andExpect {
+        // The probe is not under /api/v1 and not public: a signed in caller reaches the handler that fails.
+        mvc.get("/test-boom") { header("Authorization", "Bearer ${TestTokens.token()}") }.andExpect {
             status { isInternalServerError() }
             jsonPath("$.code") { value("internal_error") }
             content { string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("secret"))) }
