@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import org.springframework.http.HttpStatus
@@ -33,12 +34,13 @@ class ResolutionRequest(
 }
 
 @RestController
+@Tag(name = "moderation")
 @RequestMapping("/api/v1")
 class ReportQueueController(
     private val queue: ReportQueueService,
 ) {
     @GetMapping("/moderation/reports", produces = ["application/json"])
-    @Operation(operationId = "listReportCases", tags = ["moderation"])
+    @Operation(operationId = "listReportCases")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Bad `status` or `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     fun list(
@@ -50,7 +52,7 @@ class ReportQueueController(
     ): ReportQueuePage = queue.list(status, cursor, limit)
 
     @PostMapping("/moderation/reports/{id}/resolution", consumes = ["application/json"])
-    @Operation(operationId = "resolveReportCase", tags = ["moderation"])
+    @Operation(operationId = "resolveReportCase")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(
         responseCode = "400",

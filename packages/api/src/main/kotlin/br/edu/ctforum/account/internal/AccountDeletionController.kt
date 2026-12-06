@@ -4,6 +4,7 @@ import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import org.springframework.http.HttpStatus
@@ -35,12 +36,13 @@ data class DeletionResponse(
 
 /** A banned user may use these routes too (plan lgpd criterion 11). */
 @RestController
+@Tag(name = "me")
 @RequestMapping("/api/v1")
 class AccountDeletionController(
     private val deletions: AccountDeletionService,
 ) {
     @PostMapping("/me/deletion", consumes = ["application/json"], produces = ["application/json"])
-    @Operation(operationId = "requestAccountDeletion", tags = ["me"])
+    @Operation(operationId = "requestAccountDeletion")
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`)")
     @ApiResponse(responseCode = "409", description = "Already requested (`deletion_already_requested`)")
@@ -51,7 +53,7 @@ class AccountDeletionController(
     ): DeletionResponse = deletions.request(jwt.subjectId, requireNotNull(request.nickname), request.eraseContent ?: false)
 
     @GetMapping("/me/deletion", produces = ["application/json"])
-    @Operation(operationId = "getAccountDeletion", tags = ["me"])
+    @Operation(operationId = "getAccountDeletion")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "404", description = "No request (`deletion_not_requested`)")
     fun find(
@@ -59,7 +61,7 @@ class AccountDeletionController(
     ): DeletionResponse = deletions.find(jwt.subjectId)
 
     @DeleteMapping("/me/deletion")
-    @Operation(operationId = "cancelAccountDeletion", tags = ["me"])
+    @Operation(operationId = "cancelAccountDeletion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "404", description = "No request (`deletion_not_requested`)")
     @ApiResponse(responseCode = "409", description = "The account is already erased (`deletion_in_progress`)")

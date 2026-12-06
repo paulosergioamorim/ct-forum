@@ -6,6 +6,7 @@ import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
@@ -21,12 +22,13 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 @RestController
+@Tag(name = "comments")
 @RequestMapping("/api/v1")
 class CommentVoteController(
     private val votes: CommentVoteService,
 ) {
     @PutMapping("/comments/{id}/vote", produces = ["application/json"])
-    @Operation(operationId = "voteComment", tags = ["comments"])
+    @Operation(operationId = "voteComment")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "`value` is not 1 or -1 (code `validation_failed`)")
     @ApiResponse(
@@ -43,7 +45,7 @@ class CommentVoteController(
     ): VoteResponse = votes.vote(id, jwt.subjectId, requireNotNull(request.value), authentication.isStaff())
 
     @DeleteMapping("/comments/{id}/vote", produces = ["application/json"])
-    @Operation(operationId = "removeCommentVote", tags = ["comments"])
+    @Operation(operationId = "removeCommentVote")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown comment (code `comment_not_found`)")

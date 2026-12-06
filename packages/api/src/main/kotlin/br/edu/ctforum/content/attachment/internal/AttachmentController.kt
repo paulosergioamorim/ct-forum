@@ -5,6 +5,7 @@ import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
@@ -62,12 +63,13 @@ data class ConfirmedAttachmentResponse(
 )
 
 @RestController
+@Tag(name = "attachments")
 @RequestMapping("/api/v1")
 class AttachmentController(
     private val attachments: AttachmentServiceImpl,
 ) {
     @PostMapping("/attachments", produces = ["application/json"])
-    @Operation(operationId = "requestAttachmentUpload", tags = ["attachments"])
+    @Operation(operationId = "requestAttachmentUpload")
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`)")
     @ApiResponse(responseCode = "403", description = "Banned (`user_banned`)")
@@ -91,7 +93,7 @@ class AttachmentController(
         )
 
     @PostMapping("/attachments/{id}/confirm", produces = ["application/json"])
-    @Operation(operationId = "confirmAttachmentUpload", tags = ["attachments"])
+    @Operation(operationId = "confirmAttachmentUpload")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "403", description = "Banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown or someone else's (`attachment_not_found`)")

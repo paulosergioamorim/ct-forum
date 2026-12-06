@@ -2,6 +2,7 @@ package br.edu.ctforum.account.internal
 
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -11,12 +12,13 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
+@Tag(name = "me")
 @RequestMapping("/api/v1")
 class ExportController(
     private val exports: ExportService,
 ) {
     @GetMapping("/me/export", produces = ["application/json"])
-    @Operation(operationId = "exportMyData", tags = ["me"])
+    @Operation(operationId = "exportMyData")
     @ResponseStatus(HttpStatus.OK)
     fun export(
         @AuthenticationPrincipal jwt: Jwt,

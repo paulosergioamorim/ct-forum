@@ -2,6 +2,7 @@ package br.edu.ctforum.course.internal
 
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -26,17 +27,18 @@ class CourseRequest(
 }
 
 @RestController
+@Tag(name = "courses")
 @RequestMapping("/api/v1")
 class CourseController(
     private val courses: CourseServiceImpl,
 ) {
     @GetMapping("/courses", produces = ["application/json"])
-    @Operation(operationId = "listCourses", tags = ["courses"])
+    @Operation(operationId = "listCourses")
     @ResponseStatus(HttpStatus.OK)
     fun list(): List<CourseDto> = courses.list()
 
     @PostMapping("/courses", produces = ["application/json"])
-    @Operation(operationId = "createCourse", tags = ["courses"])
+    @Operation(operationId = "createCourse")
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
     @ApiResponse(responseCode = "403", description = "Not an admin (`forbidden`) or banned (`user_banned`)")
@@ -46,7 +48,7 @@ class CourseController(
     ): CourseDto = courses.create(requireNotNull(request.name))
 
     @PatchMapping("/courses/{id}", produces = ["application/json"])
-    @Operation(operationId = "updateCourse", tags = ["courses"])
+    @Operation(operationId = "updateCourse")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
     @ApiResponse(responseCode = "403", description = "Not an admin (`forbidden`) or banned (`user_banned`)")

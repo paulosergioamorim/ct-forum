@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -19,12 +20,13 @@ import java.util.UUID
 
 /** Every route acts on the caller's own notifications; there is no way to name another user. */
 @RestController
+@Tag(name = "notifications")
 @RequestMapping("/api/v1")
 class NotificationController(
     private val notifications: NotificationService,
 ) {
     @GetMapping("/notifications", produces = ["application/json"])
-    @Operation(operationId = "listNotifications", tags = ["notifications"])
+    @Operation(operationId = "listNotifications")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Bad `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     fun list(
@@ -35,14 +37,14 @@ class NotificationController(
     ): NotificationPage = notifications.list(jwt.subjectId, cursor, limit)
 
     @GetMapping("/notifications/unread-count", produces = ["application/json"])
-    @Operation(operationId = "getUnreadNotificationCount", tags = ["notifications"])
+    @Operation(operationId = "getUnreadNotificationCount")
     @ResponseStatus(HttpStatus.OK)
     fun unreadCount(
         @AuthenticationPrincipal jwt: Jwt,
     ): UnreadCountResponse = notifications.unreadCount(jwt.subjectId)
 
     @PostMapping("/notifications/{id}/read")
-    @Operation(operationId = "markNotificationRead", tags = ["notifications"])
+    @Operation(operationId = "markNotificationRead")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown or another user's notification (code `notification_not_found`)")
@@ -52,7 +54,7 @@ class NotificationController(
     ) = notifications.markRead(jwt.subjectId, id)
 
     @PostMapping("/notifications/read-all")
-    @Operation(operationId = "markAllNotificationsRead", tags = ["notifications"])
+    @Operation(operationId = "markAllNotificationsRead")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
     fun markAllRead(

@@ -5,6 +5,7 @@ import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Pattern
 import org.springframework.http.HttpStatus
@@ -34,12 +35,13 @@ data class UpdateMeRequest(
 )
 
 @RestController
+@Tag(name = "me")
 @RequestMapping("/api/v1")
 class MeController(
     private val profiles: ProfileServiceImpl,
 ) {
     @GetMapping("/me", produces = ["application/json"])
-    @Operation(operationId = "getMe", tags = ["me"])
+    @Operation(operationId = "getMe")
     @ResponseStatus(HttpStatus.OK)
     fun me(authentication: Authentication): MeResponse {
         val jwt = authentication.principal as Jwt
@@ -48,7 +50,7 @@ class MeController(
     }
 
     @PatchMapping("/me", consumes = ["application/json"], produces = ["application/json"])
-    @Operation(operationId = "updateMe", tags = ["me"])
+    @Operation(operationId = "updateMe")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Invalid body, or neither `nickname` nor `courseId` sent (code `validation_failed`)")
     @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")

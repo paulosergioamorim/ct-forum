@@ -2,6 +2,7 @@ package br.edu.ctforum.content.category.internal
 
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
@@ -60,17 +61,18 @@ class UpdateCategoryRequest(
 }
 
 @RestController
+@Tag(name = "categories")
 @RequestMapping("/api/v1")
 class CategoryController(
     private val categories: CategoryServiceImpl,
 ) {
     @GetMapping("/categories", produces = ["application/json"])
-    @Operation(operationId = "listCategories", tags = ["categories"])
+    @Operation(operationId = "listCategories")
     @ResponseStatus(HttpStatus.OK)
     fun list(): List<CategoryResponse> = categories.list()
 
     @PostMapping("/categories", produces = ["application/json"])
-    @Operation(operationId = "createCategory", tags = ["categories"])
+    @Operation(operationId = "createCategory")
     @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
     @ApiResponse(responseCode = "404", description = "Unknown course in `allowedCourseIds` (code `course_not_found`)")
     @ApiResponse(responseCode = "409", description = "Name or slug already exists (`category_name_taken`, `category_slug_taken`)")
@@ -86,7 +88,7 @@ class CategoryController(
         )
 
     @PatchMapping("/categories/{id}", produces = ["application/json"])
-    @Operation(operationId = "updateCategory", tags = ["categories"])
+    @Operation(operationId = "updateCategory")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "Invalid body (code `validation_failed`)")
     @ApiResponse(responseCode = "404", description = "Unknown category (`category_not_found`) or course (`course_not_found`)")

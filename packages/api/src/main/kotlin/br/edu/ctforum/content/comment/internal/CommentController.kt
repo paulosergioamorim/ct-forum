@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse
+import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -78,12 +79,13 @@ class UpdateCommentRequest(
 }
 
 @RestController
+@Tag(name = "comments")
 @RequestMapping("/api/v1")
 class CommentController(
     private val comments: CommentServiceImpl,
 ) {
     @PostMapping("/posts/{postId}/comments", produces = ["application/json"])
-    @Operation(operationId = "createComment", tags = ["comments"])
+    @Operation(operationId = "createComment")
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(
         responseCode = "400",
@@ -106,7 +108,7 @@ class CommentController(
     ): CommentResponse = comments.create(postId, jwt.subjectId, requireNotNull(request.body), request.parentId, authentication.isStaff())
 
     @GetMapping("/posts/{postId}/comments", produces = ["application/json"])
-    @Operation(operationId = "listComments", tags = ["comments"])
+    @Operation(operationId = "listComments")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(responseCode = "400", description = "`limit` outside 1-50 (`validation_failed`) or a bad `cursor` (`invalid_cursor`)")
     @ApiResponse(responseCode = "404", description = "Unknown post (code `post_not_found`)")
@@ -119,7 +121,7 @@ class CommentController(
     ): CommentPageResponse = comments.list(postId, jwt.subjectId, cursor, limit)
 
     @PatchMapping("/comments/{id}", produces = ["application/json"])
-    @Operation(operationId = "updateComment", tags = ["comments"])
+    @Operation(operationId = "updateComment")
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(
         responseCode = "400",
@@ -138,7 +140,7 @@ class CommentController(
     ): CommentResponse = comments.edit(id, jwt.subjectId, requireNotNull(request.body))
 
     @DeleteMapping("/comments/{id}")
-    @Operation(operationId = "deleteComment", tags = ["comments"])
+    @Operation(operationId = "deleteComment")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown comment (code `comment_not_found`)")
