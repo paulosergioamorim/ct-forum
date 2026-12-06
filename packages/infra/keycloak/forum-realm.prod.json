@@ -1,7 +1,7 @@
 {
   "realm": "forum",
   "enabled": true,
-  "displayName": "Forum (dev realm - dev-only users and passwords)",
+  "displayName": "Fórum universitário",
   "registrationAllowed": true,
   "verifyEmail": true,
   "loginWithEmailAllowed": true,

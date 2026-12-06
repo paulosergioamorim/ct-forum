@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-06 - user: "ok"
 **Settled mid-build:** none
-**Review:**
-**Fix pass:**
+**Review:** sent at 913df30
+**Fix pass:** done - the production realm file no longer carries the title of the development one ("Fórum universitário"); the criterion 13 example says 10 votes, as the test sends (the vote bucket is 60, so 120 could never be sent). Not changed: a test of the `forum-web` audience mapper, because no client can log in there without a browser and the production file has no test by the user's choice; its mapper block is the one of `forum-e2e`, which the real Keycloak test reads
 
 ## Problem
 
@@ -109,7 +109,7 @@ Using the forum never meets the limit; a loop or a scraper does.
 11. The system SHALL keep the export on its own limit of 3 in a row and 1 every 20 minutes, spending no read token
 12. WHILE the user is MODERATOR or ADMIN the system SHALL never answer 429 for a read or a search
 13. The system SHALL NOT count a write against the read allowance, and SHALL count `HEAD` like `GET`
-    - 120 `POST` votes spend no read token; 120 `HEAD` requests then one `GET` → 429
+    - 10 `PUT` votes spend no read token; 120 `HEAD` requests then one `GET` → 429
 14. WHEN a banned user reads or searches THEN the system SHALL count it like anyone else's, because the ban stops writes only; a write of theirs still answers 403 `user_banned` before any limit
     - banned, 120 reads → 200, the 121st → 429; a vote → 403 `user_banned`. Corrected while building: the criterion first said a banned user over the limit got 403 on reads, which the write gate never did
 15. The system SHALL document 429 `rate_limited` with `Retry-After` on every `GET` operation under `/api/v1`, and on no operation outside the counted ones
