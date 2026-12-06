@@ -20,8 +20,19 @@ class RateLimitRoutesImpl : RateLimitRoutes {
             Triple("HEAD", Regex("^/api/v1/me/export$"), RateLimitAction.EXPORT),
         )
 
+    private val search = Regex("^/api/v1/posts/search$")
+
     override fun actionFor(
         method: String,
         path: String,
-    ): RateLimitAction? = counted.firstOrNull { (m, pattern, _) -> m == method && pattern.matches(path) }?.third
+    ): RateLimitAction? {
+        counted.firstOrNull { (m, pattern, _) -> m == method && pattern.matches(path) }?.let { return it.third }
+        // A new read route is counted without being listed (AD-066); HEAD runs the GET handler, so it counts too (AD-058).
+        if (method != "GET" && method != "HEAD") return null
+        return when {
+            search.matches(path) -> RateLimitAction.SEARCH
+            path.startsWith("/api/v1/") -> RateLimitAction.READ
+            else -> null
+        }
+    }
 }

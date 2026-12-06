@@ -61,7 +61,8 @@ class OpenApiContractTest {
     @Test
     fun `criterion 20 - the counted routes document 429 rate_limited with Retry-After and no other route does`() {
         val spec = mapper.readTree(generated())
-        val counted =
+        // The counted writes are listed; every GET under /api/v1 is counted as a read or a search (AD-066), so none is.
+        val countedWrites =
             setOf(
                 "post /api/v1/categories/{categoryId}/posts",
                 "post /api/v1/posts/{postId}/comments",
@@ -70,11 +71,12 @@ class OpenApiContractTest {
                 "post /api/v1/posts/{id}/reports",
                 "post /api/v1/comments/{id}/reports",
                 "post /api/v1/attachments",
-                "get /api/v1/me/export",
             )
+        val reads = mutableSetOf<String>()
         val documented = mutableSetOf<String>()
         spec["paths"].properties().forEach { (path, item) ->
             item.properties().forEach { (method, op) ->
+                if (method == "get" && path.startsWith("/api/v1/")) reads += "$method $path"
                 if (op["responses"]?.has("429") == true) {
                     documented += "$method $path"
                     val response = op["responses"]["429"]
@@ -86,7 +88,9 @@ class OpenApiContractTest {
                 }
             }
         }
-        assertEquals(counted, documented)
+        assertTrue(reads.size > 10 && "get /api/v1/me/export" in reads, "$reads")
+        assertEquals(countedWrites + reads, documented)
+        assertTrue("get /health" !in documented)
         val codes = spec["components"]["schemas"]["ProblemDetail"]["properties"]["code"]["enum"]
         assertTrue((0 until codes.size()).any { codes[it].asString() == "rate_limited" })
     }

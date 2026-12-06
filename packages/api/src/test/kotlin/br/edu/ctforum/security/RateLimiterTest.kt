@@ -77,11 +77,23 @@ class RateLimiterTest {
     }
 
     @Test
-    fun `criterion 13 - only the counted routes map to an action`() {
+    fun `criterion 13 - only the counted writes, and every GET under the api prefix, map to an action`() {
         assertEquals(RateLimitAction.POST, routes.actionFor("POST", "/api/v1/categories/${UUID.randomUUID()}/posts"))
-        assertNull(routes.actionFor("GET", "/api/v1/categories/${UUID.randomUUID()}/posts"))
+        assertEquals(RateLimitAction.READ, routes.actionFor("GET", "/api/v1/categories/${UUID.randomUUID()}/posts"))
         assertNull(routes.actionFor("POST", "/api/v1/categories"))
         assertNull(routes.actionFor("PATCH", "/api/v1/posts/${UUID.randomUUID()}"))
+    }
+
+    @Test
+    fun `security-hardening criteria 9 and 10 - reads and search map to their actions, health and the docs to none`() {
+        assertEquals(RateLimitAction.READ, routes.actionFor("GET", "/api/v1/categories"))
+        assertEquals(RateLimitAction.READ, routes.actionFor("HEAD", "/api/v1/categories"))
+        assertEquals(RateLimitAction.READ, routes.actionFor("GET", "/api/v1/anything/new"))
+        assertEquals(RateLimitAction.SEARCH, routes.actionFor("GET", "/api/v1/posts/search"))
+        assertEquals(RateLimitAction.SEARCH, routes.actionFor("HEAD", "/api/v1/posts/search"))
+        assertNull(routes.actionFor("GET", "/health"))
+        assertNull(routes.actionFor("GET", "/docs"))
+        assertNull(routes.actionFor("OPTIONS", "/api/v1/categories"))
     }
 
     @Test
@@ -128,10 +140,10 @@ class RateLimiterTest {
     }
 
     @Test
-    fun `lgpd criterion 6 - the export is counted, as GET and as HEAD, and reading the account is not`() {
+    fun `lgpd criterion 6 - the export is counted, as GET and as HEAD, and reading the account is only a read`() {
         assertEquals(RateLimitAction.EXPORT, routes.actionFor("GET", "/api/v1/me/export"))
         assertEquals(RateLimitAction.EXPORT, routes.actionFor("HEAD", "/api/v1/me/export"))
-        assertNull(routes.actionFor("GET", "/api/v1/me"))
+        assertEquals(RateLimitAction.READ, routes.actionFor("GET", "/api/v1/me"))
     }
 
     @Test

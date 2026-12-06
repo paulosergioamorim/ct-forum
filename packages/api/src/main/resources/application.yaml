@@ -58,3 +58,6 @@ forum:
     report: { capacity: 5, refill-period: PT2M }
     upload: { capacity: 20, refill-period: PT30S }
     export: { capacity: 3, refill-period: PT20M }
+    # Reads: roomy and quick to refill, so only a loop meets it (AD-066).
+    read: { capacity: 120, refill-period: PT0.25S }
+    search: { capacity: 30, refill-period: PT0.5S }

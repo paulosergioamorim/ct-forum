@@ -110,7 +110,8 @@ Using the forum never meets the limit; a loop or a scraper does.
 12. WHILE the user is MODERATOR or ADMIN the system SHALL never answer 429 for a read or a search
 13. The system SHALL NOT count a write against the read allowance, and SHALL count `HEAD` like `GET`
     - 120 `POST` votes spend no read token; 120 `HEAD` requests then one `GET` → 429
-14. IF a banned user is also over the limit THEN the system SHALL answer 403 `user_banned`, as before
+14. WHEN a banned user reads or searches THEN the system SHALL count it like anyone else's, because the ban stops writes only; a write of theirs still answers 403 `user_banned` before any limit
+    - banned, 120 reads → 200, the 121st → 429; a vote → 403 `user_banned`. Corrected while building: the criterion first said a banned user over the limit got 403 on reads, which the write gate never did
 15. The system SHALL document 429 `rate_limited` with `Retry-After` on every `GET` operation under `/api/v1`, and on no operation outside the counted ones
     - `getPost` → 429 documented; `getHealth` → none; `exportMyData` → still documented
 

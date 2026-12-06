@@ -21,5 +21,7 @@ class RateLimitConfigTest {
         assertEquals(RateLimitProperties.Limit(5, Duration.ofMinutes(2)), properties.report)
         assertEquals(RateLimitProperties.Limit(20, Duration.ofSeconds(30)), properties.upload)
         assertEquals(RateLimitProperties.Limit(3, Duration.ofMinutes(20)), properties.export)
+        assertEquals(RateLimitProperties.Limit(120, Duration.ofMillis(250)), properties.read)
+        assertEquals(RateLimitProperties.Limit(30, Duration.ofMillis(500)), properties.search)
     }
 }
