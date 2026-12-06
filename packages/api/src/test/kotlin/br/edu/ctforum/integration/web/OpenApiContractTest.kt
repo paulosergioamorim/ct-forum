@@ -161,13 +161,26 @@ class OpenApiContractTest {
 
     @Test
     fun `openapi-codegen criteria 3 and 6 - every property of every schema is typed`() {
-        val schemas = spec()["components"]["schemas"]
+        val spec = spec()
+        val schemas = spec["components"]["schemas"]
         assertEquals("integer", schemas["ProblemDetail"]["properties"]["status"]["type"].asString())
         val typing = listOf("type", "\$ref", "oneOf", "anyOf", "allOf")
-        schemas.properties().forEach { (schema, node) ->
-            node["properties"]?.properties()?.forEach { (property, value) ->
-                assertTrue(typing.any { value.has(it) }, "$schema.$property has no type")
-            }
+
+        fun check(
+            where: String,
+            node: JsonNode,
+        ) {
+            assertTrue(typing.any { node.has(it) }, "$where has no type")
+            node["properties"]?.properties()?.forEach { (name, property) -> check("$where.$name", property) }
+            node["items"]?.let { check("$where[]", it) }
+            node["additionalProperties"]?.takeIf { it.isObject }?.let { check("$where{}", it) }
+            node["oneOf"]?.values()?.forEachIndexed { index, member -> check("$where|$index", member) }
+        }
+        schemas.properties().forEach { (name, node) -> check(name, node) }
+        operations(spec).forEach { (name, op) ->
+            op["parameters"]?.values()?.forEach { check("$name ${it["name"].asString()}", it["schema"]) }
+            val bodies = listOfNotNull(op["requestBody"]) + op["responses"].values()
+            bodies.forEach { body -> body["content"]?.values()?.forEach { check("$name body", it["schema"]) } }
         }
     }
 

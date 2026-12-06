@@ -99,8 +99,12 @@ class SchemaNullabilityConfig {
     }
 
     private fun dropNullOfOmitted(schema: Schema<*>) {
-        schema.properties.orEmpty().values.forEach { property ->
-            if (property.extensions?.remove(OMITTED) != null) property.types?.remove(NULL)
+        schema.properties.orEmpty().forEach { (name, property) ->
+            if (property.extensions?.remove(OMITTED) == null) return@forEach
+            property.types?.remove(NULL)
+            val others = property.oneOf?.filterNot { it.types?.contains(NULL) == true } ?: return@forEach
+            // `oneOf` of one schema and `null` is that schema.
+            schema.properties[name] = others.single()
         }
     }
 

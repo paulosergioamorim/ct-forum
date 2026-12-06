@@ -1,9 +1,9 @@
 # OpenAPI ready for client generation
 
 **Approved**: 2026-12-05 - user: "implemente"
-**Settled mid-build:** "depois implemente um teste para validar que todo endpoint tem pelo menos um 2xx e todo o resto é mapeado para ProblemDetail"
-**Review:**
-**Fix pass:**
+**Settled mid-build:** "depois implemente um teste para validar que todo endpoint tem pelo menos um 2xx e todo o resto é mapeado para ProblemDetail"; "coloque o atributo da anotação `tags` no controlador quando possível, assim como /api/v1"
+**Review:** sent at 759fb5b
+**Fix pass:** done - F1: a property omitted when null is neither required nor nullable also when it is an object (checked by adding the annotation to `PostResponse.author`, no test keeps it); the annotation on a class is not read, so `packages/api/CLAUDE.md` asks for it on the property; F3: the typing test walks nested, parameter and body schemas; F4: the wording of AD-064 and of the convention says what the tests enforce. F2 (the moderation routes declare none of their own 4xx) is older than the feature and left to the user
 
 ## Problem
 
@@ -47,7 +47,7 @@ flowchart LR
 | domain | nothing |
 | stored data | nothing to migrate |
 | readers | `openapi.json` and the Scalar page at `/docs` show new names, groups and types; no client is generated from the old names yet |
-| convention | a new route has to declare its success status, `operationId` and tag, or the build fails; written in `packages/api/CLAUDE.md` (AD-064) |
+| convention | a new route has to declare its success status, `operationId` and tag, or the build fails; written in `packages/api/CLAUDE.md` (AD-064). A 200 declared without `@ResponseStatus` is not caught where springdoc infers it |
 
 Data: none - only the description of the API changes.
 
@@ -60,7 +60,7 @@ None - no route is added and no path, request, response or status changes at run
 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
-| 1. names of the operations, which the web client binds to | `@Operation(operationId = "getPost", tags = ["posts"])` on every handler: verb then resource, in camelCase, as in the table under criterion 7 | names taken from the Kotlin method: renaming a method renames the client's hook, and two equal names get a silent suffix |
+| 1. names of the operations, which the web client binds to | `@Operation(operationId = "getPost")` on every handler, verb then resource in camelCase, as in the table under criterion 7; one tag, `@Tag(name = "posts")` on the controller, or `tags = [...]` on each `@Operation` of a controller that serves more than one resource | names taken from the Kotlin method: renaming a method renames the client's hook, and two equal names get a silent suffix |
 | 2. how a success status is declared | `@ResponseStatus(HttpStatus.OK)` beside `@ApiResponse`, as 201 and 204 are declared today | `@ApiResponse(responseCode = "200", useReturnTypeSchema = true)`: same spec, a second way of saying what the project already says with `@ResponseStatus` |
 | 3. nullability in the spec | request: a required property never admits `null`, an optional one may (AD-013). Response: every property that is always sent is required, typed with `null` when it can be null; one omitted when null (`@JsonInclude(NON_NULL)`) is optional and never `null`. Kotlin request types stay nullable, so an absent field still answers `validation_failed` | non-null Kotlin request types: an absent field would fail in the JSON reader and change the error the API answers |
 
