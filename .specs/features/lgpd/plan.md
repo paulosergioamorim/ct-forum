@@ -89,7 +89,7 @@ stateDiagram-v2
 | `GET /api/v1/me/deletion` | none | `requestedAt`, `effectiveAt`, `eraseContent` | `200`, `401`, `404` | the caller, banned too; without a token `401` |
 | `DELETE /api/v1/me/deletion` | none | none | `204`, `401`, `404`, `409` | the caller, banned too; without a token `401` |
 | `GET /api/v1/admin/account-deletions` | none | `items`: `sub`, `erasedAt`, `consoleUrl` | `200`, `401`, `403` | `ADMIN` |
-| `POST /api/v1/admin/account-deletions/{sub}/confirmation` | none | none | `204`, `401`, `403`, `404`, `409` | `ADMIN` |
+| `POST /api/v1/admin/account-deletions/{sub}/confirmation` | none | none | `204`, `400`, `401`, `403`, `404`, `409` | `ADMIN` |
 | every route under `/api/v1` | a token of a deleted account | `account_deleted` | `401` | nobody holding such a token |
 
 ## Landing

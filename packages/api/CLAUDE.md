@@ -18,9 +18,9 @@ Tests use Testcontainers (Postgres, Keycloak in `KeycloakLoginTest` and `Keycloa
 
 Docs: Scalar at http://localhost:8080/docs, spec at `/v3/api-docs`.
 
-Environment: `KEYCLOAK_ISSUER_URI` (default `http://localhost:8180/realms/forum`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (defaults point at the compose stack), `SERVER_PORT`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_PATH_STYLE` (defaults point at the compose stack), `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET` (the client that deletes users, in the realm of `KEYCLOAK_ISSUER_URI`; defaults are the dev realm's `forum-account`).
+Environment: `KEYCLOAK_ISSUER_URI` (default `http://localhost:8180/realms/forum`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (defaults point at the compose stack), `SERVER_PORT`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_PATH_STYLE` (defaults point at the compose stack).
 
-Gotchas: Kotlin 2.4 does not support a Java 27 target yet (AD-007); ktlint 1.8.0 needs `kotlin-compiler-embeddable` pinned to 2.2.21 in `build.gradle.kts`; Spring Security 7 adds `FACTOR_*` authorities, so only `ROLE_*` authorities are roles. Keycloak 26.8 answers 401 in its admin API to a token without the client scope `kc-admin-api`. Tests point `forum.identity.issuer-uri` at a closed port (`src/test/resources/config/application.yaml`), so no suite deletes users in a running Keycloak; a suite that needs one starts `support.KeycloakServer` and overrides it.
+Gotchas: Kotlin 2.4 does not support a Java 27 target yet (AD-007); ktlint 1.8.0 needs `kotlin-compiler-embeddable` pinned to 2.2.21 in `build.gradle.kts`; Spring Security 7 adds `FACTOR_*` authorities, so only `ROLE_*` authorities are roles.
 
 ## Conventions
 
