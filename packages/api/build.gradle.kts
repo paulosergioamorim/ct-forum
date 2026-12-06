@@ -63,6 +63,10 @@ kotlin {
     }
 }
 
+tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
+    environment("FORUM_DOCS_ENABLED", "true")
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
     systemProperty(

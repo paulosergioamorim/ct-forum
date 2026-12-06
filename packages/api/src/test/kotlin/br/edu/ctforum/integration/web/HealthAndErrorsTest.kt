@@ -1,14 +1,18 @@
 package br.edu.ctforum.integration.web
 
 import br.edu.ctforum.support.IntegrationTest
+import br.edu.ctforum.support.TestJwtConfig
+import br.edu.ctforum.support.TestTokens
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 
 @IntegrationTest
+@Import(TestJwtConfig::class)
 class HealthAndErrorsTest {
     @Autowired
     lateinit var mvc: MockMvc
@@ -23,7 +27,7 @@ class HealthAndErrorsTest {
 
     @Test
     fun `unknown route returns problem json with not_found code`() {
-        mvc.get("/nope").andExpect {
+        mvc.get("/nope") { header("Authorization", "Bearer ${TestTokens.token()}") }.andExpect {
             status { isNotFound() }
             content { contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON) }
             jsonPath("$.code") { value("not_found") }
@@ -32,7 +36,7 @@ class HealthAndErrorsTest {
 
     @Test
     fun `error bodies carry title, detail and code`() {
-        mvc.get("/nope").andExpect {
+        mvc.get("/nope") { header("Authorization", "Bearer ${TestTokens.token()}") }.andExpect {
             jsonPath("$.status") { value(404) }
             jsonPath("$.title") { isNotEmpty() }
             jsonPath("$.detail") { isNotEmpty() }

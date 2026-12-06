@@ -22,6 +22,7 @@ class PostgresTestConfig {
  */
 @TestPropertySource(
     properties = [
+        "forum.docs.enabled=true",
         "forum.rate-limit.post.capacity=1000000",
         "forum.rate-limit.comment.capacity=1000000",
         "forum.rate-limit.vote.capacity=1000000",
@@ -36,6 +37,7 @@ class PostgresTestConfig {
 annotation class IntegrationTest
 
 /** Like [IntegrationTest] but with the production rate limits and a clock the test moves (`TestClockConfig`). */
+@TestPropertySource(properties = ["forum.docs.enabled=true"])
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(PostgresTestConfig::class, TestClockConfig::class)

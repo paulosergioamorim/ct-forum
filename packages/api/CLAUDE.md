@@ -16,7 +16,7 @@ Run from `packages/api`:
 
 Tests use Testcontainers (Postgres, Keycloak in `KeycloakLoginTest` and `KeycloakAccountDeletionTest` through `support.KeycloakServer`, RustFS in the suites annotated `@StorageIntegrationTest`), so Docker must be running; they do not need the compose stack.
 
-Docs: Scalar at http://localhost:8080/docs, spec at `/v3/api-docs`.
+Docs: Scalar at http://localhost:8080/docs, spec at `/v3/api-docs`, only while `forum.docs.enabled` is true (env `FORUM_DOCS_ENABLED`, false by default; `bootRun` and the tests turn it on, AD-066). Outside `/api/v1`, nothing but `/health` answers without a token.
 
 Environment: `KEYCLOAK_ISSUER_URI` (default `http://localhost:8180/realms/forum`), `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (defaults point at the compose stack), `SERVER_PORT`, `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_PATH_STYLE` (defaults point at the compose stack).
 
