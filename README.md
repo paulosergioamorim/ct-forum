@@ -1,12 +1,13 @@
 # CT Forum
 
-Fórum universitário (estilo Reddit). API em Spring Boot + Kotlin como Resource Server OAuth2; autenticação no Keycloak (OIDC); SPA React + Vite (Fase 4). Plano completo em [ROADMAP.md](ROADMAP.md).
+Fórum universitário (estilo Reddit). API em Spring Boot + Kotlin como Resource Server OAuth2; autenticação no Keycloak (OIDC); SPA React + Vite em `packages/web`. Plano completo em [ROADMAP.md](ROADMAP.md).
 
 ## Estrutura
 
 ```
 packages/
 ├── api/     # Spring Boot + Kotlin (Gradle KTS), Resource Server
+├── web/     # SPA React + Vite (pnpm), cliente gerado do openapi.json
 └── infra/   # docker-compose (Postgres, Keycloak, Mailpit, RustFS) e realm do Keycloak
 .specs/      # decisões (STATE.md) e planos por feature
 ROADMAP.md
@@ -14,7 +15,7 @@ ROADMAP.md
 
 ## Pré-requisitos
 
-Docker com Compose e um JDK para rodar o Gradle (o toolchain Java 26 é baixado automaticamente).
+Docker com Compose, um JDK para rodar o Gradle (o toolchain Java 26 é baixado automaticamente) e, para a SPA, Node 22.22 ou mais novo com pnpm.
 
 ## Comandos principais
 
@@ -35,10 +36,19 @@ Na pasta `packages/api`:
 ./gradlew updateOpenApi      # regenera openapi.json (commitar o resultado)
 ```
 
+Na pasta `packages/web` (guia em [packages/web/CLAUDE.md](packages/web/CLAUDE.md)):
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev                     # SPA em http://localhost:5173 (a API precisa estar em :8080)
+pnpm check                   # gera o cliente, biome, tsc, testes e build (o que o CI roda)
+```
+
 ## Endereços locais
 
 | O quê | URL |
 | --- | --- |
+| SPA | http://localhost:5173 |
 | Documentação (Scalar) | http://localhost:8080/docs |
 | OpenAPI JSON | http://localhost:8080/v3/api-docs |
 | Health | http://localhost:8080/health |

@@ -20,3 +20,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Compiles, runs tests (Testcontainers: Postgres and Keycloak), ktlintCheck and the OpenAPI contract check.
       - run: ./gradlew build --console=plain
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/web
+    steps:
+      - uses: actions/checkout@v4
+      # The pnpm version comes from "packageManager" in packages/web/package.json.
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: packages/web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: packages/web/.nvmrc
+          cache: pnpm
+          cache-dependency-path: packages/web/pnpm-lock.yaml
+      # A stale lockfile fails here.
+      - run: pnpm install --frozen-lockfile
+      # generate, biome ci, tsc, vitest, vite build
+      - run: pnpm check

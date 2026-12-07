@@ -68,7 +68,7 @@ Fatias:
 
 ## Fase 4 — Front e entrega
 
-- `packages/web` (React + Vite), Authorization Code + PKCE contra o Keycloak, sem segredo no cliente.
+- `packages/web` (React + Vite), Authorization Code + PKCE contra o Keycloak, sem segredo no cliente. **Feito** (plano `web-foundation`): esqueleto com login, `getMe`, shell com tema claro e escuro, páginas 404/403, renderizador de Markdown seguro, tema de login do Keycloak e job de CI. As telas de feed, post e demais seguem em planos próprios, cada um ligado à sua tela do protótipo (AD-068).
 - Telas para feed, post, comentários, votos, moderação (estados vazio, carregando, erro e não autorizado).
 - Anexos: o front remove os metadados (EXIF, localização GPS) de imagens antes do upload e avisa que vídeos e PDFs são publicados como enviados; a API não limpa metadados (plano `attachments`).
 - Corpo de posts e comentários em Markdown (AD-039): o front não renderiza HTML nem imagem, e exibe links como links, sem player, miniatura ou prévia de conteúdo externo.

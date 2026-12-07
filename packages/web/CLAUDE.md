@@ -28,3 +28,16 @@ Run from `packages/web` (Node >= 22.22, pnpm):
 - No colour literals in `.tsx`; use the theme tokens.
 - Read roles only from `getMe`, never from token claims.
 - Pages are loaded on demand: a route uses `lazy: () => import(...)`, never a static import of a page (layouts like `AppShell` and guards may be static).
+
+## Layout
+
+`src` has only these folders (a test fails on another): `api` (the fetch client and, ignored, `generated`), `auth` (OIDC, login and role guards), `components` (shared UI; `ui` is shadcn), `lib` (plain rules, tested without a browser), `pages` (one per route, loaded by `lazy`).
+
+## Gotchas
+
+- Kubb 5 packages are `kubb`, `@kubb/adapter-oas`, `@kubb/plugin-fetch`, `@kubb/plugin-react-query`, `@kubb/plugin-ts`, `@kubb/plugin-zod` (`mini: true`); `plugin-oas` and `plugin-client` are the old v4 names. `kubb-lock.json` is ignored: committing it makes a clean clone skip the generation.
+- The generated client builds a `Request`, so `baseURL` must be absolute (`window.location.origin`).
+- The API accepts only tokens whose `aud` has `forum-api` (AD-065). A Keycloak volume created before that has no mapper on `forum-web`: every call is 401 until `down -v` or the mapper is added in the console.
+- jsdom has no `matchMedia`; `src/test-setup.ts` stubs it. A test that reads files declares `// @vitest-environment node`.
+- Biome needs `css.parser.tailwindDirectives`; pnpm refuses to build `es5-ext` (denied in `pnpm-workspace.yaml`).
+- The Keycloak login theme is in `packages/infra/keycloak/theme/forum`, not here.
