@@ -19,6 +19,14 @@
   --selected-foreground: #ffffff;
   --shadow-1: 0 1px 2px rgb(26 26 27 / 0.16), 0 2px 8px rgb(26 26 27 / 0.08);
   --shadow-2: 0 1px 2px rgb(26 26 27 / 0.1), 0 10px 24px -8px rgb(26 26 27 / 0.22);
+  /* category header tones: the same in both themes, with dark text on them (the prototype's catBg) */
+  --cat-1: #ffe58f;
+  --cat-2: #ffc785;
+  --cat-3: #ffb27a;
+  --cat-4: #ff9c8f;
+  --cat-5: #ffd2b8;
+  --cat-foreground: #1a1a1b;
+  --cat-surface: #ffffff;
 }
 
 .dark {
@@ -47,6 +55,13 @@
   --color-highlight-foreground: var(--highlight-foreground);
   --color-destructive: var(--destructive);
   --color-forbidden: var(--forbidden);
+  --color-cat-1: var(--cat-1);
+  --color-cat-2: var(--cat-2);
+  --color-cat-3: var(--cat-3);
+  --color-cat-4: var(--cat-4);
+  --color-cat-5: var(--cat-5);
+  --color-cat-foreground: var(--cat-foreground);
+  --color-cat-surface: var(--cat-surface);
   --color-selected: var(--selected);
   --color-selected-foreground: var(--selected-foreground);
   --shadow-1: var(--shadow-1);

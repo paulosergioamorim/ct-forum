@@ -84,7 +84,7 @@ export function AppShell() {
   return (
     <div className="grid h-dvh grid-rows-[auto_1fr_auto] overflow-hidden lg:grid-cols-[15rem_1fr] lg:grid-rows-[auto_1fr]">
       <Header />
-      <main className="min-h-0 overflow-y-auto lg:col-start-2 lg:row-start-2">
+      <main data-scroll-root className="min-h-0 overflow-y-auto lg:col-start-2 lg:row-start-2">
         <div className="w-full max-w-[72ch] p-4 lg:p-6">
           <Outlet />
         </div>

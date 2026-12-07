@@ -13,6 +13,15 @@ const auth = vi.hoisted(() => ({
 }))
 vi.mock('react-oidc-context', () => ({ useAuth: () => auth.current }))
 vi.mock('./api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me.current }) }))
+vi.mock('./api/feed', () => ({
+  useFeed: () => ({
+    data: { pages: [{ items: [], nextCursor: null }] },
+    error: null,
+    isPending: false,
+    refetch: vi.fn(),
+  }),
+}))
+vi.mock('./api/generated/hooks/useListCategories', () => ({ useListCategories: () => ({ data: [] }) }))
 vi.mock('./api/generated/hooks/useGetUnreadNotificationCount', () => ({
   useGetUnreadNotificationCount: () => ({ data: { count: 0 } }),
 }))
@@ -38,7 +47,6 @@ function renderAt(path: string) {
 }
 
 test.each([
-  ['/', 'Início'],
   ['/search', 'Buscar'],
   ['/new', 'Criar post'],
   ['/notifications', 'Notificações'],
@@ -47,6 +55,13 @@ test.each([
   renderAt(path)
   expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
   expect(screen.getByText('Em construção')).toBeTruthy()
+})
+
+test('/ is the Feed, titled "Início" and no longer a placeholder', async () => {
+  renderAt('/')
+  expect(await screen.findByRole('heading', { name: 'Início' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Todas' })).toBeTruthy()
+  expect(screen.queryByText('Em construção')).toBeNull()
 })
 
 test('a visitor with no login is sent to the login before any page, /posts/:postId included', async () => {

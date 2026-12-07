@@ -1,3 +1,4 @@
+import { NuqsAdapter } from 'nuqs/adapters/react-router/v8'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { RequireLogin } from './auth/RequireLogin'
 import { RoleGuard } from './auth/RoleGuard'
@@ -23,13 +24,17 @@ function Loading() {
 
 export const routes: RouteObject[] = [
   {
-    element: <RequireLogin />,
+    element: (
+      <NuqsAdapter>
+        <RequireLogin />
+      </NuqsAdapter>
+    ),
     HydrateFallback: Loading,
     children: [
       {
         element: <AppShell />,
         children: [
-          { path: '/', lazy: placeholder('Início') },
+          { path: '/', lazy: async () => ({ Component: (await import('./pages/Feed')).Feed }) },
           { path: '/search', lazy: placeholder('Buscar') },
           { path: '/new', lazy: placeholder('Criar post') },
           { path: '/notifications', lazy: placeholder('Notificações') },

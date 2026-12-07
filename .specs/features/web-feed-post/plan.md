@@ -94,7 +94,7 @@ A student opens `/` and sees posts as cards, newest first, filtered by the categ
    - `?cat=unknown` → "Todas" selected, no error; "Top" → request with `sort=top` and no `period`, so the API default `week` applies (AD-071)
 6. WHEN a user scrolls until the last card is within one screen of the viewport and `nextCursor` is not null THEN the system SHALL request the next page once and append it; WHILE it loads it SHALL show "Carregando…" after the last card
    - two fast scrolls on the same cursor → one request; `nextCursor` null → no request and no "Carregando…"
-7. WHEN the list has no post THEN the system SHALL show "Nada por aqui.<br>Comece a conversa." as the Feed draws it; WHILE the first page loads it SHALL show "Carregando…"; IF the request fails THEN it SHALL show the error and a "Tentar de novo" button that repeats it (`QueryState`)
+7. WHEN the list has no post THEN the system SHALL show "Nada por aqui.<br>Comece a conversa." as the Feed draws it; WHILE the first page loads it SHALL show "Carregando…"; IF the request fails THEN it SHALL show the error and a "Tentar novamente" button that repeats it (`QueryState`)
 8. WHEN a user clicks a card's title or preview, or its comment button THEN the system SHALL open `/posts/<id>`
 
 ### S2: the Post screen shows the post and its comment tree (P1)

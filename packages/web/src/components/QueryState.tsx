@@ -9,12 +9,20 @@ type Props<T> = {
   children: (data: T) => ReactNode
   /** A list answer with no items shows the empty state instead of `children`. */
   isEmpty?: (data: T) => boolean
+  /** What the empty state says; defaults to "Nada por aqui.". */
+  emptyMessage?: ReactNode
   /** Wraps the loading and error states when the page has no layout of its own yet. */
   frame?: ComponentType<{ children: ReactNode }>
 }
 
 /** Loading, error (with the answer's `detail` and a retry), empty and the content, the same on every page. */
-export function QueryState<T>({ query, children, isEmpty, frame: Frame = Fragment }: Props<T>) {
+export function QueryState<T>({
+  query,
+  children,
+  isEmpty,
+  emptyMessage = 'Nada por aqui.',
+  frame: Frame = Fragment,
+}: Props<T>) {
   if (query.error) {
     return (
       <Frame>
@@ -37,7 +45,7 @@ export function QueryState<T>({ query, children, isEmpty, frame: Frame = Fragmen
   if (isEmpty?.(query.data)) {
     return (
       <div className="border border-dashed border-foreground bg-card px-4 py-8 text-center font-mono text-[15px] font-bold">
-        Nada por aqui.
+        {emptyMessage}
       </div>
     )
   }
