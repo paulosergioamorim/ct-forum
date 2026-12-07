@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-07 - user: "Ok, pode começar"
 **Settled mid-build:** none
-**Review:** (not yet)
+**Review:** sent at 2a29116
 **Fix pass:** (not yet)
 
 ## Problem
