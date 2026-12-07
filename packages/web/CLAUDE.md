@@ -28,6 +28,7 @@ Run from `packages/web` (Node >= 22.22, pnpm):
 - No colour literals in `.tsx`; use the theme tokens.
 - Read roles only from `getMe`, never from token claims.
 - Pages are loaded on demand: a route uses `lazy: () => import(...)`, never a static import of a page (layouts like `AppShell` and guards may be static).
+- **A feature that touches screens, forms or anything visual is validated by a subagent using the Playwright MCP before it is called delivered.** After the last build commit, with the stack up (compose, API, `pnpm dev`), start a fresh subagent (never the author) and give it the criteria of the feature and the captures it binds, with the app's URL and the dev users (`student`, `moderator`, `admin`, password = username). It uses the Playwright MCP tools (not unit tests, not a script of yours) to do what each criterion says as a user would, at each capture's size, and reports pass or fail per criterion with evidence. Fix what fails and have it check again; its report goes in the feature's `review.md`. If the Playwright MCP is not available in the session, say so and ask the user; do not replace it silently with another tool.
 
 ## Layout
 
