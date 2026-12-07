@@ -3,7 +3,7 @@
 **Approved**: 2026-12-07 - user: "ok"
 **Settled mid-build:** user: "pnpm add --save-dev fallow instale também o fallow para ter code intelligence no frontend" (done before S1); user: "crie um env.ts tipado com as variáveis de ambiente necessárias validação com zod/mini" (`src/lib/env.ts`, outside the criteria)
 **Review:** sent at 3a8ff30
-**Fix pass:** pending
+**Fix pass:** done - CLAUDE.md rule no longer says rules live only in `src/lib`; AD-074 records flat feature folders and `Forbidden` in `features/auth`; `structure.test.ts` now fails when a feature folder has no rule in `.fallowrc.json`. Kept as is: tests exempt from the boundary rule (they mock internals; reason in CLAUDE.md), and features allowed to import each other (cycles are the limit).
 
 ## Problem
 
@@ -58,7 +58,7 @@ import that forces it wins, and fallow's cycle check is the judge):
 | `hooks` | useNearEnd |
 | `lib` | cn, relativeTime, problem, markdownLinks, reauthGuard |
 | `api` | client, generated (as today) |
-| `pages` | Feed, PostPage, NewPostPage, Profile, NotFound, Forbidden, Placeholder |
+| `pages` | Feed, PostPage, NewPostPage, Profile, NotFound, Placeholder (Forbidden moved to `features/auth`, AD-074) |
 
 **Changes underneath**
 

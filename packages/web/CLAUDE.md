@@ -24,7 +24,7 @@ Run from `packages/web` (Node >= 22.22, pnpm):
   - Redirects and data checks that belong to a route go in the router (`loader`, `redirect`), not an effect.
   - Reset state with a `key`, not an effect.
   - Subscribing to an external store uses `useSyncExternalStore`.
-- Rules that change an outcome (access by role, token renewal, what Markdown may link) live in plain modules under `src/lib`, tested without a browser; components only call them.
+- Rules that change an outcome (access by role, token renewal, what Markdown may link) live in plain modules (in the feature that owns the domain, or `src/lib` when shared), tested without a browser; components only call them.
 - No colour literals in `.tsx`; use the theme tokens.
 - Read roles only from `getMe`, never from token claims.
 - Pages are loaded on demand: a route uses `lazy: () => import(...)`, never a static import of a page (layouts like `AppShell` and guards may be static).
