@@ -1,9 +1,11 @@
+import { lazy, Suspense } from 'react'
 import { Outlet } from 'react-router'
 import { useGetMe } from '../api/generated/hooks/useGetMe'
 import { QueryState } from '../components/QueryState'
 import { StandalonePage } from '../components/StandalonePage'
 import { canAccess } from '../lib/access'
-import { Forbidden } from '../pages/Forbidden'
+
+const Forbidden = lazy(() => import('../pages/Forbidden').then((m) => ({ default: m.Forbidden })))
 
 /** Lets in only the roles `getMe` says; anyone else gets the 403 page. */
 export function RoleGuard({ required }: { required: readonly string[] }) {
@@ -14,7 +16,9 @@ export function RoleGuard({ required }: { required: readonly string[] }) {
         canAccess(required, data.roles) ? (
           <Outlet />
         ) : (
-          <Forbidden required={required} nickname={data.nickname} roles={data.roles} />
+          <Suspense fallback={<StandalonePage>Carregando…</StandalonePage>}>
+            <Forbidden required={required} nickname={data.nickname} roles={data.roles} />
+          </Suspense>
         )
       }
     </QueryState>

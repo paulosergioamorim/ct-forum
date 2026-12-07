@@ -27,3 +27,4 @@ Run from `packages/web` (Node >= 22.22, pnpm):
 - Rules that change an outcome (access by role, token renewal, what Markdown may link) live in plain modules under `src/lib`, tested without a browser; components only call them.
 - No colour literals in `.tsx`; use the theme tokens.
 - Read roles only from `getMe`, never from token claims.
+- Pages are loaded on demand: a route uses `lazy: () => import(...)`, never a static import of a page (layouts like `AppShell` and guards may be static).

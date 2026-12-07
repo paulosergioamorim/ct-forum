@@ -1,17 +1,19 @@
-import type { ReactNode } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { RequireLogin } from './auth/RequireLogin'
 import { RoleGuard } from './auth/RoleGuard'
 import { AppShell } from './components/AppShell'
 import { ROUTE_ROLES } from './lib/access'
-import { NotFound } from './pages/NotFound'
-import { Placeholder } from './pages/Placeholder'
-import { Profile } from './pages/Profile'
 
-function guarded(path: keyof typeof ROUTE_ROLES, page: ReactNode): RouteObject {
+// Pages are loaded on demand: each route's chunk is fetched the first time it is opened.
+const placeholder = (title: string) => async () => {
+  const { Placeholder } = await import('./pages/Placeholder')
+  return { element: <Placeholder title={title} /> }
+}
+
+function guarded(path: keyof typeof ROUTE_ROLES, title: string): RouteObject {
   return {
     element: <RoleGuard required={ROUTE_ROLES[path]} />,
-    children: [{ element: <AppShell />, children: [{ path, element: page }] }],
+    children: [{ element: <AppShell />, children: [{ path, lazy: placeholder(title) }] }],
   }
 }
 
@@ -22,17 +24,17 @@ export const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { path: '/', element: <Placeholder title="Início" /> },
-          { path: '/search', element: <Placeholder title="Buscar" /> },
-          { path: '/new', element: <Placeholder title="Criar post" /> },
-          { path: '/notifications', element: <Placeholder title="Notificações" /> },
-          { path: '/profile', element: <Profile /> },
-          { path: '/posts/:postId', element: <Placeholder title="Post" /> },
+          { path: '/', lazy: placeholder('Início') },
+          { path: '/search', lazy: placeholder('Buscar') },
+          { path: '/new', lazy: placeholder('Criar post') },
+          { path: '/notifications', lazy: placeholder('Notificações') },
+          { path: '/profile', lazy: async () => ({ Component: (await import('./pages/Profile')).Profile }) },
+          { path: '/posts/:postId', lazy: placeholder('Post') },
         ],
       },
-      guarded('/moderation', <Placeholder title="Moderação" />),
-      guarded('/admin', <Placeholder title="Administração" />),
-      { path: '*', element: <NotFound /> },
+      guarded('/moderation', 'Moderação'),
+      guarded('/admin', 'Administração'),
+      { path: '*', lazy: async () => ({ Component: (await import('./pages/NotFound')).NotFound }) },
     ],
   },
 ])

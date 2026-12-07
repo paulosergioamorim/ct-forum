@@ -47,17 +47,17 @@ test('an unknown path shows the 404 page with the address asked and both buttons
   expect(screen.getByRole('link', { name: 'Buscar um post' }).getAttribute('href')).toBe('/search')
 })
 
-test('a STUDENT on /admin gets the 403 page naming the account and the role', () => {
+test('a STUDENT on /admin gets the 403 page naming the account and the role', async () => {
   renderAt('/admin')
-  expect(screen.getByRole('heading', { name: 'Sem permissão' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Sem permissão' })).toBeTruthy()
   expect(screen.getByText(/Esta área é só para administradores/)).toBeTruthy()
   expect(screen.getByText(/Conectado como @bia_rocha · papel STUDENT/)).toBeTruthy()
   expect(screen.queryByText('área admin')).toBeNull()
 })
 
-test('a STUDENT on /moderation gets the 403 page for moderators and administrators', () => {
+test('a STUDENT on /moderation gets the 403 page for moderators and administrators', async () => {
   renderAt('/moderation')
-  expect(screen.getByText(/Esta área é só para moderadores e administradores/)).toBeTruthy()
+  expect(await screen.findByText(/Esta área é só para moderadores e administradores/)).toBeTruthy()
 })
 
 test('a MODERATOR opens /moderation and gets the 403 on /admin', () => {
@@ -66,10 +66,10 @@ test('a MODERATOR opens /moderation and gets the 403 on /admin', () => {
   expect(screen.getByText('área mod')).toBeTruthy()
 })
 
-test('a MODERATOR on /admin gets the 403', () => {
+test('a MODERATOR on /admin gets the 403', async () => {
   me.current = { nickname: 'm', roles: ['MODERATOR'] }
   renderAt('/admin')
-  expect(screen.getByText('403')).toBeTruthy()
+  expect(await screen.findByText('403')).toBeTruthy()
 })
 
 test('an ADMIN opens both areas', () => {
@@ -80,7 +80,7 @@ test('an ADMIN opens both areas', () => {
 
 test('"Entrar com outra conta" ends the session at the identity provider', async () => {
   renderAt('/admin')
-  await userEvent.click(screen.getByRole('button', { name: 'Entrar com outra conta' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Entrar com outra conta' }))
   expect(signoutRedirect).toHaveBeenCalledOnce()
 })
 
