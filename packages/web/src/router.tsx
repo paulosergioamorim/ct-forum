@@ -3,6 +3,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { RequireLogin } from './auth/RequireLogin'
 import { RoleGuard } from './auth/RoleGuard'
 import { AppShell } from './components/AppShell'
+import { Loading } from './components/Loading'
 import { ROUTE_ROLES } from './lib/access'
 
 // Pages are loaded on demand: each route's chunk is fetched the first time it is opened.
@@ -18,9 +19,7 @@ function guarded(path: keyof typeof ROUTE_ROLES, title: string): RouteObject {
   }
 }
 
-function Loading() {
-  return <p className="p-4 font-mono">Carregando…</p>
-}
+const HydrateLoading = () => <Loading className="p-4" />
 
 export const routes: RouteObject[] = [
   {
@@ -29,7 +28,7 @@ export const routes: RouteObject[] = [
         <RequireLogin />
       </NuqsAdapter>
     ),
-    HydrateFallback: Loading,
+    HydrateFallback: HydrateLoading,
     children: [
       {
         element: <AppShell />,

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Outlet } from 'react-router'
 import { useGetMe } from '../api/generated/hooks/useGetMe'
+import { Loading } from '../components/Loading'
 import { QueryState } from '../components/QueryState'
 import { StandalonePage } from '../components/StandalonePage'
 import { canAccess } from '../lib/access'
@@ -16,7 +17,13 @@ export function RoleGuard({ required }: { required: readonly string[] }) {
         canAccess(required, data.roles) ? (
           <Outlet />
         ) : (
-          <Suspense fallback={<StandalonePage>Carregando…</StandalonePage>}>
+          <Suspense
+            fallback={
+              <StandalonePage>
+                <Loading />
+              </StandalonePage>
+            }
+          >
             <Forbidden required={required} nickname={data.nickname} roles={data.roles} />
           </Suspense>
         )

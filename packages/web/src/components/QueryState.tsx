@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { toProblem } from '../lib/problem'
+import { Loading } from './Loading'
 import { Button } from './ui/button'
 
 type Query<T> = { data: T | undefined; error: unknown; isPending: boolean; refetch: () => unknown }
@@ -38,7 +39,7 @@ export function QueryState<T>({
   if (query.isPending || query.data === undefined) {
     return (
       <Frame>
-        <p className="font-mono">Carregando…</p>
+        <Loading />
       </Frame>
     )
   }

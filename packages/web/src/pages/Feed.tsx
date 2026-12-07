@@ -1,6 +1,7 @@
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs'
 import { useFeed } from '../api/feed'
 import { useListCategories } from '../api/generated/hooks/useListCategories'
+import { Loading } from '../components/Loading'
 import { PostCard } from '../components/PostCard'
 import { QueryState } from '../components/QueryState'
 import { Button } from '../components/ui/button'
@@ -93,7 +94,7 @@ export function Feed() {
                   </Button>
                 </div>
               )}
-              {isFetchingNextPage && <p className="font-mono">Carregando…</p>}
+              {isFetchingNextPage && <Loading />}
               {hasNextPage && <div ref={endRef} aria-hidden="true" className="h-px" />}
             </>
           )}

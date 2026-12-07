@@ -87,3 +87,14 @@ a:focus-visible {
   outline: 3px solid var(--destructive);
   outline-offset: 2px;
 }
+
+/* A loading text shows only when the wait lasts: no flash while a lazy page or a quick answer arrives. */
+@keyframes loading-delay-show {
+  to {
+    opacity: 1;
+  }
+}
+.loading-delay {
+  opacity: 0;
+  animation: loading-delay-show 0s 200ms forwards;
+}

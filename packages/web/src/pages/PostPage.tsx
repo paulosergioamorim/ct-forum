@@ -9,6 +9,7 @@ import { CommentComposer, type ReplyTarget } from '../components/CommentComposer
 import { CommentItem } from '../components/CommentItem'
 import { PostEditor } from '../components/Editors'
 import { ArrowLeftIcon } from '../components/icons'
+import { Loading } from '../components/Loading'
 import { Markdown } from '../components/Markdown'
 import { OwnerMenu } from '../components/OwnerMenu'
 import { QueryState } from '../components/QueryState'
@@ -197,7 +198,7 @@ export function PostPage() {
                       </Button>
                     </div>
                   )}
-                  {isFetchingNextPage && <p className="font-mono">Carregando…</p>}
+                  {isFetchingNextPage && <Loading />}
                   {hasNextPage && <div ref={endRef} aria-hidden="true" className="h-px" />}
                 </>
               )}
