@@ -366,15 +366,15 @@ function Form({
         <p className="font-mono text-xs leading-snug text-muted-foreground">{LOCATION_NOTICE}</p>
       </div>
 
+      {message && (
+        <p
+          role="alert"
+          className="border border-border bg-highlight px-3 py-2 font-mono text-[13px] font-bold text-highlight-foreground"
+        >
+          {message}
+        </p>
+      )}
       <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 lg:-mx-6 lg:-mb-6">
-        {message && (
-          <p
-            role="alert"
-            className="border border-border bg-highlight px-3 py-2 font-mono text-[13px] font-bold text-highlight-foreground"
-          >
-            {message}
-          </p>
-        )}
         <div className="flex items-center gap-2.5">
           <Button className="h-13 px-4" onClick={close}>
             Cancelar

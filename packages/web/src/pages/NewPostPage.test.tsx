@@ -66,6 +66,13 @@ beforeEach(() => {
   }
 })
 
+test('criterion 1 - the page title and the placeholders', () => {
+  renderNew()
+  expect(document.querySelector('title')?.textContent).toBe('Criar post · Fórum')
+  expect(screen.getByPlaceholderText('Resuma em uma frase')).toBeTruthy()
+  expect(screen.getByPlaceholderText('Escreva em Markdown…')).toBeTruthy()
+})
+
 test('criteria 1, 2 - the form shows the chips and only the chosen one is pressed', async () => {
   const user = userEvent.setup()
   renderNew()
@@ -294,4 +301,32 @@ test('criterion 13 - a form with only a file asks before it is discarded', async
   await pick(pdf())
   await user.click(screen.getByRole('button', { name: 'Cancelar' }))
   expect(screen.getByRole('dialog', { name: 'Descartar este post?' })).toBeTruthy()
+})
+
+test('criterion 7 - a 201 invalidates the cached lists of posts', async () => {
+  const user = userEvent.setup()
+  mocks.mutate.mockImplementation((_vars, callbacks) => callbacks.onSuccess({ id: 'p9', title: 'Meu post' }))
+  const client = new QueryClient()
+  const invalidate = vi.spyOn(client, 'invalidateQueries')
+  const router = createMemoryRouter([{ path: '/new', element: <NewPostPage /> }], {
+    initialEntries: ['/new'],
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  await user.click(screen.getByRole('button', { name: 'Cálculo' }))
+  await user.type(screen.getByLabelText('2. Título'), 'Meu post')
+  await user.click(screen.getByRole('button', { name: 'Publicar' }))
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: [{ url: '/api/v1/posts' }] })
+})
+
+test('criterion 19 - rows with "erro" count toward the 5', async () => {
+  renderNew()
+  await pick(pdf('1.pdf'), pdf('2.pdf'), pdf('3.pdf'), pdf('4.pdf'), pdf('5.pdf'))
+  for (const call of upload.calls) await act(async () => call.reject(new Error('put 403')))
+  expect(screen.getAllByText('erro')).toHaveLength(5)
+  const add = screen.getByRole('button', { name: 'Limite de 5 anexos atingido' }) as HTMLButtonElement
+  expect(add.disabled).toBe(true)
 })

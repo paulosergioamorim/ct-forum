@@ -48,6 +48,7 @@ export async function uploadAttachment(
     signal,
     throwOnError: true,
   }).unwrap()
+  signal.throwIfAborted() // removed while the address was being asked: never send the bytes
   await put(target.uploadUrl, target.uploadHeaders, blob, onProgress, signal)
   await confirmAttachmentUpload({ path: { id: target.id }, signal, throwOnError: true }).unwrap()
   return target.id

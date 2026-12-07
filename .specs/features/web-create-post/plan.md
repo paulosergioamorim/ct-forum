@@ -3,7 +3,7 @@
 **Approved**: 2026-12-07 - user: "Ok, pode começar"
 **Settled mid-build:** none
 **Review:** sent at 2a29116
-**Fix pass:** (not yet)
+**Fix pass:** done - the refusal sentence leaves the sticky bar and sits in the page flow above it, as novo-limite.png draws; a removal before the PUT starts no longer sends the bytes; tests added for criteria 1, 7 and 19. Not changed: the bar being 24 px wider than the form at 1280 px (same pattern as the Post composer), uploads in flight when the form unmounts (needs an effect), the row showing the original size, and a whitespace-only form closing without asking.
 
 ## Problem
 
