@@ -5,35 +5,33 @@ import { useCreatePost } from '@/api/generated/hooks/useCreatePost'
 import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
 import type { PostResponse } from '@/api/generated/types/PostResponse'
-import { uploadAttachment } from '@/api/uploadAttachment'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CloseIcon, PlusIcon } from '@/components/ui/icons'
 import { QueryState } from '@/components/ui/QueryState'
-import { ThemeToggle } from '@/features/theme'
-import { cn } from '@/lib/cn'
-import {
-  BODY_MAX,
-  canUse,
-  type Errors,
-  isDirty,
-  postRefusal,
-  TITLE_MAX,
-  toRequest,
-  validatePost,
-} from '@/lib/newPostForm'
 import {
   ACCEPTED_TYPES,
   admit,
+  BODY_MAX,
   badgeOf,
+  canUse,
   contentTypeOf,
+  type Errors,
   formatFileSize,
+  isDirty,
   LOCATION_NOTICE,
   MAX_FILES,
   ONE_VIDEO_MESSAGE,
+  postRefusal,
   type RowState,
+  TITLE_MAX,
+  toRequest,
+  uploadAttachment,
   uploadFailure,
-} from '@/lib/uploadQueue'
+  validatePost,
+} from '@/features/new-post'
+import { ThemeToggle } from '@/features/theme'
+import { cn } from '@/lib/cn'
 
 const POSTS = [{ url: '/api/v1/posts' }]
 const CATEGORY_POSTS = [{ url: '/api/v1/categories/:categoryId/posts' }]

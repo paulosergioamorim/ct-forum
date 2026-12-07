@@ -18,7 +18,7 @@ type Upload = {
   resolve: (id: string) => void
   reject: (error: unknown) => void
 }
-vi.mock('@/api/uploadAttachment', () => ({
+vi.mock('@/features/new-post/uploadAttachment', () => ({
   uploadAttachment: (file: Upload['file'], progress: Upload['progress'], signal: AbortSignal) =>
     new Promise<string>((resolve, reject) => {
       upload.calls.push({ file, progress, signal, resolve, reject })

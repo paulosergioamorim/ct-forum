@@ -42,7 +42,8 @@
           "features/feed",
           "features/comments",
           "features/edits",
-          "features/reports"
+          "features/reports",
+          "features/new-post"
         ]
       },
       {
@@ -57,7 +58,8 @@
           "features/feed",
           "features/comments",
           "features/edits",
-          "features/reports"
+          "features/reports",
+          "features/new-post"
         ]
       },
       {
@@ -71,7 +73,8 @@
           "features/feed",
           "features/comments",
           "features/edits",
-          "features/reports"
+          "features/reports",
+          "features/new-post"
         ]
       },
       {
@@ -91,6 +94,7 @@
           "features/comments",
           "features/edits",
           "features/reports",
+          "features/new-post",
           "layouts",
           "ui",
           "shared"
@@ -105,6 +109,7 @@
           "features/comments",
           "features/edits",
           "features/reports",
+          "features/new-post",
           "layouts",
           "ui",
           "shared"
@@ -119,6 +124,7 @@
           "features/comments",
           "features/edits",
           "features/reports",
+          "features/new-post",
           "layouts",
           "ui",
           "shared"
@@ -133,6 +139,7 @@
           "features/comments",
           "features/edits",
           "features/reports",
+          "features/new-post",
           "layouts",
           "ui",
           "shared"
@@ -147,6 +154,7 @@
           "features/feed",
           "features/edits",
           "features/reports",
+          "features/new-post",
           "layouts",
           "ui",
           "shared"
@@ -161,6 +169,7 @@
           "features/feed",
           "features/comments",
           "features/reports",
+          "features/new-post",
           "layouts",
           "ui",
           "shared"
@@ -175,6 +184,22 @@
           "features/feed",
           "features/comments",
           "features/edits",
+          "features/new-post",
+          "layouts",
+          "ui",
+          "shared"
+        ]
+      },
+      {
+        "from": "features/new-post",
+        "allow": [
+          "features/auth",
+          "features/theme",
+          "features/votes",
+          "features/feed",
+          "features/comments",
+          "features/edits",
+          "features/reports",
           "layouts",
           "ui",
           "shared"

@@ -1,5 +1,5 @@
+import { toProblem } from '@/lib/problem'
 import { MetadataError, UNREADABLE_IMAGE } from './metadataStrip'
-import { toProblem } from './problem'
 
 export const MAX_FILES = 5
 export const ACCEPTED_TYPES = [

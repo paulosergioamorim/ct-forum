@@ -1,6 +1,6 @@
 import { confirmAttachmentUpload } from '@/api/generated/clients/confirmAttachmentUpload'
 import { requestAttachmentUpload } from '@/api/generated/clients/requestAttachmentUpload'
-import { stripMetadata } from '@/lib/metadataStrip'
+import { stripMetadata } from './metadataStrip'
 
 /**
  * `PUT` of the bytes to the presigned address. It is an `XMLHttpRequest` because `fetch` cannot report
