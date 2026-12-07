@@ -3,7 +3,7 @@
 **Approved**: 2026-12-07 - user: "1, 2, 4" (answering the proposed order: 1 approve the plan, 2 S1 in series, 4 then S3+S6 and S4+S5 in parallel by worktree subagents)
 **Settled mid-build:** order of work: S1 in series, S2 after it (not in parallel), then S3 with S6 and S4 with S5 as pairs of worktree subagents merged in plan order (user: "1, 2, 4")
 **Review:** sent at 2875d13
-**Fix pass:** done - F1 (a root the next page brings back is shown once: `uniqueById`) and F6 (singular "1 comentário" on the card link). F5 stays: the 200 ms delay of "Carregando…" (commit 2875d13) is kept; the text is in the DOM from the first frame. Not changed, waiting for the user: F2 (composer not pinned) and F3 (second header bar on the Post), both departures from the binding captures, and F4 (Playwright validation by a fresh subagent); F7 is cosmetic and stays
+**Fix pass:** done - F1 (a root the next page brings back is shown once: `uniqueById`) and F6 (singular "1 comentário" on the card link). F5 stays: the 200 ms delay of "Carregando…" (commit 2875d13) is kept; the text is in the DOM from the first frame. Then, at the user's request ("Pode corrigir F2, F3"): F2 (the composer is pinned at the bottom, `sticky`) and F3 (on a phone the Post draws its own top bar with back, title, theme and menu, and the shell hides its header and tab bar through `handle: { ownChrome: true }`; from `lg` the shell is unchanged), checked in the browser at 390 and 1280 px. Not changed, waiting for the user: F4 (Playwright validation by a fresh subagent); F7 is cosmetic and stays
 
 ## Problem
 

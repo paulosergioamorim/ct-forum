@@ -40,6 +40,7 @@ export const routes: RouteObject[] = [
           { path: '/profile', lazy: async () => ({ Component: (await import('./pages/Profile')).Profile }) },
           {
             path: '/posts/:postId',
+            handle: { ownChrome: true },
             lazy: async () => ({ Component: (await import('./pages/PostPage')).PostPage }),
           },
         ],

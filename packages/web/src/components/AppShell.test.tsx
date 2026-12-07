@@ -70,3 +70,30 @@ test('axe finds no critical or serious violation (contrast is checked in the bro
   })
   expect(result.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([])
 })
+
+test('post screen (F3) - a route with handle.ownChrome hides the shell header and tab bar on a phone only', () => {
+  const router = createMemoryRouter(
+    [
+      {
+        element: <AppShell />,
+        children: [
+          { path: '/own', handle: { ownChrome: true }, element: <h1>post</h1> },
+          { path: '*', element: <h1>outra</h1> },
+        ],
+      },
+    ],
+    { initialEntries: ['/own'] },
+  )
+  const { container, unmount } = render(<RouterProvider router={router} />)
+  expect(container.querySelector('header')?.className).toContain('max-lg:hidden')
+  expect(container.querySelector('nav')?.className).toContain('max-lg:hidden')
+  unmount()
+  const { container: other } = renderAt('/')
+  expect(other.querySelector('header')?.className).not.toContain('max-lg:hidden')
+  expect(other.querySelector('nav')?.className).not.toContain('max-lg:hidden')
+})
+
+test('the scroll root is positioned, so a sr-only (absolute) child cannot make the document scroll', () => {
+  const { container } = renderAt('/')
+  expect(container.querySelector('main')?.className.split(' ')).toContain('relative')
+})

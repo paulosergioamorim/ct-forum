@@ -14,6 +14,7 @@ import { Markdown } from '../components/Markdown'
 import { OwnerMenu } from '../components/OwnerMenu'
 import { QueryState } from '../components/QueryState'
 import { ReportButton } from '../components/ReportSheet'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { Button, buttonVariants } from '../components/ui/button'
 import { useNearEnd } from '../components/useNearEnd'
 import { VoteBox } from '../components/VoteBox'
@@ -46,7 +47,7 @@ export function PostPage() {
     <>
       <title>Post · Fórum</title>
       <div className="flex flex-col gap-5">
-        <div className="flex items-center gap-2.5">
+        <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2.5 border-b border-border bg-card px-4 py-3 lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
           <Link
             to={{ pathname: '/', search: state?.from ?? '' }}
             aria-label="Voltar ao feed"
@@ -55,6 +56,9 @@ export function PostPage() {
             <ArrowLeftIcon />
           </Link>
           <h1 className="flex-1 text-[22px] font-semibold tracking-tight">Post</h1>
+          <div className="lg:hidden">
+            <ThemeToggle />
+          </div>
           {post.data?.status === 'ACTIVE' && me && post.data.author?.id === me.id && (
             <OwnerMenu kind="post" id={post.data.id} onEdit={() => setEditing(true)} />
           )}
