@@ -39,7 +39,7 @@ export function CommentComposer({ postId, target, onCancel, onSent, inputRef }: 
 
   return (
     <form
-      className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 lg:-mx-6 lg:-mb-6"
+      className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 lg:-mx-6 lg:-mb-6"
       onSubmit={(event) => {
         event.preventDefault()
         if (canSend(text) && !comment.pending) send()

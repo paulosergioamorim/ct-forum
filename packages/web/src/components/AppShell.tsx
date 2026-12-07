@@ -106,7 +106,7 @@ export function AppShell() {
     >
       <Header hiddenOnPhone={ownChrome} />
       <main data-scroll-root className="relative min-h-0 overflow-y-auto lg:col-start-2 lg:row-start-2">
-        <div className="w-full max-w-[72ch] p-4 lg:p-6">
+        <div className="flex min-h-full w-full max-w-[72ch] flex-col p-4 lg:p-6">
           <Outlet />
         </div>
       </main>

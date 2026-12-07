@@ -46,7 +46,7 @@ export function PostPage() {
   return (
     <>
       <title>Post · Fórum</title>
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-1 flex-col gap-5">
         <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2.5 border-b border-border bg-card px-4 py-3 lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
           <Link
             to={{ pathname: '/', search: state?.from ?? '' }}
