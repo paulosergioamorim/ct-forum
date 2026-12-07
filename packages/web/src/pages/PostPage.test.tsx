@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { ResponseError } from '../api/client'
@@ -55,6 +56,7 @@ vi.mock('../api/generated/hooks/useListCategories', () => ({
   useListCategories: () => ({ data: categories }),
 }))
 vi.mock('../api/comments', () => ({ useComments: () => mocks.comments }))
+vi.mock('../api/sendComment', () => ({ useSendComment: () => ({ pending: false, send: vi.fn() }) }))
 // the vote is the subject of VoteBox.test.tsx; here it only needs to exist
 vi.mock('../api/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
@@ -307,4 +309,44 @@ test('criterion 26 - the flag shows on active comments of others only', () => {
   expect(screen.getByRole('button', { name: 'Denunciar comentário de @user_1' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Denunciar comentário de @eu' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Denunciar comentário de @user_3' })).toBeNull()
+})
+
+test('criterion 21 - the composer shows while the post is active and not otherwise', () => {
+  const active = renderPost()
+  expect(screen.getByPlaceholderText('Escreva um comentário…')).toBeTruthy()
+  active.unmount()
+  postReady(postOf({ status: 'DELETED_BY_AUTHOR' }))
+  renderPost()
+  expect(screen.queryByPlaceholderText('Escreva um comentário…')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Responder' })).toBeNull()
+})
+
+test('criterion 19 - "Responder" sets the target, focuses the field, and "Cancelar" clears it', async () => {
+  commentsOf([{ items: [comment('1', 1)], nextCursor: null }])
+  renderPost()
+  await userEvent.click(screen.getByRole('button', { name: 'Responder' }))
+  expect(screen.getByText('Respondendo a @user_1')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByPlaceholderText('Escreva um comentário…'))
+  await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(screen.queryByText(/Respondendo a/)).toBeNull()
+})
+
+test('criterion 19 - "Responder" is absent from depth 6 and from removed comments', () => {
+  commentsOf([
+    {
+      items: [
+        comment('1', 1, {
+          replies: [
+            comment('5', 5),
+            comment('6', 6),
+            comment('7', 7),
+            comment('8', 2, { status: 'REMOVED_BY_MODERATOR', body: null }),
+          ],
+        }),
+      ],
+      nextCursor: null,
+    },
+  ])
+  renderPost()
+  expect(screen.getAllByRole('button', { name: 'Responder' })).toHaveLength(2)
 })

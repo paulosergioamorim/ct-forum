@@ -1,9 +1,11 @@
+import { useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { ResponseError } from '../api/client'
 import { useComments } from '../api/comments'
 import { useGetMe } from '../api/generated/hooks/useGetMe'
 import { useGetPost } from '../api/generated/hooks/useGetPost'
 import { useListCategories } from '../api/generated/hooks/useListCategories'
+import { CommentComposer, type ReplyTarget } from '../components/CommentComposer'
 import { CommentItem } from '../components/CommentItem'
 import { ArrowLeftIcon } from '../components/icons'
 import { Markdown } from '../components/Markdown'
@@ -25,6 +27,9 @@ export function PostPage() {
   const me = useGetMe().data
   const categories = useListCategories().data ?? []
   const comments = useComments(postId)
+  const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null)
+  const composerRef = useRef<HTMLTextAreaElement>(null)
+  const canComment = post.data?.status === 'ACTIVE'
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = comments
   const endRef = useNearEnd(() => {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
@@ -157,6 +162,14 @@ export function PostPage() {
                         comment={comment}
                         postAuthorId={post.data?.author?.id}
                         viewerId={me?.id}
+                        onReply={
+                          canComment
+                            ? (target) => {
+                                setReplyTo(target)
+                                composerRef.current?.focus()
+                              }
+                            : undefined
+                        }
                       />
                     ))}
                   </div>
@@ -177,6 +190,16 @@ export function PostPage() {
               )}
             </QueryState>
           </section>
+        )}
+
+        {canComment && (
+          <CommentComposer
+            postId={postId}
+            target={replyTo}
+            onCancel={() => setReplyTo(null)}
+            onSent={() => setReplyTo(null)}
+            inputRef={composerRef}
+          />
         )}
       </div>
     </>
