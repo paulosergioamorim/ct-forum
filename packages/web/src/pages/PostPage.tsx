@@ -7,8 +7,10 @@ import { useGetPost } from '../api/generated/hooks/useGetPost'
 import { useListCategories } from '../api/generated/hooks/useListCategories'
 import { CommentComposer, type ReplyTarget } from '../components/CommentComposer'
 import { CommentItem } from '../components/CommentItem'
+import { PostEditor } from '../components/Editors'
 import { ArrowLeftIcon } from '../components/icons'
 import { Markdown } from '../components/Markdown'
+import { OwnerMenu } from '../components/OwnerMenu'
 import { QueryState } from '../components/QueryState'
 import { ReportButton } from '../components/ReportSheet'
 import { Button, buttonVariants } from '../components/ui/button'
@@ -30,6 +32,7 @@ export function PostPage() {
   const [replyTo, setReplyTo] = useState<ReplyTarget | null>(null)
   const composerRef = useRef<HTMLTextAreaElement>(null)
   const canComment = post.data?.status === 'ACTIVE'
+  const [editing, setEditing] = useState(false)
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = comments
   const endRef = useNearEnd(() => {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
@@ -50,6 +53,9 @@ export function PostPage() {
             <ArrowLeftIcon />
           </Link>
           <h1 className="flex-1 text-[22px] font-semibold tracking-tight">Post</h1>
+          {post.data?.status === 'ACTIVE' && me && post.data.author?.id === me.id && (
+            <OwnerMenu kind="post" id={post.data.id} onEdit={() => setEditing(true)} />
+          )}
         </div>
 
         <QueryState query={post}>
@@ -91,6 +97,13 @@ export function PostPage() {
                     <p className="font-mono text-[13px] font-bold text-muted-foreground line-through">
                       {placeholder}
                     </p>
+                  ) : editing ? (
+                    <PostEditor
+                      id={data.id}
+                      title={data.title ?? ''}
+                      body={data.body ?? ''}
+                      onDone={() => setEditing(false)}
+                    />
                   ) : (
                     <>
                       <h2 className="text-[27px] leading-tight font-semibold tracking-tight">{data.title}</h2>

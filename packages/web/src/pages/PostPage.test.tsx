@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -102,11 +103,13 @@ beforeEach(() => {
 
 function renderPost(state: unknown = { from: '?cat=calculo&sort=top' }) {
   return render(
-    <MemoryRouter initialEntries={[{ pathname: '/posts/p1', state }]}>
-      <Routes>
-        <Route path="/posts/:postId" element={<PostPage />} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[{ pathname: '/posts/p1', state }]}>
+        <Routes>
+          <Route path="/posts/:postId" element={<PostPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -349,4 +352,25 @@ test('criterion 19 - "Responder" is absent from depth 6 and from removed comment
   ])
   renderPost()
   expect(screen.getAllByRole('button', { name: 'Responder' })).toHaveLength(2)
+})
+
+test('criterion 22 - the author of an active post has "Mais opções" with "Editar" and "Apagar"', async () => {
+  mocks.me = { id: 'u-marina' }
+  renderPost()
+  const button = screen.getByRole('button', { name: 'Mais opções do post' })
+  button.click()
+  expect(await screen.findByRole('menuitem', { name: 'Editar' })).toBeTruthy()
+  expect(screen.getByRole('menuitem', { name: 'Apagar' })).toBeTruthy()
+})
+
+test('criterion 22 - another viewer has no "Mais opções" on the post', () => {
+  renderPost()
+  expect(screen.queryByRole('button', { name: /Mais opções/ })).toBeNull()
+})
+
+test('criterion 22 - the author of a removed post has no "Mais opções"', () => {
+  mocks.me = { id: 'u-marina' }
+  postReady(postOf({ status: 'DELETED_BY_AUTHOR', title: null, body: null }))
+  renderPost()
+  expect(screen.queryByRole('button', { name: /Mais opções/ })).toBeNull()
 })
