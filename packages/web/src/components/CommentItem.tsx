@@ -1,19 +1,26 @@
 import type { CommentResponse } from '../api/generated/types/CommentResponse'
 import { cn } from '../lib/cn'
-import { badgesOf, indentLevel, placeholderOf } from '../lib/commentTree'
+import { badgesOf, canReply, indentLevel, placeholderOf } from '../lib/commentTree'
 import { categoryTone } from '../lib/feedParams'
 import { relativeTime } from '../lib/relativeTime'
 import { Markdown } from './Markdown'
 import { ReportButton } from './ReportSheet'
+import { Button } from './ui/button'
 import { VoteBox } from './VoteBox'
 
 const INDENT = ['pl-0', 'pl-4', 'pl-8'] as const
 const BAR = ['border-l-primary', 'border-l-destructive', 'border-l-highlight'] as const
 
-type Props = { comment: CommentResponse; postAuthorId?: string; viewerId?: string }
+type Props = {
+  comment: CommentResponse
+  postAuthorId?: string
+  viewerId?: string
+  /** Present while the post takes comments: "Responder" sets the reply target. */
+  onReply?: (target: { id: string; nickname: string }) => void
+}
 
 /** One comment of the tree, as the prototype's `Post` draws it. */
-export function CommentItem({ comment, postAuthorId, viewerId }: Props) {
+export function CommentItem({ comment, postAuthorId, viewerId, onReply }: Props) {
   const level = indentLevel(comment.depth)
   const { isPostAuthor, isMine } = badgesOf(comment.author, postAuthorId, viewerId)
   const nickname = comment.author?.nickname
@@ -60,6 +67,14 @@ export function CommentItem({ comment, postAuthorId, viewerId }: Props) {
             </div>
             <div className="-ml-0.5 flex items-center gap-2 pb-1">
               <VoteBox kind="comment" id={comment.id} score={comment.score} myVote={comment.myVote} />
+              {onReply && comment.status === 'ACTIVE' && canReply(comment.depth) && (
+                <Button
+                  className="h-11 text-[13px]"
+                  onClick={() => onReply({ id: comment.id, nickname: nickname ?? 'usuário removido' })}
+                >
+                  Responder
+                </Button>
+              )}
               {comment.status === 'ACTIVE' && !isMine && (
                 <ReportButton
                   target={{ kind: 'comment', id: comment.id, quote: comment.body ?? '' }}
