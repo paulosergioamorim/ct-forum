@@ -1,7 +1,7 @@
 # web-foundation
 
 **Approved**: 2026-12-07 - user: "aprovo"
-**Settled mid-build:** none
+**Settled mid-build:** `packages/web/CLAUDE.md` forbids `useEffect` without the user's approval (user: "crie um CLAUDE.md para packages/web especializado, mínimo, mas coloque para evitar useEffect o máximo possível, só deve usar useEffect depois da minha avaliação"); the one in `RequireLogin` was approved (user: "2", keep the effect over a router loader with `userManager`)
 **Review:** pending
 **Fix pass:** pending
 
