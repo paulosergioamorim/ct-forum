@@ -115,13 +115,14 @@ body,
   font-weight: 600;
 }
 .pf-v5-c-login__main-footer {
+  display: block;
   margin: 0;
-  padding: 0;
+  padding: 0 !important;
   background: transparent;
   border: 0;
 }
 .pf-v5-c-login__main-footer-band {
-  margin: 0;
+  margin: 0 !important;
   padding: 0;
   background: var(--f-surface);
   border: 1px solid var(--f-line);
@@ -257,7 +258,27 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-/* checkbox "Lembrar-me" */
+/* checkbox "Lembrar-me": a bordered box, as drawn */
+.pf-v5-c-check {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 2px solid var(--f-line);
+}
+.pf-v5-c-check .pf-v5-c-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.pf-v5-c-check__input {
+  position: static;
+  margin: 0;
+  flex: none;
+}
 .pf-v5-c-check__input {
   width: 22px;
   height: 22px;
@@ -283,4 +304,35 @@ input:focus-visible {
 }
 .forum-field-error {
   margin: 8px 0 0;
+}
+
+input::placeholder {
+  color: var(--f-muted);
+  opacity: 1;
+}
+
+/* the theme button, top right */
+.forum-theme-toggle {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid var(--f-ink);
+  background: var(--f-surface);
+  color: var(--f-ink);
+  box-shadow: var(--f-sh1);
+  cursor: pointer;
+}
+.forum-theme-toggle:active {
+  transform: translateY(1px);
+}
+
+.pf-v5-c-form__group .pf-v5-c-helper-text {
+  align-items: center;
 }

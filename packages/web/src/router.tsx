@@ -21,7 +21,7 @@ function Loading() {
   return <p className="p-4 font-mono">Carregando…</p>
 }
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     element: <RequireLogin />,
     HydrateFallback: Loading,
@@ -42,4 +42,6 @@ export const router = createBrowserRouter([
       { path: '*', lazy: async () => ({ Component: (await import('./pages/NotFound')).NotFound }) },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)

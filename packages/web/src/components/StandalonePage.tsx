@@ -7,7 +7,7 @@ export function StandalonePage({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex items-center gap-2.5 border-b border-border bg-card px-4 pt-3.5 pb-3">
-        <Link to="/" aria-label="Ir para o feed" className="flex flex-1 items-center gap-2.5">
+        <Link to="/" className="flex flex-1 items-center gap-2.5">
           <span className="flex size-11 items-center justify-center border border-border bg-primary text-lg font-semibold tracking-tight text-primary-foreground shadow-1">
             CT
           </span>

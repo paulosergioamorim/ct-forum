@@ -5,11 +5,15 @@ export * from './generated/.kubb/client'
 
 type Session = {
   accessToken: () => Promise<string | undefined>
-  /** Called once when a 401 says the stored session is no good; ends it and starts the login. */
+  /** Ends the stored session and starts the login. Called at most once per login attempt. */
   restartLogin: () => void
 }
 
-/** Wires the shared client to the session. Called once, before the first render. */
+/**
+ * Wires the shared client to the session. Called once, before the first render. Returns
+ * `sessionLost`, for anything else that finds the session unusable (a refused renewal): it sends
+ * the visitor to the login once, and does nothing while the last attempt has not been answered.
+ */
 export function configureClient(
   { accessToken, restartLogin }: Session,
   storage: Storage = window.sessionStorage,
@@ -20,7 +24,11 @@ export function configureClient(
     if (result.status < 400) guard.succeeded()
     return result
   })
+  const sessionLost = () => {
+    if (guard.tryRedirect()) restartLogin()
+  }
   client.interceptors.error.use((error) => {
-    if (ResponseError.is(error) && error.status === 401 && guard.tryRedirect()) restartLogin()
+    if (ResponseError.is(error) && error.status === 401) sessionLost()
   })
+  return { sessionLost }
 }

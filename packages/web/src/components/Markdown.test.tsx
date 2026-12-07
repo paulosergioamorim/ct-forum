@@ -43,6 +43,7 @@ test('links: http, https and mailto are links; javascript, data, ftp and relativ
       '[d](http://exemplo.com)',
       '[e](data:text/html;base64,AAAA)',
       '[f](/interno)',
+      '[g](ftp://exemplo.com/arquivo)',
       'ftp://exemplo.com/arquivo',
     ].join('\n\n'),
   )

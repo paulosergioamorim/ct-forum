@@ -1,0 +1,125 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import axe from 'axe-core'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { routes } from './router'
+
+const me = vi.hoisted(() => ({ current: { nickname: 'bia', roles: ['STUDENT'] } }))
+const auth = vi.hoisted(() => ({
+  current: {} as Record<string, unknown>,
+  signinRedirect: vi.fn(),
+  signoutRedirect: vi.fn(),
+}))
+vi.mock('react-oidc-context', () => ({ useAuth: () => auth.current }))
+vi.mock('./api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me.current }) }))
+vi.mock('./api/generated/hooks/useGetUnreadNotificationCount', () => ({
+  useGetUnreadNotificationCount: () => ({ data: { count: 0 } }),
+}))
+
+beforeEach(() => {
+  auth.signinRedirect.mockReset()
+  auth.signoutRedirect.mockReset()
+  me.current = { nickname: 'bia', roles: ['STUDENT'] }
+  auth.current = {
+    isLoading: false,
+    isAuthenticated: true,
+    activeNavigator: undefined,
+    error: undefined,
+    signinRedirect: auth.signinRedirect,
+    signoutRedirect: auth.signoutRedirect,
+  }
+})
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  const view = render(<RouterProvider router={router} />)
+  return { router, ...view }
+}
+
+test.each([
+  ['/', 'Início'],
+  ['/search', 'Buscar'],
+  ['/new', 'Criar post'],
+  ['/notifications', 'Notificações'],
+  ['/posts/abc', 'Post'],
+])('%s is a page titled "%s" with the text "Em construção"', async (path, title) => {
+  renderAt(path)
+  expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
+  expect(screen.getByText('Em construção')).toBeTruthy()
+})
+
+test('a visitor with no login is sent to the login before any page, /posts/:postId included', async () => {
+  auth.current = { ...auth.current, isAuthenticated: false }
+  renderAt('/posts/abc')
+  await waitFor(() => expect(auth.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/posts/abc' } }))
+  expect(screen.queryByRole('heading', { name: 'Post' })).toBeNull()
+})
+
+test.each([
+  ['STUDENT', '/admin', false],
+  ['STUDENT', '/moderation', false],
+  ['MODERATOR', '/moderation', true],
+  ['MODERATOR', '/admin', false],
+  ['ADMIN', '/moderation', true],
+  ['ADMIN', '/admin', true],
+])('%s on %s: open is %s', async (role, path, open) => {
+  me.current = { nickname: 'x', roles: [role] }
+  renderAt(path)
+  if (open) {
+    expect(await screen.findByText('Em construção')).toBeTruthy()
+    expect(screen.queryByText('403')).toBeNull()
+  } else {
+    expect(await screen.findByText('403')).toBeTruthy()
+    expect(screen.queryByText('Em construção')).toBeNull()
+  }
+})
+
+test('/admin asks for ADMIN and /moderation for MODERATOR or ADMIN, each its own text', async () => {
+  const admin = renderAt('/admin')
+  expect(await screen.findByText(/Esta área é só para administradores/)).toBeTruthy()
+  admin.unmount()
+  renderAt('/moderation')
+  expect(await screen.findByText(/Esta área é só para moderadores e administradores/)).toBeTruthy()
+})
+
+test('an unknown path is the 404 page, still behind the login', async () => {
+  renderAt('/nada/aqui')
+  expect(await screen.findByText('404')).toBeTruthy()
+  auth.current = { ...auth.current, isAuthenticated: false }
+  renderAt('/nada/aqui')
+  await waitFor(() => expect(auth.signinRedirect).toHaveBeenCalled())
+})
+
+test('/profile shows the nickname and roles and "Sair" ends the session at the identity provider', async () => {
+  me.current = { nickname: 'bia', roles: ['STUDENT', 'MODERATOR'] }
+  renderAt('/profile')
+  expect(await screen.findByText('STUDENT, MODERATOR')).toBeTruthy()
+  expect(screen.getAllByText('@bia').length).toBeGreaterThan(0)
+  await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
+  expect(auth.signoutRedirect).toHaveBeenCalledOnce()
+})
+
+test.each(['/', '/profile'])(
+  'axe finds no critical or serious violation on %s (contrast is checked in the browser)',
+  async (path) => {
+    const { container } = renderAt(path)
+    await screen.findByRole('heading', { level: 1 })
+    const result = await axe.run(container, {
+      rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
+    })
+    expect(result.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([])
+  },
+)
+
+test.each(['/nada', '/admin'])(
+  'axe finds no critical or serious violation on the %s problem page',
+  async (path) => {
+    const { container } = renderAt(path)
+    await screen.findByRole('heading', { level: 1 })
+    const result = await axe.run(container, {
+      rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
+    })
+    expect(result.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([])
+  },
+)

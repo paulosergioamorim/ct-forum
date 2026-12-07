@@ -18,7 +18,7 @@
           </#if>
           <div id="kc-form-wrapper">
             <#if realm.password>
-                <form id="kc-form-login" class="${properties.kcFormClass!}" data-missing-username="${msg("missingUsernameMessage")}" data-missing-password="${msg("missingPasswordMessage")}" action="${url.loginAction}" method="post" novalidate="novalidate">
+                <form id="kc-form-login" class="${properties.kcFormClass!}" data-missing-username="${msg("missingUsernameMessage")}" data-missing-password="${msg("missingPasswordMessage")}" data-username-placeholder="${msg("usernamePlaceholder")}" data-theme-label="${msg("themeToggle")}" action="${url.loginAction}" method="post" novalidate="novalidate">
                     <#if !usernameHidden??>
                         <#assign label>
                             <#if !realm.loginWithEmailAllowed>${msg("username")}<#elseif !realm.registrationEmailAsUsername>${msg("usernameOrEmail")}<#else>${msg("email")}</#if>
