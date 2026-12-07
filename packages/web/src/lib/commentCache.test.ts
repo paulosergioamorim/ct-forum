@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addComment, countComment } from './commentCache'
+import { addComment, countComment, uniqueById } from './commentCache'
 
 type C = { id: string; replies?: C[] }
 const c = (id: string, replies: C[] = []): C => ({ id, replies })
@@ -45,4 +45,10 @@ test('a reply to a comment that is not loaded changes nothing, and no data stays
 test('criterion 18 - the post counts one more comment', () => {
   expect(countComment({ commentCount: 2, id: 'p' })).toEqual({ commentCount: 3, id: 'p' })
   expect(countComment(undefined)).toBeUndefined()
+})
+
+test('criterion 18 - a root the next page brings back is shown once, where it first appeared', () => {
+  const loaded = addComment({ pages: [{ items: [c('a'), c('b')], nextCursor: 'x' }] }, c('new'), null)
+  const merged = [...(loaded?.pages.flatMap((p) => p.items) ?? []), c('c'), c('new')]
+  expect(ids(uniqueById(merged))).toEqual(['a', 'b', 'new', 'c'])
 })

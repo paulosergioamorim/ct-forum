@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-07 - user: "1, 2, 4" (answering the proposed order: 1 approve the plan, 2 S1 in series, 4 then S3+S6 and S4+S5 in parallel by worktree subagents)
 **Settled mid-build:** order of work: S1 in series, S2 after it (not in parallel), then S3 with S6 and S4 with S5 as pairs of worktree subagents merged in plan order (user: "1, 2, 4")
-**Review:** (not yet)
-**Fix pass:** (not yet)
+**Review:** sent at 2875d13
+**Fix pass:** done - F1 (a root the next page brings back is shown once: `uniqueById`) and F6 (singular "1 comentário" on the card link). F5 stays: the 200 ms delay of "Carregando…" (commit 2875d13) is kept; the text is in the DOM from the first frame. Not changed, waiting for the user: F2 (composer not pinned) and F3 (second header bar on the Post), both departures from the binding captures, and F4 (Playwright validation by a fresh subagent); F7 is cosmetic and stays
 
 ## Problem
 

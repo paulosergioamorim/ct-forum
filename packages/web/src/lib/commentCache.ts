@@ -39,3 +39,12 @@ export function addComment<T extends Node>(
 export function countComment<T extends { commentCount: number }>(post: T | undefined): T | undefined {
   return post ? { ...post, commentCount: post.commentCount + 1 } : post
 }
+
+/**
+ * The roots of every loaded page, each id once. `addComment` puts a new root at the end of the last loaded
+ * page while the server's next page can bring the same comment back; the first copy stays.
+ */
+export function uniqueById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>()
+  return items.filter((item) => !seen.has(item.id) && seen.add(item.id))
+}

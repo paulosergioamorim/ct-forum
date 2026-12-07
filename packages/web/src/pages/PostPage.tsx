@@ -18,6 +18,7 @@ import { Button, buttonVariants } from '../components/ui/button'
 import { useNearEnd } from '../components/useNearEnd'
 import { VoteBox } from '../components/VoteBox'
 import { cn } from '../lib/cn'
+import { uniqueById } from '../lib/commentCache'
 import { flatten, formatSize, placeholderOf } from '../lib/commentTree'
 import { categoryTone, commentsLabel } from '../lib/feedParams'
 import { relativeTime } from '../lib/relativeTime'
@@ -170,7 +171,7 @@ export function PostPage() {
               {(data) => (
                 <>
                   <div className="flex flex-col gap-4">
-                    {flatten(data.pages.flatMap((page) => page.items)).map((comment) => (
+                    {flatten(uniqueById(data.pages.flatMap((page) => page.items))).map((comment) => (
                       <CommentItem
                         key={comment.id}
                         comment={comment}

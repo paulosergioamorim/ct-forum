@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router'
 import type { PostSummary } from '../api/generated/types/PostSummary'
 import { cn } from '../lib/cn'
-import { attachmentsLabel, categoryTone } from '../lib/feedParams'
+import { attachmentsLabel, categoryTone, commentsLabel } from '../lib/feedParams'
 import { relativeTime } from '../lib/relativeTime'
 import { CommentIcon, PaperclipIcon } from './icons'
 import { VoteBox } from './VoteBox'
@@ -52,7 +52,7 @@ export function PostCard({ post, category }: Props) {
         <Link
           to={href}
           state={state}
-          aria-label={`${post.commentCount} comentários`}
+          aria-label={commentsLabel(post.commentCount)}
           className="inline-flex h-11 items-center gap-2 border-2 border-foreground bg-card px-3.5 text-[15px] font-semibold text-foreground no-underline active:translate-y-px"
         >
           <CommentIcon />
