@@ -1,0 +1,173 @@
+import { Link, useLocation, useParams } from 'react-router'
+import { ResponseError } from '../api/client'
+import { useComments } from '../api/comments'
+import { useGetMe } from '../api/generated/hooks/useGetMe'
+import { useGetPost } from '../api/generated/hooks/useGetPost'
+import { useListCategories } from '../api/generated/hooks/useListCategories'
+import { CommentItem } from '../components/CommentItem'
+import { ArrowLeftIcon } from '../components/icons'
+import { Markdown } from '../components/Markdown'
+import { QueryState } from '../components/QueryState'
+import { Button, buttonVariants } from '../components/ui/button'
+import { useNearEnd } from '../components/useNearEnd'
+import { cn } from '../lib/cn'
+import { flatten, formatSize, placeholderOf } from '../lib/commentTree'
+import { categoryTone, commentsLabel } from '../lib/feedParams'
+import { relativeTime } from '../lib/relativeTime'
+import { NotFound } from './NotFound'
+
+export function PostPage() {
+  const { postId = '' } = useParams()
+  const state = useLocation().state as { from?: string } | null
+  const post = useGetPost({ path: { id: postId } })
+  const me = useGetMe().data
+  const categories = useListCategories().data ?? []
+  const comments = useComments(postId)
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = comments
+  const endRef = useNearEnd(() => {
+    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
+  })
+
+  if (ResponseError.is(post.error) && post.error.status === 404) return <NotFound />
+
+  return (
+    <>
+      <title>Post · Fórum</title>
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center gap-2.5">
+          <Link
+            to={{ pathname: '/', search: state?.from ?? '' }}
+            aria-label="Voltar ao feed"
+            className={cn(buttonVariants({ size: 'icon' }), 'no-underline')}
+          >
+            <ArrowLeftIcon />
+          </Link>
+          <h1 className="flex-1 text-[22px] font-semibold tracking-tight">Post</h1>
+        </div>
+
+        <QueryState query={post}>
+          {(data) => {
+            const category = categories.find((c) => c.id === data.categoryId)
+            const placeholder = placeholderOf(data.status)
+            const nickname = data.author?.nickname
+            return (
+              <article className="flex flex-col border border-border bg-card shadow-2">
+                <div
+                  className={cn(
+                    'flex items-center gap-2.5 border-b border-border px-3.5 py-3 text-cat-foreground',
+                    category ? categoryTone(category.slug) : 'bg-cat-5',
+                  )}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="flex size-9 items-center justify-center border border-cat-foreground bg-cat-surface text-base font-semibold"
+                  >
+                    {(nickname ?? '?').charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1 leading-tight">
+                    <div className="truncate font-mono text-sm font-bold">
+                      @{nickname ?? 'usuário removido'}
+                    </div>
+                    <div className="font-mono text-xs">
+                      {relativeTime(data.createdAt)}
+                      {data.editedAt && ' · editado'}
+                    </div>
+                  </div>
+                  {category && (
+                    <span className="border border-cat-foreground bg-cat-surface px-2 py-0.5 font-mono text-xs font-bold tracking-wide uppercase">
+                      {category.name}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-col gap-3 px-3.5 py-4">
+                  {placeholder ? (
+                    <p className="font-mono text-[13px] font-bold text-muted-foreground line-through">
+                      {placeholder}
+                    </p>
+                  ) : (
+                    <>
+                      <h2 className="text-[27px] leading-tight font-semibold tracking-tight">{data.title}</h2>
+                      <div className="text-base leading-normal font-medium">
+                        <Markdown>{data.body ?? ''}</Markdown>
+                      </div>
+                    </>
+                  )}
+                </div>
+                {data.attachments.length > 0 && (
+                  <ul className="flex flex-col gap-2 px-3.5 pb-3.5">
+                    {data.attachments.map((file) => (
+                      <li key={file.id}>
+                        <a
+                          href={file.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-11 items-center gap-2 font-mono text-sm font-bold"
+                        >
+                          {file.fileName}{' '}
+                          <span className="font-normal text-muted-foreground">({formatSize(file.size)})</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex items-center px-3.5 pb-3.5">
+                  <span className="flex h-11 min-w-11 items-center justify-center border border-border px-3 font-mono text-base font-bold">
+                    <span className="sr-only">Pontuação </span>
+                    {data.score}
+                  </span>
+                </div>
+              </article>
+            )
+          }}
+        </QueryState>
+
+        {post.data && (
+          <section aria-labelledby="comments-heading" className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-2.5">
+              <h2
+                id="comments-heading"
+                className="border-b-2 border-primary text-xl font-semibold tracking-tight"
+              >
+                {commentsLabel(post.data.commentCount)}
+              </h2>
+              <span className="font-mono text-xs font-bold tracking-wide uppercase">antigos primeiro</span>
+            </div>
+            <QueryState
+              query={comments}
+              isEmpty={(data) => data.pages.every((page) => page.items.length === 0)}
+              emptyMessage="Sem comentários ainda. Seja o primeiro."
+            >
+              {(data) => (
+                <>
+                  <div className="flex flex-col gap-4">
+                    {flatten(data.pages.flatMap((page) => page.items)).map((comment) => (
+                      <CommentItem
+                        key={comment.id}
+                        comment={comment}
+                        postAuthorId={post.data?.author?.id}
+                        viewerId={me?.id}
+                      />
+                    ))}
+                  </div>
+                  {isFetchNextPageError && (
+                    <div
+                      role="alert"
+                      className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2"
+                    >
+                      <p>Não foi possível carregar mais comentários.</p>
+                      <Button className="self-start" onClick={() => void fetchNextPage()}>
+                        Tentar novamente
+                      </Button>
+                    </div>
+                  )}
+                  {isFetchingNextPage && <p className="font-mono">Carregando…</p>}
+                  {hasNextPage && <div ref={endRef} aria-hidden="true" className="h-px" />}
+                </>
+              )}
+            </QueryState>
+          </section>
+        )}
+      </div>
+    </>
+  )
+}

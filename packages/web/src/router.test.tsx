@@ -21,6 +21,35 @@ vi.mock('./api/feed', () => ({
     refetch: vi.fn(),
   }),
 }))
+vi.mock('./api/comments', () => ({
+  useComments: () => ({
+    data: { pages: [{ items: [], nextCursor: null }] },
+    error: null,
+    isPending: false,
+    refetch: vi.fn(),
+  }),
+}))
+vi.mock('./api/generated/hooks/useGetPost', () => ({
+  useGetPost: () => ({
+    data: {
+      id: 'abc',
+      categoryId: 'c',
+      title: 'Um post',
+      body: 'corpo',
+      author: { id: 'u', nickname: 'ana' },
+      score: 1,
+      myVote: 0,
+      status: 'ACTIVE',
+      createdAt: new Date().toISOString(),
+      editedAt: null,
+      attachments: [],
+      commentCount: 0,
+    },
+    error: null,
+    isPending: false,
+    refetch: vi.fn(),
+  }),
+}))
 vi.mock('./api/generated/hooks/useListCategories', () => ({ useListCategories: () => ({ data: [] }) }))
 vi.mock('./api/generated/hooks/useGetUnreadNotificationCount', () => ({
   useGetUnreadNotificationCount: () => ({ data: { count: 0 } }),
@@ -50,7 +79,6 @@ test.each([
   ['/search', 'Buscar'],
   ['/new', 'Criar post'],
   ['/notifications', 'Notificações'],
-  ['/posts/abc', 'Post'],
 ])('%s is a page titled "%s" with the text "Em construção"', async (path, title) => {
   renderAt(path)
   expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
@@ -61,6 +89,13 @@ test('/ is the Feed, titled "Início" and no longer a placeholder', async () => 
   renderAt('/')
   expect(await screen.findByRole('heading', { name: 'Início' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Todas' })).toBeTruthy()
+  expect(screen.queryByText('Em construção')).toBeNull()
+})
+
+test('/posts/:postId is the Post screen, titled "Post", and no longer a placeholder', async () => {
+  renderAt('/posts/abc')
+  expect(await screen.findByRole('heading', { name: 'Um post' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Voltar ao feed' })).toBeTruthy()
   expect(screen.queryByText('Em construção')).toBeNull()
 })
 

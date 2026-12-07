@@ -40,7 +40,10 @@ data class PostAttachmentResponse(
     val urlExpiresAt: Instant,
 )
 
-/** A post; `title`, `body` and `author` are null and `attachments` is empty unless `status` is `ACTIVE`. */
+/**
+ * A post; `title`, `body` and `author` are null and `attachments` is empty unless `status` is `ACTIVE`. [commentCount]
+ * is its comments in any state, the ones its tree shows.
+ */
 data class PostResponse(
     val id: UUID,
     val categoryId: UUID,
@@ -53,6 +56,7 @@ data class PostResponse(
     val createdAt: Instant,
     val editedAt: Instant?,
     val attachments: List<PostAttachmentResponse>,
+    val commentCount: Int,
 )
 
 /**

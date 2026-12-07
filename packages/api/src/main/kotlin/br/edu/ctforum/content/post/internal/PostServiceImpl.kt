@@ -334,7 +334,8 @@ class PostServiceImpl(
     ): PostResponse {
         val authors = profiles.findDtos(setOf(post.authorSub))
         val files = if (policy.isVisible(post.status)) attachments.ofPost(post.getId()) else emptyList()
-        return post.toResponse(authors, myVotes(viewerSub, listOf(post))[post.id] ?: 0, files.map { it.toResponse() })
+        val commentCount = posts.countCommentsOf(listOf(post.getId())).sumOf { (_, count) -> (count as Long).toInt() }
+        return post.toResponse(authors, myVotes(viewerSub, listOf(post))[post.id] ?: 0, files.map { it.toResponse() }, commentCount)
     }
 
     /** The viewer's vote on many posts with one query; posts they did not vote on are absent. */
@@ -353,6 +354,7 @@ class PostServiceImpl(
         authors: Map<UUID, UserProfileDto>,
         myVote: Int,
         files: List<PostAttachmentResponse> = emptyList(),
+        commentCount: Int = 0,
     ): PostResponse {
         val visible = policy.isVisible(status)
         return PostResponse(
@@ -367,6 +369,7 @@ class PostServiceImpl(
             createdAt = createdAt,
             editedAt = editedAt,
             attachments = files,
+            commentCount = commentCount,
         )
     }
 

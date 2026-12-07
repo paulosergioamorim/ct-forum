@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { PostSummary } from '../api/generated/types/PostSummary'
 import { cn } from '../lib/cn'
 import { attachmentsLabel, categoryTone } from '../lib/feedParams'
@@ -11,6 +11,7 @@ type Props = { post: PostSummary; category?: { name: string; slug: string } }
 export function PostCard({ post, category }: Props) {
   const nickname = post.author?.nickname
   const href = `/posts/${post.id}`
+  const state = { from: useLocation().search }
   return (
     <article className="flex flex-col border border-border bg-card shadow-2">
       <div
@@ -35,7 +36,7 @@ export function PostCard({ post, category }: Props) {
           </span>
         )}
       </div>
-      <Link to={href} className="flex flex-col gap-2 p-3.5 text-foreground no-underline">
+      <Link to={href} state={state} className="flex flex-col gap-2 p-3.5 text-foreground no-underline">
         <h2 className="text-[22px] leading-tight font-semibold tracking-tight">{post.title}</h2>
         {post.preview && (
           <p className="line-clamp-3 text-[15px] leading-snug font-medium text-muted-foreground">
@@ -50,6 +51,7 @@ export function PostCard({ post, category }: Props) {
         </span>
         <Link
           to={href}
+          state={state}
           aria-label={`${post.commentCount} comentários`}
           className="inline-flex h-11 items-center gap-2 border-2 border-foreground bg-card px-3.5 text-[15px] font-semibold text-foreground no-underline active:translate-y-px"
         >

@@ -299,6 +299,21 @@ class PostControllerTest {
     }
 
     @Test
+    fun `web-feed-post criterion 9 - a post says how many comments it has, in any state`() {
+        val id = publish(bearer("STUDENT"), title = "Com conversa")
+        fetch(id, reader).andExpect { jsonPath("$.commentCount") { value(0) } }
+        val comment = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO comment (id, post_id, root_id, depth, author_sub, body, status, created_at) " +
+                "SELECT ?, id, ?, 1, author_sub, 'oi', 'REMOVED_BY_MODERATOR', now() FROM post WHERE id = ?",
+            comment,
+            comment,
+            UUID.fromString(id),
+        )
+        fetch(id, reader).andExpect { jsonPath("$.commentCount") { value(1) } }
+    }
+
+    @Test
     fun `web-feed-post criterion 2 - categoryId filters, an unknown one is 404, a bad limit or cursor is 400, no token is 401`() {
         val id = publish(bearer("STUDENT"), title = "Desta categoria")
         listAll("?categoryId=$categoryId").andExpect { jsonPath("$.items[0].id") { value(id) } }

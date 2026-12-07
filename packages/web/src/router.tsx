@@ -39,7 +39,10 @@ export const routes: RouteObject[] = [
           { path: '/new', lazy: placeholder('Criar post') },
           { path: '/notifications', lazy: placeholder('Notificações') },
           { path: '/profile', lazy: async () => ({ Component: (await import('./pages/Profile')).Profile }) },
-          { path: '/posts/:postId', lazy: placeholder('Post') },
+          {
+            path: '/posts/:postId',
+            lazy: async () => ({ Component: (await import('./pages/PostPage')).PostPage }),
+          },
         ],
       },
       guarded('/moderation', 'Moderação'),

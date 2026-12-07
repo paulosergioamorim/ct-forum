@@ -65,6 +65,7 @@ New: nothing - read only (the contract of `listPosts` and three fields of `PostS
 | --- | --- | --- | --- | --- |
 | `GET /api/v1/posts` | `sort` (`new`, `top` or `hot`; default `new`), `period` (default `week`), `categoryId` (optional), `cursor`, `limit` (1-50, default 20) | `FeedPage`: `items[]` of `PostSummary` (now with `commentCount`, `attachmentCount`, `preview`), `nextCursor` | `200`, `400` (`validation_failed`, `invalid_cursor`), `404` (`category_not_found` when `categoryId` names none), `401` without a token | any logged-in user; no token gets 401 |
 | `GET /api/v1/categories/{categoryId}/posts` | as today | `PostSummary` gains the same three fields | `200`, `400`, `404`, `401` as today | as today |
+| `GET /api/v1/posts/{id}` | as today | `PostResponse` gains `commentCount` (comments in any state; required), for the heading "N comentários" | `200`, `404`, `401` as today | as today |
 
 ## Landing
 
@@ -72,6 +73,7 @@ New: nothing - read only (the contract of `listPosts` and three fields of `PostS
 | --- | --- | --- |
 | 1. The feed contract (AD-072) | `GET /api/v1/posts?sort=top&period=week&categoryId=<uuid>&cursor=...&limit=20`, `operationId: listPosts`, tag `posts`; `PostSummary.commentCount: int`, `attachmentCount: int`, `preview: string`, all `required` | one `GET /posts` that replaces `/categories/{id}/posts`: it would break the consumed route and its tests; a stored `comment_count` column: a backfill and a second writer of the number, where one grouped statement per page already answers |
 
+- Added while building S2: `PostResponse.commentCount: int`, required, so the Post's heading does not depend on how many pages of comments are loaded (AD-072); the alternative, counting the loaded comments, is wrong while `nextCursor` is not null
 - Nothing else in this change is hard to reverse: the screens, the `src/lib` modules and the URL parameters `cat` and `sort` can be renamed in a diff.
 
 ## Criteria

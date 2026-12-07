@@ -4295,9 +4295,13 @@
             "items" : {
               "$ref" : "#/components/schemas/PostAttachmentResponse"
             }
+          },
+          "commentCount" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "attachments", "author", "body", "categoryId", "createdAt", "editedAt", "id", "myVote", "score", "status", "title" ]
+        "required" : [ "attachments", "author", "body", "categoryId", "commentCount", "createdAt", "editedAt", "id", "myVote", "score", "status", "title" ]
       },
       "CreateAttachmentRequest" : {
         "type" : "object",
