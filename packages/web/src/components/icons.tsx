@@ -113,3 +113,13 @@ export const ArrowLeftIcon = () => (
     <path d="M20 12H4M11 5l-7 7 7 7" />
   </Icon>
 )
+export const FlagIcon = () => (
+  <Icon size={18} fill>
+    <path d="M4 22V3M4 4h15l-3 4 3 4H4z" />
+  </Icon>
+)
+export const CloseIcon = () => (
+  <Icon size={18} strokeWidth={2.4}>
+    <path d="M5 5l14 14M19 5L5 19" />
+  </Icon>
+)

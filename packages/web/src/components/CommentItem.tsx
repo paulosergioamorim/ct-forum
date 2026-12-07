@@ -4,6 +4,7 @@ import { badgesOf, indentLevel, placeholderOf } from '../lib/commentTree'
 import { categoryTone } from '../lib/feedParams'
 import { relativeTime } from '../lib/relativeTime'
 import { Markdown } from './Markdown'
+import { ReportButton } from './ReportSheet'
 
 const INDENT = ['pl-0', 'pl-4', 'pl-8'] as const
 const BAR = ['border-l-primary', 'border-l-destructive', 'border-l-highlight'] as const
@@ -54,6 +55,14 @@ export function CommentItem({ comment, postAuthorId, viewerId }: Props) {
         ) : (
           <div className="pb-2 text-[15px] leading-snug font-medium">
             <Markdown>{comment.body ?? ''}</Markdown>
+          </div>
+        )}
+        {comment.status === 'ACTIVE' && !isMine && (
+          <div className="flex justify-end pb-1">
+            <ReportButton
+              target={{ kind: 'comment', id: comment.id, quote: comment.body ?? '' }}
+              ariaLabel={`Denunciar comentário de @${nickname ?? 'usuário removido'}`}
+            />
           </div>
         )}
       </div>

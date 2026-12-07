@@ -8,6 +8,7 @@ import { CommentItem } from '../components/CommentItem'
 import { ArrowLeftIcon } from '../components/icons'
 import { Markdown } from '../components/Markdown'
 import { QueryState } from '../components/QueryState'
+import { ReportButton } from '../components/ReportSheet'
 import { Button, buttonVariants } from '../components/ui/button'
 import { useNearEnd } from '../components/useNearEnd'
 import { cn } from '../lib/cn'
@@ -115,6 +116,14 @@ export function PostPage() {
                     <span className="sr-only">Pontuação </span>
                     {data.score}
                   </span>
+                  {data.status === 'ACTIVE' && !(me && data.author?.id === me.id) && (
+                    <ReportButton
+                      className="ml-auto"
+                      target={{ kind: 'post', id: data.id, quote: data.title ?? '' }}
+                      ariaLabel="Denunciar post"
+                      label="Denunciar"
+                    />
+                  )}
                 </div>
               </article>
             )
