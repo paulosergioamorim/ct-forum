@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import type { CommentResponse } from '../api/generated/types/CommentResponse'
 import { cn } from '../lib/cn'
 import { badgesOf, indentLevel, placeholderOf } from '../lib/commentTree'
 import { categoryTone } from '../lib/feedParams'
 import { relativeTime } from '../lib/relativeTime'
+import { CommentEditor } from './Editors'
 import { Markdown } from './Markdown'
+import { OwnerMenu } from './OwnerMenu'
 import { ReportButton } from './ReportSheet'
 import { VoteBox } from './VoteBox'
 
@@ -14,6 +17,7 @@ type Props = { comment: CommentResponse; postAuthorId?: string; viewerId?: strin
 
 /** One comment of the tree, as the prototype's `Post` draws it. */
 export function CommentItem({ comment, postAuthorId, viewerId }: Props) {
+  const [editing, setEditing] = useState(false)
   const level = indentLevel(comment.depth)
   const { isPostAuthor, isMine } = badgesOf(comment.author, postAuthorId, viewerId)
   const nickname = comment.author?.nickname
@@ -47,7 +51,15 @@ export function CommentItem({ comment, postAuthorId, viewerId }: Props) {
               você
             </span>
           )}
-          <span className="font-mono text-xs text-muted-foreground">{relativeTime(comment.createdAt)}</span>
+          <span className="font-mono text-xs text-muted-foreground">
+            {relativeTime(comment.createdAt)}
+            {comment.editedAt && ' · editado'}
+          </span>
+          {isMine && comment.status === 'ACTIVE' && (
+            <div className="ml-auto">
+              <OwnerMenu kind="comment" id={comment.id} onEdit={() => setEditing(true)} />
+            </div>
+          )}
         </div>
         {placeholder ? (
           <p className="mt-0.5 mb-2.5 font-mono text-[13px] font-bold text-muted-foreground line-through">
@@ -55,9 +67,13 @@ export function CommentItem({ comment, postAuthorId, viewerId }: Props) {
           </p>
         ) : (
           <>
-            <div className="text-[15px] leading-snug font-medium">
-              <Markdown>{comment.body ?? ''}</Markdown>
-            </div>
+            {editing ? (
+              <CommentEditor id={comment.id} body={comment.body ?? ''} onDone={() => setEditing(false)} />
+            ) : (
+              <div className="text-[15px] leading-snug font-medium">
+                <Markdown>{comment.body ?? ''}</Markdown>
+              </div>
+            )}
             <div className="-ml-0.5 flex items-center gap-2 pb-1">
               <VoteBox kind="comment" id={comment.id} score={comment.score} myVote={comment.myVote} />
               {comment.status === 'ACTIVE' && !isMine && (

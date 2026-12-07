@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { ResponseError } from '../api/client'
 import { useComments } from '../api/comments'
@@ -5,8 +6,10 @@ import { useGetMe } from '../api/generated/hooks/useGetMe'
 import { useGetPost } from '../api/generated/hooks/useGetPost'
 import { useListCategories } from '../api/generated/hooks/useListCategories'
 import { CommentItem } from '../components/CommentItem'
+import { PostEditor } from '../components/Editors'
 import { ArrowLeftIcon } from '../components/icons'
 import { Markdown } from '../components/Markdown'
+import { OwnerMenu } from '../components/OwnerMenu'
 import { QueryState } from '../components/QueryState'
 import { ReportButton } from '../components/ReportSheet'
 import { Button, buttonVariants } from '../components/ui/button'
@@ -25,6 +28,7 @@ export function PostPage() {
   const me = useGetMe().data
   const categories = useListCategories().data ?? []
   const comments = useComments(postId)
+  const [editing, setEditing] = useState(false)
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = comments
   const endRef = useNearEnd(() => {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
@@ -45,6 +49,9 @@ export function PostPage() {
             <ArrowLeftIcon />
           </Link>
           <h1 className="flex-1 text-[22px] font-semibold tracking-tight">Post</h1>
+          {post.data?.status === 'ACTIVE' && me && post.data.author?.id === me.id && (
+            <OwnerMenu kind="post" id={post.data.id} onEdit={() => setEditing(true)} />
+          )}
         </div>
 
         <QueryState query={post}>
@@ -86,6 +93,13 @@ export function PostPage() {
                     <p className="font-mono text-[13px] font-bold text-muted-foreground line-through">
                       {placeholder}
                     </p>
+                  ) : editing ? (
+                    <PostEditor
+                      id={data.id}
+                      title={data.title ?? ''}
+                      body={data.body ?? ''}
+                      onDone={() => setEditing(false)}
+                    />
                   ) : (
                     <>
                       <h2 className="text-[27px] leading-tight font-semibold tracking-tight">{data.title}</h2>
