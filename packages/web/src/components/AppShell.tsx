@@ -1,0 +1,95 @@
+import type { ReactNode } from 'react'
+import { NavLink, Outlet } from 'react-router'
+import { useGetMe } from '../api/generated/hooks/useGetMe'
+import { useGetUnreadNotificationCount } from '../api/generated/hooks/useGetUnreadNotificationCount'
+import { cn } from '../lib/cn'
+import { BellIcon, HomeIcon, PlusIcon, SearchIcon, UserIcon } from './icons'
+import { ThemeToggle } from './ThemeToggle'
+import { buttonVariants } from './ui/button'
+
+const destinations: { to: string; label: string; icon: ReactNode; end?: boolean; create?: boolean }[] = [
+  { to: '/', label: 'Início', icon: <HomeIcon />, end: true },
+  { to: '/search', label: 'Buscar', icon: <SearchIcon /> },
+  { to: '/new', label: 'Criar post', icon: <PlusIcon />, create: true },
+  { to: '/notifications', label: 'Notificações', icon: <BellIcon /> },
+  { to: '/profile', label: 'Perfil', icon: <UserIcon /> },
+]
+
+function Header() {
+  const { data: me } = useGetMe()
+  const { data: unread } = useGetUnreadNotificationCount()
+  const count = unread?.count ?? 0
+
+  return (
+    <header className="flex items-center gap-2.5 border-b border-border bg-card px-4 pt-3.5 pb-3 lg:col-span-2">
+      <div className="flex size-11 items-center justify-center border border-border bg-primary text-lg font-semibold tracking-tight text-primary-foreground shadow-1">
+        CT
+      </div>
+      <div className="flex-1 text-[26px] font-semibold tracking-tight">Fórum</div>
+      {me && <span className="sr-only font-mono text-sm font-bold sm:not-sr-only">@{me.nickname}</span>}
+      <ThemeToggle />
+      <NavLink
+        to="/notifications"
+        aria-label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'}
+        className={cn(buttonVariants({ size: 'icon' }), 'relative')}
+      >
+        <BellIcon size={20} />
+        {count > 0 && (
+          <span className="absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center border border-foreground bg-highlight px-1 font-mono text-[13px] font-bold text-highlight-foreground">
+            {count}
+          </span>
+        )}
+      </NavLink>
+    </header>
+  )
+}
+
+function Navigation() {
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className="flex h-19 items-center justify-around border-t border-border bg-card px-3 lg:row-start-2 lg:h-auto lg:flex-col lg:items-stretch lg:justify-start lg:gap-2 lg:border-t-0 lg:border-r lg:p-4"
+    >
+      {destinations.map(({ to, label, icon, end, create }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          aria-label={label}
+          className={({ isActive }) =>
+            cn(
+              'flex items-center justify-center gap-3 border-2 lg:justify-start lg:px-3',
+              create
+                ? 'size-15 border-foreground bg-primary text-primary-foreground shadow-1 lg:size-auto lg:min-h-12'
+                : 'size-13 lg:size-auto lg:min-h-12',
+              !create &&
+                (isActive
+                  ? 'border-foreground bg-highlight text-highlight-foreground'
+                  : 'border-transparent'),
+              create && isActive && 'bg-highlight text-highlight-foreground',
+            )
+          }
+        >
+          {icon}
+          <span aria-hidden="true" className="hidden font-semibold lg:inline">
+            {label}
+          </span>
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+export function AppShell() {
+  return (
+    <div className="grid h-dvh grid-rows-[auto_1fr_auto] overflow-hidden lg:grid-cols-[15rem_1fr] lg:grid-rows-[auto_1fr]">
+      <Header />
+      <main className="min-h-0 overflow-y-auto lg:col-start-2 lg:row-start-2">
+        <div className="w-full max-w-[72ch] p-4 lg:p-6">
+          <Outlet />
+        </div>
+      </main>
+      <Navigation />
+    </div>
+  )
+}

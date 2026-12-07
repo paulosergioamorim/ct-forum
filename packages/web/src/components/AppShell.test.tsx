@@ -1,0 +1,72 @@
+import { render, screen, within } from '@testing-library/react'
+import axe from 'axe-core'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { expect, test, vi } from 'vitest'
+import { AppShell } from './AppShell'
+
+vi.mock('../api/generated/hooks/useGetMe', () => ({
+  useGetMe: () => ({ data: { nickname: 'student', roles: ['STUDENT'] } }),
+}))
+vi.mock('../api/generated/hooks/useGetUnreadNotificationCount', () => ({
+  useGetUnreadNotificationCount: () => ({ data: { count: 3 } }),
+}))
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(
+    [{ element: <AppShell />, children: [{ path: '*', element: <h1>página</h1> }] }],
+    {
+      initialEntries: [path],
+    },
+  )
+  return render(<RouterProvider router={router} />)
+}
+
+const nav = () => within(screen.getByRole('navigation', { name: 'Navegação principal' }))
+
+test('the shell has the five destinations, in order, going to their routes', () => {
+  renderAt('/')
+  const links = nav().getAllByRole('link')
+  expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
+    'Início',
+    'Buscar',
+    'Criar post',
+    'Notificações',
+    'Perfil',
+  ])
+  expect(links.map((l) => l.getAttribute('href'))).toEqual([
+    '/',
+    '/search',
+    '/new',
+    '/notifications',
+    '/profile',
+  ])
+})
+
+test('Início is current on / only, never on /posts/abc', () => {
+  const { unmount } = renderAt('/')
+  expect(nav().getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBe('page')
+  unmount()
+  renderAt('/posts/abc')
+  expect(nav().getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBeNull()
+})
+
+test('the destination of the route is the current one', () => {
+  renderAt('/search')
+  expect(nav().getByRole('link', { name: 'Buscar' }).getAttribute('aria-current')).toBe('page')
+})
+
+test('the header shows the mark, the theme button, the notifications with their count and the nickname', () => {
+  renderAt('/')
+  expect(screen.getByText('CT')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Alternar tema claro e escuro' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Notificações, 3 não lidas' })).toBeTruthy()
+  expect(screen.getByText('@student')).toBeTruthy()
+})
+
+test('axe finds no critical or serious violation (contrast is checked in the browser)', async () => {
+  const { container } = renderAt('/')
+  const result = await axe.run(container, {
+    rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
+  })
+  expect(result.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toEqual([])
+})

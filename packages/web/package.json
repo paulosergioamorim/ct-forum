@@ -8,11 +8,14 @@
   "packageManager": "pnpm@12.26.0",
   "dependencies": {
     "@tanstack/react-query": "^5.108.6",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "oidc-client-ts": "^3.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-oidc-context": "^3.3.1",
     "react-router": "^8.5.3",
+    "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -23,6 +26,7 @@
     "@kubb/plugin-react-query": "^5.14.8",
     "@kubb/plugin-ts": "^6.0.10",
     "@kubb/plugin-zod": "^5.13.10",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
@@ -30,8 +34,10 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "jsdom": "^31.0.1",
     "kubb": "^5.33.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

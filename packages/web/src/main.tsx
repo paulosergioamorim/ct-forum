@@ -6,6 +6,8 @@ import { AuthProvider } from 'react-oidc-context'
 import { RouterProvider } from 'react-router/dom'
 import { configureClient } from './api/client'
 import { userManager } from './auth/oidc'
+import './index.css'
+import { themeStore } from './lib/themeStore'
 import { createTokenSource } from './lib/tokenSource'
 import { router } from './router'
 
@@ -23,6 +25,8 @@ configureClient({
     )
   },
 })
+
+themeStore.apply()
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 

@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The design prototype's tokens (AD-068), written once. Components use the utilities below, never a literal. */
+:root {
+  --background: #f0e6dc;
+  --card: #ffffff;
+  --foreground: #1a1a1b;
+  --muted-foreground: #6e5a4e;
+  --primary: #ff8f66;
+  --primary-foreground: #1a1a1b;
+  --border: rgb(26 26 27 / 0.28);
+  --highlight: #ffd635;
+  --highlight-foreground: #1a1a1b;
+  --destructive: #b83200;
+  --selected: #1a1a1b;
+  --selected-foreground: #ffffff;
+  --shadow-1: 0 1px 2px rgb(26 26 27 / 0.16), 0 2px 8px rgb(26 26 27 / 0.08);
+  --shadow-2: 0 1px 2px rgb(26 26 27 / 0.1), 0 10px 24px -8px rgb(26 26 27 / 0.22);
+}
+
+.dark {
+  --background: #0d0907;
+  --card: #1a1a1b;
+  --foreground: #f0e6dc;
+  --muted-foreground: #b8a99c;
+  --primary: #ff9a6e;
+  --primary-foreground: #0d0907;
+  --border: rgb(240 230 220 / 0.26);
+  --selected: #f0e6dc;
+  --selected-foreground: #0d0907;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
+  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 24px -8px rgb(0 0 0 / 0.7);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-border: var(--border);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-destructive: var(--destructive);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --font-sans: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+button,
+a {
+  transition: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--destructive);
+  outline-offset: 2px;
+}
