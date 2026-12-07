@@ -1,4 +1,4 @@
-import { toProblem } from './problem'
+import { toProblem } from '@/lib/problem'
 
 export const DETAILS_MAX = 300
 

@@ -6,7 +6,7 @@ import { CommentComposer } from './CommentComposer'
 
 type Callbacks = { onSuccess: () => void; onError: (error: unknown) => void }
 const mocks = vi.hoisted(() => ({ send: vi.fn() }))
-vi.mock('@/api/sendComment', () => ({ useSendComment: () => ({ pending: false, send: mocks.send }) }))
+vi.mock('./sendComment', () => ({ useSendComment: () => ({ pending: false, send: mocks.send }) }))
 
 function refused(status: number, code: string) {
   return new ResponseError({

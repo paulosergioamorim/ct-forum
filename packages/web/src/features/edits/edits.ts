@@ -10,8 +10,8 @@ import {
   applyPostEditToPages,
   type CommentPatch,
   type PostPatch,
-} from '@/lib/editCache'
-import { editFailure } from '@/lib/editRules'
+} from './editCache'
+import { editFailure } from './editRules'
 
 // The cache keys of `feed.ts`, `comments.ts` and the generated `getPost` (spelled here as in `votes.ts`).
 const FEED = [{ url: '/api/v1/posts' }, 'feed']

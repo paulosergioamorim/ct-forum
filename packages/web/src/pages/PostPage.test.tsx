@@ -56,10 +56,12 @@ vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: mock
 vi.mock('@/api/generated/hooks/useListCategories', () => ({
   useListCategories: () => ({ data: categories }),
 }))
-vi.mock('@/api/comments', () => ({ useComments: () => mocks.comments }))
-vi.mock('@/api/sendComment', () => ({ useSendComment: () => ({ pending: false, send: vi.fn() }) }))
+vi.mock('@/features/comments/comments', () => ({ useComments: () => mocks.comments }))
+vi.mock('@/features/comments/sendComment', () => ({
+  useSendComment: () => ({ pending: false, send: vi.fn() }),
+}))
 // the vote is the subject of VoteBox.test.tsx; here it only needs to exist
-vi.mock('@/api/votes', () => ({
+vi.mock('@/features/votes/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
 }))
 

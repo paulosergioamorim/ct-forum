@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { ResponseError } from '@/api/client'
 import type { CommentResponse } from '@/api/generated/types/CommentResponse'
-import { CommentItem } from './CommentItem'
+import { CommentItem } from '@/features/comments'
 import { PostEditor } from './Editors'
 import { OwnerMenu } from './OwnerMenu'
 
@@ -45,7 +45,7 @@ vi.mock('@/api/generated/hooks/useDeleteComment', async () => {
   }
 })
 // the vote is not the subject here
-vi.mock('@/api/votes', () => ({
+vi.mock('@/features/votes/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
 }))
 

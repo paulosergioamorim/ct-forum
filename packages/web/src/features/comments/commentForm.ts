@@ -1,4 +1,4 @@
-import { toProblem } from './problem'
+import { toProblem } from '@/lib/problem'
 
 export const COMMENT_MAX = 5000
 export const TOO_LONG_MESSAGE = 'No máximo 5000 caracteres.'

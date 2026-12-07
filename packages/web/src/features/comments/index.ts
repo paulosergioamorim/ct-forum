@@ -1,0 +1,5 @@
+export { CommentComposer, type ReplyTarget } from './CommentComposer'
+export { CommentItem } from './CommentItem'
+export { uniqueById } from './commentCache'
+export { useComments } from './comments'
+export { flatten, formatSize, placeholderOf } from './commentTree'

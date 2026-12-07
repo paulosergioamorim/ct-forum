@@ -1,4 +1,4 @@
-import { toProblem } from './problem'
+import { toProblem } from '@/lib/problem'
 
 export const TITLE_MIN = 3
 export const TITLE_MAX = 150

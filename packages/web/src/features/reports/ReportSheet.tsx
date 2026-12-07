@@ -11,7 +11,7 @@ import {
   type ReportReason,
   reportErrorMessage,
   validate,
-} from '@/lib/reportForm'
+} from './reportForm'
 
 export type ReportTarget = { kind: 'post' | 'comment'; id: string; quote: string }
 

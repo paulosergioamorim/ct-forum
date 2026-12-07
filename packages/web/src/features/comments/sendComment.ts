@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCreateComment } from '@/api/generated/hooks/useCreateComment'
 import type { CommentResponse } from '@/api/generated/types/CommentResponse'
-import { addComment, countComment } from '@/lib/commentCache'
+import { addComment, countComment } from './commentCache'
 
 // Keys as in `votes.ts`: the comment pages and the generated `getPost`.
 const COMMENTS = [{ url: '/api/v1/posts/comments' }]

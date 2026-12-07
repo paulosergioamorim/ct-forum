@@ -3,7 +3,7 @@ import { useRemoveCommentVote } from '@/api/generated/hooks/useRemoveCommentVote
 import { useRemovePostVote } from '@/api/generated/hooks/useRemovePostVote'
 import { useVoteComment } from '@/api/generated/hooks/useVoteComment'
 import { useVotePost } from '@/api/generated/hooks/useVotePost'
-import { applyVoteToPages, applyVoteToTree, type Voted } from '@/lib/voteCache'
+import { applyVoteToPages, applyVoteToTree, type Voted } from './voteCache'
 
 export type VoteKind = 'post' | 'comment'
 

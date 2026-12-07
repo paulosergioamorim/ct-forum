@@ -111,14 +111,16 @@ The alias, the boundary checks and the shared folders (`components/ui`, `layouts
 9. The system SHALL hold the files of `features/auth` and `features/theme` (Shape table) under those folders, each with an `index.ts`, and nothing outside imports their internals
 10. WHEN `pnpm check` runs THEN it SHALL pass with the same tests, none removed or weakened
 
-### S3: votes, feed, edits, reports (P1)
+### S3: votes, feed, edits, reports, comments (P1)
+
+(`features/comments` moved here from S4: its `CommentItem` imports the four others, so the boundary check cannot pass without it.)
 
 11. The system SHALL hold the files of `features/votes`, `features/feed`, `features/edits` and `features/reports` under those folders, each with an `index.ts`
 12. WHEN `pnpm check` runs THEN it SHALL pass with the same tests, none removed or weakened
 
-### S4: comments, new-post, pages (P1)
+### S4: new-post, pages (P1)
 
-13. The system SHALL hold the files of `features/comments` and `features/new-post` under those folders, each with an `index.ts`
+13. The system SHALL hold the files of `features/comments` (S3) and `features/new-post` under those folders, each with an `index.ts`
 14. The system SHALL leave under `pages/` only one file per route (plus `Placeholder`) and their tests, each still loaded with `lazy: () => import(...)`
 15. The system SHALL leave `src/lib` with no file named after a single feature's domain
 16. WHEN `pnpm check` runs THEN it SHALL pass with the same tests, none removed or weakened, and `fallow architecture` SHALL report no cycle and no breach

@@ -1,10 +1,10 @@
 import { Link, useLocation } from 'react-router'
 import type { PostSummary } from '@/api/generated/types/PostSummary'
 import { CommentIcon, PaperclipIcon } from '@/components/ui/icons'
+import { VoteBox } from '@/features/votes'
 import { cn } from '@/lib/cn'
-import { attachmentsLabel, categoryTone, commentsLabel } from '@/lib/feedParams'
 import { relativeTime } from '@/lib/relativeTime'
-import { VoteBox } from './VoteBox'
+import { attachmentsLabel, categoryTone, commentsLabel } from './feedParams'
 
 type Props = { post: PostSummary; category?: { name: string; slug: string } }
 

@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useVote, type VoteKind } from '@/api/votes'
 import { VoteDownIcon, VoteUpIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/cn'
 import { toProblem } from '@/lib/problem'
-import { isContentRemoved, type VoteValue, voteAction, voteRefusal } from '@/lib/voteAction'
+import { isContentRemoved, type VoteValue, voteAction, voteRefusal } from './voteAction'
+import { useVote, type VoteKind } from './votes'
 
 type Props = { kind: VoteKind; id: string; score: number; myVote: number }
 
