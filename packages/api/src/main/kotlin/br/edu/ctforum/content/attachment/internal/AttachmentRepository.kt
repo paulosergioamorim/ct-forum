@@ -16,6 +16,13 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     /** Every file of this owner, oldest first. */
     fun findByOwnerSubOrderById(ownerSub: UUID): List<Attachment>
 
+    /** `[post id, count]` of the files of each post in [postIds] that are in one of [statuses]. */
+    @Query("SELECT a.postId, count(a) FROM Attachment a WHERE a.postId IN :postIds AND a.status IN :statuses GROUP BY a.postId")
+    fun countByPosts(
+        postIds: Collection<UUID>,
+        statuses: Collection<AttachmentStatus>,
+    ): List<Array<Any>>
+
     /** The files a post has in some states, in their order. */
     @Query(
         """

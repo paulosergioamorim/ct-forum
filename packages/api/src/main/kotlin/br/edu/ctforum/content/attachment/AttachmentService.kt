@@ -47,6 +47,9 @@ interface AttachmentService {
     /** The files on a post, in their order, each with a download url valid for 5 minutes. One statement. */
     fun ofPost(postId: UUID): List<AttachmentDto>
 
+    /** How many files each of [postIds] has on it; a post with none is absent from the map. One statement. */
+    fun countsOfPosts(postIds: Collection<UUID>): Map<UUID, Int>
+
     /**
      * Every file of [ownerSub] that still has a row, in any state, oldest first. One that is on a post, ready or retained
      * carries a download url valid for 5 minutes. One statement.

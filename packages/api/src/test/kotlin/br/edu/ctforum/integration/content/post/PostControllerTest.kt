@@ -285,6 +285,29 @@ class PostControllerTest {
         mvc.get("/api/v1/categories/$categoryId/posts").andExpect { status { isUnauthorized() } }
     }
 
+    private fun listAll(query: String = "") = mvc.get("/api/v1/posts$query") { header("Authorization", reader) }
+
+    @Test
+    fun `web-feed-post criteria 1-3 - the list without a category answers 200 with PostSummary that carry the counts and the preview`() {
+        val id = publish(bearer("STUDENT"), title = "Para todos")
+        listAll().andExpect {
+            status { isOk() }
+            jsonPath("$.items[?(@.id == '$id')].commentCount") { value(0) }
+            jsonPath("$.items[?(@.id == '$id')].attachmentCount") { value(0) }
+            jsonPath("$.items[?(@.id == '$id')].preview") { value("corpo") }
+        }
+    }
+
+    @Test
+    fun `web-feed-post criterion 2 - categoryId filters, an unknown one is 404, a bad limit or cursor is 400, no token is 401`() {
+        val id = publish(bearer("STUDENT"), title = "Desta categoria")
+        listAll("?categoryId=$categoryId").andExpect { jsonPath("$.items[0].id") { value(id) } }
+        listAll("?categoryId=${UUID.randomUUID()}").isProblem(404, "category_not_found")
+        listAll("?limit=51").isProblem(400, "validation_failed")
+        listAll("?cursor=xx").isProblem(400, "invalid_cursor")
+        mvc.get("/api/v1/posts").andExpect { status { isUnauthorized() } }
+    }
+
     @Test
     fun `criterion 19 - limit between 1 and 50 is accepted, outside it is 400 validation_failed`() {
         repeat(3) { publish(bearer("STUDENT"), title = "Post $it") }

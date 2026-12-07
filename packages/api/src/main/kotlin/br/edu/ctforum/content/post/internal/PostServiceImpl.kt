@@ -171,7 +171,7 @@ class PostServiceImpl(
      */
     @Transactional(readOnly = true)
     fun feed(
-        categoryId: UUID,
+        categoryId: UUID?,
         viewerSub: UUID,
         sort: FeedSort,
         period: String,
@@ -180,7 +180,7 @@ class PostServiceImpl(
     ): FeedPage {
         if (limit !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
         if (period !in PERIODS) throw validation("period must be one of ${PERIODS.joinToString()}.")
-        categories.requireExists(categoryId)
+        categoryId?.let { categories.requireExists(it) }
         val page = PageRequest.ofSize(limit + 1)
         val found =
             when (sort) {
@@ -191,52 +191,65 @@ class PostServiceImpl(
         val items = found.take(limit)
         val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
         val mine = myVotes(viewerSub, items)
+        val ids = items.map { it.getId() }
+        val commentCounts = posts.countCommentsOf(ids).associate { (post, count) -> post as UUID to (count as Long).toInt() }
+        val attachmentCounts = attachments.countsOfPosts(ids)
         return FeedPage(
-            items = items.map { it.toResponse(authors, mine[it.id] ?: 0).toSummary() },
+            items =
+                items.map {
+                    it.toResponse(authors, mine[it.id] ?: 0).toSummary(
+                        commentCount = commentCounts[it.getId()] ?: 0,
+                        attachmentCount = attachmentCounts[it.getId()] ?: 0,
+                        preview = if (policy.isVisible(it.status)) markdown.preview(markdown.plainText(it.body)) else "",
+                    )
+                },
             nextCursor = if (found.size > limit) nextCursor(sort, items.last()) else null,
         )
     }
 
     private fun findNew(
-        categoryId: UUID,
+        categoryId: UUID?,
         cursor: String?,
         page: Pageable,
     ): List<Post> {
         val before = cursor?.let { FeedCursor.decode(it) }
-        return if (before == null) {
-            posts.findByCategoryIdAndStatusOrderByIdDesc(categoryId, ContentStatus.ACTIVE, page)
-        } else {
-            posts.findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(categoryId, ContentStatus.ACTIVE, before, page)
+        return when {
+            categoryId == null && before == null -> posts.findByStatusOrderByIdDesc(ContentStatus.ACTIVE, page)
+            categoryId == null -> posts.findByStatusAndIdLessThanOrderByIdDesc(ContentStatus.ACTIVE, requireNotNull(before), page)
+            before == null -> posts.findByCategoryIdAndStatusOrderByIdDesc(categoryId, ContentStatus.ACTIVE, page)
+            else -> posts.findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(categoryId, ContentStatus.ACTIVE, before, page)
         }
     }
 
     /** Score descending, then newest first, inside the period (criterion 21); `month` is 30 days. */
     private fun findTop(
-        categoryId: UUID,
+        categoryId: UUID?,
         period: String,
         cursor: String?,
         page: Pageable,
     ): List<Post> {
         val since = PERIOD_DAYS[period]?.let { Instant.now().minus(it, ChronoUnit.DAYS) } ?: Instant.EPOCH
         val after = cursor?.let { FeedCursor.decodeTop(it) }
-        return if (after == null) {
-            posts.findTop(categoryId, ContentStatus.ACTIVE, since, page)
-        } else {
-            posts.findTopAfter(categoryId, ContentStatus.ACTIVE, since, after.first, after.second, page)
+        return when {
+            categoryId == null && after == null -> posts.findTopOfAll(ContentStatus.ACTIVE, since, page)
+            categoryId == null -> posts.findTopOfAllAfter(ContentStatus.ACTIVE, since, requireNotNull(after).first, after.second, page)
+            after == null -> posts.findTop(categoryId, ContentStatus.ACTIVE, since, page)
+            else -> posts.findTopAfter(categoryId, ContentStatus.ACTIVE, since, after.first, after.second, page)
         }
     }
 
     /** `hot_rank` descending, then newest first (AD-045); `period` does not apply. */
     private fun findHot(
-        categoryId: UUID,
+        categoryId: UUID?,
         cursor: String?,
         page: Pageable,
     ): List<Post> {
         val after = cursor?.let { FeedCursor.decodeHot(it) }
-        return if (after == null) {
-            posts.findHot(categoryId, ContentStatus.ACTIVE, page)
-        } else {
-            posts.findHotAfter(categoryId, ContentStatus.ACTIVE, after.first, after.second, page)
+        return when {
+            categoryId == null && after == null -> posts.findHotOfAll(ContentStatus.ACTIVE, page)
+            categoryId == null -> posts.findHotOfAllAfter(ContentStatus.ACTIVE, requireNotNull(after).first, after.second, page)
+            after == null -> posts.findHot(categoryId, ContentStatus.ACTIVE, page)
+            else -> posts.findHotAfter(categoryId, ContentStatus.ACTIVE, after.first, after.second, page)
         }
     }
 
@@ -367,4 +380,8 @@ private const val MAX_QUERY = 100
 private val PERIODS = setOf("day", "week", "month", "all")
 private val PERIOD_DAYS = mapOf("day" to 1L, "week" to 7L, "month" to 30L)
 
-private fun PostResponse.toSummary() = PostSummary(id, categoryId, title, author, score, myVote, status, createdAt, editedAt)
+private fun PostResponse.toSummary(
+    commentCount: Int,
+    attachmentCount: Int,
+    preview: String,
+) = PostSummary(id, categoryId, title, author, score, myVote, status, createdAt, editedAt, commentCount, attachmentCount, preview)

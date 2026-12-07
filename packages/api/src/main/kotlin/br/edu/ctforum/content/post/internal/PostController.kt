@@ -55,7 +55,10 @@ data class PostResponse(
     val attachments: List<PostAttachmentResponse>,
 )
 
-/** A post in a list: the `Post` without `body` and `attachments`. */
+/**
+ * A post in a list: the `Post` without `body` and `attachments`, with how many comments (in any state) and files it
+ * has and [preview], the first 200 characters of the body as plain text (empty when it has no body).
+ */
 data class PostSummary(
     val id: UUID,
     val categoryId: UUID,
@@ -66,6 +69,9 @@ data class PostSummary(
     val status: ContentStatus,
     val createdAt: Instant,
     val editedAt: Instant?,
+    val commentCount: Int,
+    val attachmentCount: Int,
+    val preview: String,
 )
 
 /** [nextCursor] is null on the last page. */
@@ -175,6 +181,27 @@ class PostController(
     fun feed(
         @PathVariable categoryId: UUID,
         @AuthenticationPrincipal jwt: Jwt,
+        @Parameter(schema = Schema(allowableValues = ["new", "top", "hot"], defaultValue = "new"))
+        @RequestParam(required = false)
+        sort: String?,
+        @Parameter(schema = Schema(allowableValues = ["day", "week", "month", "all"], defaultValue = "week"))
+        @RequestParam(required = false) period: String?,
+        @RequestParam(required = false) cursor: String?,
+        @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
+        @RequestParam(required = false) limit: Int?,
+    ): FeedPage = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), period ?: "week", cursor, limit ?: 20)
+
+    @GetMapping("/posts", produces = ["application/json"])
+    @Operation(operationId = "listPosts", tags = ["posts"])
+    @ResponseStatus(HttpStatus.OK)
+    @ApiResponse(
+        responseCode = "400",
+        description = "Bad `limit`, `sort` or `period` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
+    )
+    @ApiResponse(responseCode = "404", description = "`categoryId` names no category (code `category_not_found`)")
+    fun list(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestParam(required = false) categoryId: UUID?,
         @Parameter(schema = Schema(allowableValues = ["new", "top", "hot"], defaultValue = "new"))
         @RequestParam(required = false)
         sort: String?,

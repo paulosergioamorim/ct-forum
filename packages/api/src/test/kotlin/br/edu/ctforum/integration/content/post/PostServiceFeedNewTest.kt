@@ -213,8 +213,8 @@ class PostServiceFeedNewTest {
                 .toSet()
                 .size,
         )
-        // category exists + posts + authors (one batch) + the reader's votes (one batch)
-        assertEquals(4, onePost)
+        // category exists + posts + authors, the reader's votes, comment counts and file counts (one batch each)
+        assertEquals(6, onePost)
         assertEquals(onePost, twentyPosts)
     }
 }

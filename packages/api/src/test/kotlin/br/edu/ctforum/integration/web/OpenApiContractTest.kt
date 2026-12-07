@@ -118,7 +118,7 @@ class OpenApiContractTest {
     fun `openapi-codegen criterion 1 - every operation declares its success status and the body it sends`() {
         val spec = spec()
         val operations = operations(spec)
-        assertEquals(44, operations.size)
+        assertEquals(45, operations.size)
         operations.forEach { (name, op) ->
             val success = op["responses"].properties().filter { it.key.startsWith("2") }
             assertEquals(1, success.size, "$name declares one success status")
@@ -215,6 +215,7 @@ class OpenApiContractTest {
             mapOf(
                 "post /api/v1/categories/{categoryId}/posts" to ("createPost" to "posts"),
                 "get /api/v1/categories/{categoryId}/posts" to ("listCategoryPosts" to "posts"),
+                "get /api/v1/posts" to ("listPosts" to "posts"),
                 "get /api/v1/posts/search" to ("searchPosts" to "posts"),
                 "get /api/v1/posts/{id}" to ("getPost" to "posts"),
                 "patch /api/v1/posts/{id}" to ("updatePost" to "posts"),

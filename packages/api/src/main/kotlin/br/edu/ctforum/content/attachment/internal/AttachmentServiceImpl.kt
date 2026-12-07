@@ -132,6 +132,14 @@ class AttachmentServiceImpl(
     override fun evidenceOfPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, EVIDENCE).map { it.toDto() }
 
     @Transactional(readOnly = true)
+    override fun countsOfPosts(postIds: Collection<UUID>): Map<UUID, Int> =
+        if (postIds.isEmpty()) {
+            emptyMap()
+        } else {
+            attachments.countByPosts(postIds, ON_POST).associate { (post, count) -> post as UUID to (count as Long).toInt() }
+        }
+
+    @Transactional(readOnly = true)
     override fun ofPost(postId: UUID): List<AttachmentDto> = attachments.findOfPost(postId, ON_POST).map { it.toDto() }
 
     @Transactional(readOnly = true)

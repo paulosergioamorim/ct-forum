@@ -90,6 +90,79 @@ interface PostRepository : JpaRepository<Post, UUID> {
         page: Pageable,
     ): List<Post>
 
+    /**
+     * `[post id, count]` of the comments of each post in [postIds], in any state: the ones its tree shows. A read only
+     * query on the table of `content.comment`, which `PostServiceImpl` cannot ask through `CommentService` without a
+     * cycle between the two services (as AD-021 section 3 does for the table of `profile`).
+     */
+    @Query(value = "SELECT post_id, count(*) FROM comment WHERE post_id IN (:postIds) GROUP BY post_id", nativeQuery = true)
+    fun countCommentsOf(
+        @Param("postIds") postIds: Collection<UUID>,
+    ): List<Array<Any>>
+
+    /** The feed over every category, `new`, first page. */
+    fun findByStatusOrderByIdDesc(
+        status: ContentStatus,
+        page: Pageable,
+    ): List<Post>
+
+    fun findByStatusAndIdLessThanOrderByIdDesc(
+        status: ContentStatus,
+        before: UUID,
+        page: Pageable,
+    ): List<Post>
+
+    /** The feed over every category, `top`, first page. */
+    @Query(
+        """
+            SELECT p FROM Post p
+            WHERE p.status = :status AND p.createdAt >= :since
+            ORDER BY p.score DESC, p.id DESC
+        """,
+    )
+    fun findTopOfAll(
+        @Param("status") status: ContentStatus,
+        @Param("since") since: Instant,
+        page: Pageable,
+    ): List<Post>
+
+    @Query(
+        """
+            SELECT p FROM Post p
+            WHERE p.status = :status AND p.createdAt >= :since
+                AND (p.score < :score OR (p.score = :score AND p.id < :id))
+            ORDER BY p.score DESC, p.id DESC
+        """,
+    )
+    fun findTopOfAllAfter(
+        @Param("status") status: ContentStatus,
+        @Param("since") since: Instant,
+        @Param("score") score: Int,
+        @Param("id") id: UUID,
+        page: Pageable,
+    ): List<Post>
+
+    /** The feed over every category, `hot`, first page. */
+    @Query("SELECT p FROM Post p WHERE p.status = :status ORDER BY p.hotRank DESC, p.id DESC")
+    fun findHotOfAll(
+        @Param("status") status: ContentStatus,
+        page: Pageable,
+    ): List<Post>
+
+    @Query(
+        """
+            SELECT p FROM Post p
+            WHERE p.status = :status AND (p.hotRank < :rank OR (p.hotRank = :rank AND p.id < :id))
+            ORDER BY p.hotRank DESC, p.id DESC
+        """,
+    )
+    fun findHotOfAllAfter(
+        @Param("status") status: ContentStatus,
+        @Param("rank") rank: Double,
+        @Param("id") id: UUID,
+        page: Pageable,
+    ): List<Post>
+
     /** Every post of this author, in any state, oldest first. */
     fun findByAuthorSubOrderById(authorSub: UUID): List<Post>
 
