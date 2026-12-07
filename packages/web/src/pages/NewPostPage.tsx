@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useCreatePost } from '../api/generated/hooks/useCreatePost'
 import { useGetMe } from '../api/generated/hooks/useGetMe'
 import { useListCategories } from '../api/generated/hooks/useListCategories'
 import type { PostResponse } from '../api/generated/types/PostResponse'
+import { uploadAttachment } from '../api/uploadAttachment'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { CloseIcon } from '../components/icons'
+import { CloseIcon, PlusIcon } from '../components/icons'
 import { QueryState } from '../components/QueryState'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Button, buttonVariants } from '../components/ui/button'
@@ -21,6 +22,18 @@ import {
   toRequest,
   validatePost,
 } from '../lib/newPostForm'
+import {
+  ACCEPTED_TYPES,
+  admit,
+  badgeOf,
+  contentTypeOf,
+  formatFileSize,
+  LOCATION_NOTICE,
+  MAX_FILES,
+  ONE_VIDEO_MESSAGE,
+  type RowState,
+  uploadFailure,
+} from '../lib/uploadQueue'
 
 const POSTS = [{ url: '/api/v1/posts' }]
 const CATEGORY_POSTS = [{ url: '/api/v1/categories/:categoryId/posts' }]
@@ -29,6 +42,24 @@ const fieldClass =
   'border-2 border-foreground bg-card px-3.5 text-foreground shadow-1 placeholder:text-muted-foreground'
 const alertClass =
   'border border-border bg-forbidden px-2.5 py-1.5 font-mono text-[13px] font-bold text-foreground'
+
+type FileRow = {
+  key: number
+  name: string
+  size: number
+  type: string
+  state: RowState
+  pct: number
+  id?: string
+  error?: string
+  abort: AbortController
+}
+
+const badgeTone: Record<RowState, string> = {
+  ready: 'bg-cat-5',
+  uploading: 'bg-highlight',
+  error: 'bg-forbidden',
+}
 
 /** The Create post screen: the form, and after a 201 the "Publicado" card. */
 export function NewPostPage() {
@@ -83,25 +114,78 @@ function Form({
   const [tried, setTried] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
+  const [files, setFiles] = useState<FileRow[]>([])
+  const [videoMessage, setVideoMessage] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
+  const nextKey = useRef(0)
   const create = useCreatePost()
+
+  const patch = (key: number, change: Partial<FileRow>) =>
+    setFiles((rows) => rows.map((row) => (row.key === key ? { ...row, ...change } : row)))
+
+  function addFiles(picked: File[]) {
+    const { accepted, videoRefused } = admit(files, picked)
+    setVideoMessage(videoRefused)
+    const rows = accepted.map((file) => ({
+      file,
+      row: {
+        key: nextKey.current++,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        state: 'uploading' as RowState,
+        pct: 0,
+        abort: new AbortController(),
+      },
+    }))
+    setFiles((current) => [...current, ...rows.map(({ row }) => row)])
+    for (const { file, row } of rows) {
+      uploadAttachment(
+        { name: file.name, contentType: contentTypeOf(file), blob: file },
+        (pct) => patch(row.key, { pct }),
+        row.abort.signal,
+      ).then(
+        (id) => patch(row.key, { state: 'ready', pct: 100, id }),
+        (error) => {
+          if (!row.abort.signal.aborted) patch(row.key, { state: 'error', error: uploadFailure(error) })
+        },
+      )
+    }
+  }
+
+  function removeFile(row: FileRow) {
+    row.abort.abort()
+    setFiles((rows) => rows.filter((other) => other.key !== row.key))
+    setVideoMessage(false)
+  }
+
+  const uploading = files.some((row) => row.state === 'uploading')
+  const ready = files.filter((row) => row.state === 'ready')
+  const full = files.length >= MAX_FILES
 
   const draft = { categoryId, title, body }
   const errors: Errors = tried ? validatePost(draft) : {}
   const leave = () => void navigate('/')
-  const close = () => (isDirty(draft, 0) ? setAsking(true) : leave())
+  const close = () => (isDirty(draft, files.length) ? setAsking(true) : leave())
 
   function publish() {
     setTried(true)
     setMessage(null)
-    if (create.isPending || Object.keys(validatePost(draft)).length > 0 || !categoryId) return
+    if (create.isPending || uploading || Object.keys(validatePost(draft)).length > 0 || !categoryId) return
     const chosen = categories.data?.find((c) => c.id === categoryId)
     create.mutate(
-      { path: { categoryId }, body: toRequest({ categoryId, title, body }, []) },
+      {
+        path: { categoryId },
+        body: toRequest(
+          { categoryId, title, body },
+          ready.flatMap((row) => (row.id ? [row.id] : [])),
+        ),
+      },
       {
         onSuccess: (post) => {
           void queryClient.invalidateQueries({ queryKey: POSTS })
           void queryClient.invalidateQueries({ queryKey: CATEGORY_POSTS })
-          onPublished(post, chosen?.name ?? '', 0)
+          onPublished(post, chosen?.name ?? '', ready.length)
         },
         onError: (error) => setMessage(postRefusal(error)),
       },
@@ -204,6 +288,84 @@ function Form({
         </p>
       </div>
 
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-baseline justify-between">
+          <span className="font-mono text-[13px] font-bold">
+            4. Anexos <span className="font-normal">(opcional)</span>
+          </span>
+          <span className="font-mono text-xs text-muted-foreground">
+            {files.length}/{MAX_FILES} · 1 vídeo no máximo
+          </span>
+        </div>
+        {files.map((row) => (
+          <div key={row.key} className="flex flex-col border border-border bg-card">
+            <div className="flex items-center gap-2.5 py-2 pr-2 pl-3">
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="truncate font-mono text-sm font-bold">{row.name}</div>
+                <div className="font-mono text-xs text-muted-foreground">{formatFileSize(row.size)}</div>
+              </div>
+              <span
+                className={cn(
+                  'border border-foreground px-2 py-0.5 font-mono text-xs font-bold tracking-wide text-cat-foreground uppercase',
+                  badgeTone[row.state],
+                )}
+              >
+                {badgeOf(row)}
+              </span>
+              <Button size="icon" aria-label={`Remover ${row.name}`} onClick={() => removeFile(row)}>
+                <CloseIcon />
+              </Button>
+            </div>
+            {row.state === 'uploading' && (
+              <div
+                role="progressbar"
+                aria-label={`Envio de ${row.name}`}
+                aria-valuenow={row.pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="h-3 border-t border-border bg-background"
+              >
+                <div className="h-full bg-primary" style={{ width: `${row.pct}%` }} />
+              </div>
+            )}
+            {row.state === 'error' && (
+              <p
+                role="alert"
+                className="border-t border-border bg-forbidden px-3 py-2 font-mono text-xs font-bold text-cat-foreground"
+              >
+                {row.error}
+              </p>
+            )}
+          </div>
+        ))}
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          hidden
+          accept={ACCEPTED_TYPES.join(',')}
+          aria-label="Arquivos"
+          onChange={(event) => {
+            addFiles([...(event.target.files ?? [])])
+            event.target.value = ''
+          }}
+        />
+        <Button
+          className="h-12 border-dashed bg-transparent shadow-none"
+          disabled={full}
+          onClick={() => picker.current?.click()}
+        >
+          {!full && <PlusIcon />}
+          {full ? 'Limite de 5 anexos atingido' : 'Adicionar arquivo'}
+        </Button>
+        {videoMessage && (
+          <p role="alert" className="font-mono text-xs font-bold text-destructive">
+            {ONE_VIDEO_MESSAGE}
+          </p>
+        )}
+        <p className="font-mono text-xs leading-snug text-muted-foreground">{LOCATION_NOTICE}</p>
+      </div>
+
       <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 lg:-mx-6 lg:-mb-6">
         {message && (
           <p
@@ -217,7 +379,12 @@ function Form({
           <Button className="h-13 px-4" onClick={close}>
             Cancelar
           </Button>
-          <Button type="submit" variant="primary" className="h-13 flex-1" disabled={create.isPending}>
+          <Button
+            type="submit"
+            variant="primary"
+            className="h-13 flex-1"
+            disabled={create.isPending || uploading}
+          >
             Publicar
           </Button>
         </div>

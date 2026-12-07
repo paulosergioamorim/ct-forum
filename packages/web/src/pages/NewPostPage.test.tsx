@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -10,6 +10,21 @@ const categories = [
   { id: 'c1', slug: 'calculo', name: 'Cálculo', description: '', allowedCourseIds: [] },
   { id: 'c2', slug: 'cantina', name: 'Cantina', description: '', allowedCourseIds: ['k1'] },
 ]
+const upload = vi.hoisted(() => ({ calls: [] as Upload[] }))
+type Upload = {
+  file: { name: string; contentType: string; blob: Blob }
+  progress: (percent: number) => void
+  signal: AbortSignal
+  resolve: (id: string) => void
+  reject: (error: unknown) => void
+}
+vi.mock('../api/uploadAttachment', () => ({
+  uploadAttachment: (file: Upload['file'], progress: Upload['progress'], signal: AbortSignal) =>
+    new Promise<string>((resolve, reject) => {
+      upload.calls.push({ file, progress, signal, resolve, reject })
+    }),
+}))
+
 const mocks = vi.hoisted(() => ({
   me: { roles: ['STUDENT'], courseId: 'k2' } as Record<string, unknown>,
   mutate: vi.fn(),
@@ -44,6 +59,7 @@ beforeEach(() => {
   mocks.me = { roles: ['STUDENT'], courseId: 'k2' }
   mocks.pending = false
   mocks.mutate.mockReset()
+  upload.calls = []
   // jsdom has no modal dialog
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.setAttribute('open', '')
@@ -171,4 +187,111 @@ test('criterion 13 - Escape closes the dialog and keeps the form', async () => {
   fireEvent(screen.getByRole('dialog'), new Event('close'))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect((screen.getByLabelText('2. Título') as HTMLInputElement).value).toBe('abc')
+})
+
+const pick = (...files: File[]) => userEvent.upload(screen.getByLabelText('Arquivos'), files)
+const pdf = (name = 'a.pdf') => new File(['x'], name, { type: 'application/pdf' })
+const mp4 = (name = 'v.mp4') => new File(['x'], name, { type: 'video/mp4' })
+
+function problem(status: number, code: string) {
+  return new ResponseError({
+    data: { status, title: 't', code, detail: 'd' },
+    status,
+    statusText: 'x',
+    contentType: 'application/problem+json',
+    headers: new Headers(),
+    request: new Request('http://localhost/x'),
+    response: new Response(),
+  } as never)
+}
+
+test('criteria 15, 16, 23 - a picked file is listed as "enviando 0%", moves with the progress and ends "enviado"', async () => {
+  renderNew()
+  expect(screen.getByText(/Removemos a localização das imagens/)).toBeTruthy()
+  await pick(pdf('resumo.pdf'))
+  expect(screen.getByText('resumo.pdf')).toBeTruthy()
+  expect(screen.getByText('enviando 0%')).toBeTruthy()
+  expect(upload.calls[0]?.file.contentType).toBe('application/pdf')
+  act(() => upload.calls[0]?.progress(62))
+  expect(screen.getByText('enviando 62%')).toBeTruthy()
+  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('62')
+  await act(async () => upload.calls[0]?.resolve('att-1'))
+  expect(screen.getByText('enviado')).toBeTruthy()
+  expect(screen.getByText('1/5 · 1 vídeo no máximo')).toBeTruthy()
+})
+
+test('criterion 17 - a failed upload shows "erro" and its sentence, the other rows go on', async () => {
+  renderNew()
+  await pick(pdf('a.pdf'), pdf('b.pdf'))
+  await act(async () => upload.calls[0]?.reject(problem(422, 'attachment_type_not_allowed')))
+  expect(screen.getByText('erro')).toBeTruthy()
+  expect(screen.getByText('Tipo de arquivo não permitido (attachment_type_not_allowed).')).toBeTruthy()
+  expect(screen.getByText('enviando 0%')).toBeTruthy()
+})
+
+test('criterion 18 - "Remover" takes the row out, aborts a running upload and updates the counter', async () => {
+  const user = userEvent.setup()
+  renderNew()
+  await pick(pdf('a.pdf'))
+  await user.click(screen.getByRole('button', { name: 'Remover a.pdf' }))
+  expect(screen.queryByText('a.pdf')).toBeNull()
+  expect(upload.calls[0]?.signal.aborted).toBe(true)
+  expect(screen.getByText('0/5 · 1 vídeo no máximo')).toBeTruthy()
+})
+
+test('criterion 19 - with 5 files the add button is disabled and says so; a pick keeps the first that fit', async () => {
+  renderNew()
+  await pick(pdf('1.pdf'), pdf('2.pdf'), pdf('3.pdf'), pdf('4.pdf'))
+  await pick(pdf('5.pdf'), pdf('6.pdf'))
+  expect(screen.getByText('5.pdf')).toBeTruthy()
+  expect(screen.queryByText('6.pdf')).toBeNull()
+  const add = screen.getByRole('button', { name: 'Limite de 5 anexos atingido' }) as HTMLButtonElement
+  expect(add.disabled).toBe(true)
+})
+
+test('criterion 20 - a second video is not listed and the page says so', async () => {
+  renderNew()
+  await pick(mp4('um.mp4'), mp4('dois.mp4'))
+  expect(screen.getByText('um.mp4')).toBeTruthy()
+  expect(screen.queryByText('dois.mp4')).toBeNull()
+  expect(screen.getByText('Só 1 vídeo por post.')).toBeTruthy()
+})
+
+test('criterion 21 - "Publicar" waits for the uploads and sends the ids of the sent files, in order', async () => {
+  const user = userEvent.setup()
+  mocks.mutate.mockImplementation((_vars, callbacks) => callbacks.onSuccess({ id: 'p9', title: 'Meu post' }))
+  renderNew()
+  await user.click(screen.getByRole('button', { name: 'Cálculo' }))
+  await user.type(screen.getByLabelText('2. Título'), 'Meu post')
+  await pick(pdf('a.pdf'), pdf('b.pdf'), pdf('c.pdf'))
+  const publish = screen.getByRole('button', { name: 'Publicar' }) as HTMLButtonElement
+  expect(publish.disabled).toBe(true)
+  await act(async () => upload.calls[2]?.resolve('att-c'))
+  await act(async () => upload.calls[1]?.reject(new Error('put 403')))
+  expect(publish.disabled).toBe(true)
+  await act(async () => upload.calls[0]?.resolve('att-a'))
+  expect(publish.disabled).toBe(false)
+  await user.click(publish)
+  expect(mocks.mutate.mock.calls[0]?.[0].body.attachmentIds).toEqual(['att-a', 'att-c'])
+  expect(screen.getByText('em Cálculo · 2 anexo(s)')).toBeTruthy()
+})
+
+test('criterion 22 - an unusable attachment shows its sentence and keeps the form', async () => {
+  const user = userEvent.setup()
+  mocks.mutate.mockImplementation((_vars, callbacks) =>
+    callbacks.onError(problem(422, 'attachment_not_usable')),
+  )
+  renderNew()
+  await user.click(screen.getByRole('button', { name: 'Cálculo' }))
+  await user.type(screen.getByLabelText('2. Título'), 'Meu post')
+  await user.click(screen.getByRole('button', { name: 'Publicar' }))
+  expect(screen.getByText('Algum anexo não pode ser usado. Remova-o e tente de novo.')).toBeTruthy()
+})
+
+test('criterion 13 - a form with only a file asks before it is discarded', async () => {
+  const user = userEvent.setup()
+  renderNew()
+  await pick(pdf())
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(screen.getByRole('dialog', { name: 'Descartar este post?' })).toBeTruthy()
 })
