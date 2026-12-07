@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-07 - user: "ok"
 **Settled mid-build:** user: "pnpm add --save-dev fallow instale também o fallow para ter code intelligence no frontend" (done before S1); user: "crie um env.ts tipado com as variáveis de ambiente necessárias validação com zod/mini" (`src/lib/env.ts`, outside the criteria)
-**Review:** pending
+**Review:** sent at 3a8ff30
 **Fix pass:** pending
 
 ## Problem
