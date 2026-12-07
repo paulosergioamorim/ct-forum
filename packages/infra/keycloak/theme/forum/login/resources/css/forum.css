@@ -1,0 +1,286 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Space+Mono:wght@400;700&display=swap');
+
+/* The design prototype's tokens (AD-068); the dark set follows prefers-color-scheme through v2's class. */
+:root {
+  --f-bg: #f0e6dc;
+  --f-surface: #ffffff;
+  --f-ink: #1a1a1b;
+  --f-muted: #6e5a4e;
+  --f-primary: #ff8f66;
+  --f-on-primary: #1a1a1b;
+  --f-line: rgb(26 26 27 / 0.28);
+  --f-error: #ff9c8f;
+  --f-focus: #b83200;
+  --f-sh1: 0 1px 2px rgb(26 26 27 / 0.16), 0 2px 8px rgb(26 26 27 / 0.08);
+  --f-sh2: 0 1px 2px rgb(26 26 27 / 0.1), 0 10px 24px -8px rgb(26 26 27 / 0.22);
+}
+.pf-v5-theme-dark {
+  --f-bg: #0d0907;
+  --f-surface: #1a1a1b;
+  --f-ink: #f0e6dc;
+  --f-muted: #b8a99c;
+  --f-primary: #ff9a6e;
+  --f-on-primary: #0d0907;
+  --f-line: rgb(240 230 220 / 0.26);
+  --f-sh1: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
+  --f-sh2: 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 24px -8px rgb(0 0 0 / 0.7);
+}
+
+html,
+body,
+#keycloak-bg,
+.pf-v5-c-login {
+  background: var(--f-bg) !important;
+  color: var(--f-ink);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+.pf-v5-c-login {
+  --pf-v5-c-login__container--MaxWidth: 520px;
+  min-height: 100dvh;
+}
+.pf-v5-c-login__container {
+  display: block;
+  margin: 0 auto;
+  padding: 24px 16px;
+  max-width: 520px;
+}
+
+/* the mark: loginTitleHtml is "CT" */
+#kc-header {
+  padding: 0;
+}
+#kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  box-sizing: border-box;
+  background: var(--f-primary);
+  color: var(--f-on-primary) !important;
+  border: 1px solid var(--f-line);
+  box-shadow: var(--f-sh1);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+}
+
+.pf-v5-c-login__main {
+  background: transparent;
+  box-shadow: none;
+  margin-top: 14px;
+}
+.pf-v5-c-login__main-header {
+  padding: 0;
+  border: 0;
+}
+#kc-page-title {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--f-ink);
+}
+.forum-subtitle {
+  margin: 14px 0 24px;
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--f-muted);
+}
+
+/* the card: the form and, joined under it, the registration band */
+.pf-v5-c-login__main-body {
+  padding: 0;
+  background: transparent;
+}
+#kc-form {
+  background: var(--f-surface);
+  border: 1px solid var(--f-line);
+  border-bottom: 1px solid var(--f-line);
+  box-shadow: var(--f-sh2);
+}
+#kc-form-wrapper {
+  padding: 18px 14px;
+}
+.forum-alert {
+  margin: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--f-line);
+  background: var(--f-error);
+  color: #1a1a1b;
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.pf-v5-c-login__main-footer {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.pf-v5-c-login__main-footer-band {
+  margin: 0;
+  padding: 0;
+  background: var(--f-surface);
+  border: 1px solid var(--f-line);
+  border-top: 0;
+  box-shadow: var(--f-sh2);
+}
+.pf-v5-c-login__main-footer-band::before,
+.pf-v5-c-login__main-footer-band::after,
+.pf-v5-c-login__main-footer-band-item::before {
+  display: none !important;
+}
+.pf-v5-c-login__main-footer-band-item {
+  padding: 0;
+}
+#kc-registration-container,
+#kc-registration {
+  text-align: center;
+  color: var(--f-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+#kc-registration {
+  padding: 6px 14px;
+}
+#kc-registration a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.pf-v5-c-login__main-footer:not(:has(*)) {
+  display: none;
+}
+
+/* fields: the wrapper carries the border, the input is bare */
+.pf-v5-c-form__label,
+.pf-v5-c-form__label-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--f-ink);
+}
+.pf-v5-c-form-control {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 52px;
+  border: 2px solid var(--f-ink);
+  border-radius: 0;
+  background: var(--f-surface);
+  box-shadow: var(--f-sh1);
+}
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  display: none !important;
+}
+.pf-v5-c-form-control:focus-within {
+  outline: 3px solid var(--f-focus);
+  outline-offset: 2px;
+}
+.pf-v5-c-form-control input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0 14px;
+  color: var(--f-ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+.pf-v5-c-form-control__utilities {
+  display: none;
+}
+.pf-v5-c-input-group {
+  display: flex;
+  gap: 8px;
+}
+.pf-v5-c-input-group__item.pf-m-fill {
+  flex: 1;
+  min-width: 0;
+}
+
+/* the show-password button */
+.pf-v5-c-button.pf-m-control {
+  width: 52px;
+  min-height: 52px;
+  border: 2px solid var(--f-ink);
+  border-radius: 0;
+  background: var(--f-surface);
+  color: var(--f-ink);
+  box-shadow: var(--f-sh1);
+}
+.pf-v5-c-button.pf-m-control::after {
+  display: none;
+}
+
+/* the primary button */
+.pf-v5-c-button.pf-m-primary {
+  min-height: 54px;
+  border: 2px solid var(--f-ink);
+  border-radius: 0;
+  background: var(--f-primary);
+  color: var(--f-on-primary);
+  box-shadow: var(--f-sh1);
+  font-size: 17px;
+  font-weight: 600;
+}
+.pf-v5-c-button.pf-m-primary::after {
+  display: none;
+}
+.pf-v5-c-button:active {
+  transform: translateY(1px);
+}
+
+/* links */
+a {
+  color: var(--f-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--f-primary);
+}
+#kc-form-options,
+.pf-v5-c-form__group a {
+  min-height: 44px;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--f-focus);
+  outline-offset: 2px;
+}
+
+/* checkbox "Lembrar-me" */
+.pf-v5-c-check__input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--f-primary);
+}
+.pf-v5-c-check__label {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--f-ink);
+}
+
+/* field errors */
+.forum-field-error,
+.pf-v5-c-helper-text__item.pf-m-error .pf-v5-c-helper-text__item-text {
+  display: block;
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 10px;
+  border: 1px solid var(--f-ink);
+  background: var(--f-error);
+  color: #1a1a1b;
+}
+.forum-field-error {
+  margin: 8px 0 0;
+}

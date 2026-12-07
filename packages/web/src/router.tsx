@@ -17,9 +17,14 @@ function guarded(path: keyof typeof ROUTE_ROLES, title: string): RouteObject {
   }
 }
 
+function Loading() {
+  return <p className="p-4 font-mono">Carregando…</p>
+}
+
 export const router = createBrowserRouter([
   {
     element: <RequireLogin />,
+    HydrateFallback: Loading,
     children: [
       {
         element: <AppShell />,

@@ -6,6 +6,12 @@
   "verifyEmail": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
+  "rememberMe": true,
+  "resetPasswordAllowed": true,
+  "loginTheme": "forum",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["pt-BR"],
+  "defaultLocale": "pt-BR",
   "sslRequired": "external",
   "defaultRole": {
     "name": "default-roles-forum"
@@ -76,7 +82,8 @@
         "https://forum.example.edu.br"
       ],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://forum.example.edu.br/*"
       },
       "protocolMappers": [
         {
