@@ -1,6 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useCreatePost } from '@/api/generated/hooks/useCreatePost'
+import { useGetMe } from '@/api/generated/hooks/useGetMe'
+import { useListCategories } from '@/api/generated/hooks/useListCategories'
+import type { PostResponse } from '@/api/generated/types/PostResponse'
 import { uploadAttachment } from '@/api/uploadAttachment'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -30,10 +34,6 @@ import {
   type RowState,
   uploadFailure,
 } from '@/lib/uploadQueue'
-import { useCreatePost } from '../api/generated/hooks/useCreatePost'
-import { useGetMe } from '../api/generated/hooks/useGetMe'
-import { useListCategories } from '../api/generated/hooks/useListCategories'
-import type { PostResponse } from '../api/generated/types/PostResponse'
 
 const POSTS = [{ url: '/api/v1/posts' }]
 const CATEGORY_POSTS = [{ url: '/api/v1/categories/:categoryId/posts' }]

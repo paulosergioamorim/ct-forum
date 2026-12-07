@@ -47,7 +47,7 @@ test('a renewal that fails while a call waits for the token also restarts the lo
   manager.getUser.mockResolvedValue(stale)
   signinSilent.mockRejectedValue(new Error('invalid_grant'))
   startSession(manager as never, () => '/')
-  const { getMe } = await import('../api/generated/clients/getMe')
+  const { getMe } = await import('@/api/generated/clients/getMe')
   vi.stubGlobal('fetch', vi.fn())
   await expect(getMe()).rejects.toThrow()
   await settle()

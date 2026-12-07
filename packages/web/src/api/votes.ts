@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { useRemoveCommentVote } from '@/api/generated/hooks/useRemoveCommentVote'
+import { useRemovePostVote } from '@/api/generated/hooks/useRemovePostVote'
+import { useVoteComment } from '@/api/generated/hooks/useVoteComment'
+import { useVotePost } from '@/api/generated/hooks/useVotePost'
 import { applyVoteToPages, applyVoteToTree, type Voted } from '@/lib/voteCache'
-import { useRemoveCommentVote } from './generated/hooks/useRemoveCommentVote'
-import { useRemovePostVote } from './generated/hooks/useRemovePostVote'
-import { useVoteComment } from './generated/hooks/useVoteComment'
-import { useVotePost } from './generated/hooks/useVotePost'
 
 export type VoteKind = 'post' | 'comment'
 

@@ -1,12 +1,12 @@
 import { lazy, Suspense } from 'react'
 import { Outlet } from 'react-router'
+import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { Loading } from '@/components/ui/Loading'
 import { QueryState } from '@/components/ui/QueryState'
 import { StandalonePage } from '@/layouts/StandalonePage'
-import { canAccess } from '@/lib/access'
-import { useGetMe } from '../api/generated/hooks/useGetMe'
+import { canAccess } from './access'
 
-const Forbidden = lazy(() => import('@/pages/Forbidden').then((m) => ({ default: m.Forbidden })))
+const Forbidden = lazy(() => import('./Forbidden').then((m) => ({ default: m.Forbidden })))
 
 /** Lets in only the roles `getMe` says; anyone else gets the 403 page. */
 export function RoleGuard({ required }: { required: readonly string[] }) {

@@ -30,11 +30,11 @@ const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   pending: false,
 }))
-vi.mock('../api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: mocks.me }) }))
-vi.mock('../api/generated/hooks/useListCategories', () => ({
+vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: mocks.me }) }))
+vi.mock('@/api/generated/hooks/useListCategories', () => ({
   useListCategories: () => ({ data: categories, error: null, isPending: false, refetch: vi.fn() }),
 }))
-vi.mock('../api/generated/hooks/useCreatePost', () => ({
+vi.mock('@/api/generated/hooks/useCreatePost', () => ({
   useCreatePost: () => ({ mutate: mocks.mutate, isPending: mocks.pending }),
 }))
 

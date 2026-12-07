@@ -1,10 +1,8 @@
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v8'
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { RequireLogin } from '@/auth/RequireLogin'
-import { RoleGuard } from '@/auth/RoleGuard'
 import { Loading } from '@/components/ui/Loading'
+import { RequireLogin, ROUTE_ROLES, RoleGuard } from '@/features/auth'
 import { AppShell } from '@/layouts/AppShell'
-import { ROUTE_ROLES } from '@/lib/access'
 
 // Pages are loaded on demand: each route's chunk is fetched the first time it is opened.
 const placeholder = (title: string) => async () => {

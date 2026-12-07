@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { getMe } from '@/api/generated/clients/getMe'
 import { toProblem } from '@/lib/problem'
 import { configureClient } from './client'
-import { getMe } from './generated/clients/getMe'
 
 const fetchMock = vi.fn<typeof fetch>()
 const restartLogin = vi.fn()

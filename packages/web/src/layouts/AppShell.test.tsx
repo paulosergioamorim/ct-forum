@@ -4,10 +4,10 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { AppShell } from './AppShell'
 
-vi.mock('../api/generated/hooks/useGetMe', () => ({
+vi.mock('@/api/generated/hooks/useGetMe', () => ({
   useGetMe: () => ({ data: { nickname: 'student', roles: ['STUDENT'] } }),
 }))
-vi.mock('../api/generated/hooks/useGetUnreadNotificationCount', () => ({
+vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({
   useGetUnreadNotificationCount: () => ({ data: { count: 3 } }),
 }))
 

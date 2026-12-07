@@ -1,4 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { useDeleteComment } from '@/api/generated/hooks/useDeleteComment'
+import { useDeletePost } from '@/api/generated/hooks/useDeletePost'
+import { useUpdateComment } from '@/api/generated/hooks/useUpdateComment'
+import { useUpdatePost } from '@/api/generated/hooks/useUpdatePost'
 import {
   applyCommentDeleted,
   applyCommentEdit,
@@ -8,10 +12,6 @@ import {
   type PostPatch,
 } from '@/lib/editCache'
 import { editFailure } from '@/lib/editRules'
-import { useDeleteComment } from './generated/hooks/useDeleteComment'
-import { useDeletePost } from './generated/hooks/useDeletePost'
-import { useUpdateComment } from './generated/hooks/useUpdateComment'
-import { useUpdatePost } from './generated/hooks/useUpdatePost'
 
 // The cache keys of `feed.ts`, `comments.ts` and the generated `getPost` (spelled here as in `votes.ts`).
 const FEED = [{ url: '/api/v1/posts' }, 'feed']

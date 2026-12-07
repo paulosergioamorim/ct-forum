@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { useReportComment } from '@/api/generated/hooks/useReportComment'
+import { useReportPost } from '@/api/generated/hooks/useReportPost'
 import { Button } from '@/components/ui/button'
 import { CloseIcon, FlagIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/cn'
@@ -10,8 +12,6 @@ import {
   reportErrorMessage,
   validate,
 } from '@/lib/reportForm'
-import { useReportComment } from '../api/generated/hooks/useReportComment'
-import { useReportPost } from '../api/generated/hooks/useReportPost'
 
 export type ReportTarget = { kind: 'post' | 'comment'; id: string; quote: string }
 

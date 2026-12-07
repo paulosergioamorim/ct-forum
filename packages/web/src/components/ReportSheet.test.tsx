@@ -5,10 +5,10 @@ import { ResponseError } from '@/api/client'
 import { ReportButton } from './ReportSheet'
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), comment: vi.fn() }))
-vi.mock('../api/generated/hooks/useReportPost', () => ({
+vi.mock('@/api/generated/hooks/useReportPost', () => ({
   useReportPost: () => ({ mutate: mocks.post, isPending: false }),
 }))
-vi.mock('../api/generated/hooks/useReportComment', () => ({
+vi.mock('@/api/generated/hooks/useReportComment', () => ({
   useReportComment: () => ({ mutate: mocks.comment, isPending: false }),
 }))
 

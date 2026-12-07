@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { listPosts } from '@/api/generated/clients/listPosts'
 import { type FeedSort, feedQuery } from '@/lib/feedParams'
-import { listPosts } from './generated/clients/listPosts'
 
 /** The list of the Feed, a page at a time by `nextCursor`; a different category or sort is a different list. */
 export function useFeed(choice: { categoryId?: string; sort: FeedSort }) {

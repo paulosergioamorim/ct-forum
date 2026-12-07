@@ -13,28 +13,28 @@ const calls = vi.hoisted(() => ({
 }))
 
 // the generated hooks, with the real `useMutation` under them and the client call replaced
-vi.mock('../api/generated/hooks/useVotePost', async () => {
+vi.mock('@/api/generated/hooks/useVotePost', async () => {
   const { useMutation } = await import('@tanstack/react-query')
   return {
     useVotePost: (o: never) =>
       useMutation({ mutationFn: calls.votePost, ...(o as { mutation: object }).mutation }),
   }
 })
-vi.mock('../api/generated/hooks/useRemovePostVote', async () => {
+vi.mock('@/api/generated/hooks/useRemovePostVote', async () => {
   const { useMutation } = await import('@tanstack/react-query')
   return {
     useRemovePostVote: (o: never) =>
       useMutation({ mutationFn: calls.removePost, ...(o as { mutation: object }).mutation }),
   }
 })
-vi.mock('../api/generated/hooks/useVoteComment', async () => {
+vi.mock('@/api/generated/hooks/useVoteComment', async () => {
   const { useMutation } = await import('@tanstack/react-query')
   return {
     useVoteComment: (o: never) =>
       useMutation({ mutationFn: calls.voteComment, ...(o as { mutation: object }).mutation }),
   }
 })
-vi.mock('../api/generated/hooks/useRemoveCommentVote', async () => {
+vi.mock('@/api/generated/hooks/useRemoveCommentVote', async () => {
   const { useMutation } = await import('@tanstack/react-query')
   return {
     useRemoveCommentVote: (o: never) =>

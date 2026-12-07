@@ -51,9 +51,9 @@ const mocks = vi.hoisted(() => ({
   me: { id: 'u-me' },
   fetchNextPage: vi.fn(),
 }))
-vi.mock('../api/generated/hooks/useGetPost', () => ({ useGetPost: () => mocks.post }))
-vi.mock('../api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: mocks.me }) }))
-vi.mock('../api/generated/hooks/useListCategories', () => ({
+vi.mock('@/api/generated/hooks/useGetPost', () => ({ useGetPost: () => mocks.post }))
+vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: mocks.me }) }))
+vi.mock('@/api/generated/hooks/useListCategories', () => ({
   useListCategories: () => ({ data: categories }),
 }))
 vi.mock('@/api/comments', () => ({ useComments: () => mocks.comments }))

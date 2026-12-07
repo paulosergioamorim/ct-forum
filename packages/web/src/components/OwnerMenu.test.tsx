@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { ResponseError } from '@/api/client'
-import type { CommentResponse } from '../api/generated/types/CommentResponse'
+import type { CommentResponse } from '@/api/generated/types/CommentResponse'
 import { CommentItem } from './CommentItem'
 import { PostEditor } from './Editors'
 import { OwnerMenu } from './OwnerMenu'
@@ -16,28 +16,28 @@ const calls = vi.hoisted(() => ({
   deleteComment: vi.fn(),
 }))
 
-vi.mock('../api/generated/hooks/useUpdatePost', async () => {
+vi.mock('@/api/generated/hooks/useUpdatePost', async () => {
   const { useMutation } = await import('@tanstack/react-query')
   return {
     useUpdatePost: (o: never) =>
       useMutation({ mutationFn: calls.updatePost, ...(o as { mutation: object }).mutation }),
   }
 })
-vi.mock('../api/generated/hooks/useUpdateComment', async () => {
+vi.mock('@/api/generated/hooks/useUpdateComment', async () => {
   const { useMutation } = await import('@tanstack/react-query')
   return {
     useUpdateComment: (o: never) =>
       useMutation({ mutationFn: calls.updateComment, ...(o as { mutation: object }).mutation }),
   }
 })
-vi.mock('../api/generated/hooks/useDeletePost', async () => {
+vi.mock('@/api/generated/hooks/useDeletePost', async () => {
   const { useMutation } = await import('@tanstack/react-query')
   return {
     useDeletePost: (o: never) =>
       useMutation({ mutationFn: calls.deletePost, ...(o as { mutation: object }).mutation }),
   }
 })
-vi.mock('../api/generated/hooks/useDeleteComment', async () => {
+vi.mock('@/api/generated/hooks/useDeleteComment', async () => {
   const { useMutation } = await import('@tanstack/react-query')
   return {
     useDeleteComment: (o: never) =>

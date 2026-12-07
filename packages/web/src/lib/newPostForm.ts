@@ -1,4 +1,4 @@
-import type { CreatePostRequest } from '../api/generated/types/CreatePostRequest'
+import type { CreatePostRequest } from '@/api/generated/types/CreatePostRequest'
 import { toProblem } from './problem'
 
 export const TITLE_MIN = 3

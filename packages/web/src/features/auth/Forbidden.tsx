@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { LockIcon } from '@/components/ui/icons'
 import { ProblemScreen } from '@/layouts/ProblemScreen'
-import { areaName } from '@/lib/access'
+import { areaName } from './access'
 
 type Props = { required: readonly string[]; nickname: string; roles: readonly string[] }
 

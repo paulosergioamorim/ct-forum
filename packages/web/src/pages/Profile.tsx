@@ -1,7 +1,7 @@
 import { useAuth } from 'react-oidc-context'
+import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { Button } from '@/components/ui/button'
 import { QueryState } from '@/components/ui/QueryState'
-import { useGetMe } from '../api/generated/hooks/useGetMe'
 
 export function Profile() {
   const auth = useAuth()

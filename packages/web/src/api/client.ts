@@ -1,7 +1,7 @@
+import { client, ResponseError } from '@/api/generated/.kubb/client'
 import { createReauthGuard } from '@/lib/reauthGuard'
-import { client, ResponseError } from './generated/.kubb/client'
 
-export * from './generated/.kubb/client'
+export * from '@/api/generated/.kubb/client'
 
 type Session = {
   accessToken: () => Promise<string | undefined>

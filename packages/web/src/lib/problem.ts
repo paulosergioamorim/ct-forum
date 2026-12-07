@@ -1,5 +1,5 @@
 import { ResponseError } from '@/api/client'
-import type { ProblemDetail } from '../api/generated/types/ProblemDetail'
+import type { ProblemDetail } from '@/api/generated/types/ProblemDetail'
 
 export type { ProblemDetail }
 

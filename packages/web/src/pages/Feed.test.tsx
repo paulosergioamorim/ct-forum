@@ -43,7 +43,7 @@ vi.mock('@/api/feed', () => ({
 vi.mock('@/api/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
 }))
-vi.mock('../api/generated/hooks/useListCategories', () => ({
+vi.mock('@/api/generated/hooks/useListCategories', () => ({
   useListCategories: () => ({ data: categories }),
 }))
 

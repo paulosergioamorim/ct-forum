@@ -4,11 +4,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AuthProvider } from 'react-oidc-context'
 import { RouterProvider } from 'react-router/dom'
-import { userManager } from '@/auth/oidc'
-import { startSession } from '@/auth/session'
+import { startSession, userManager } from '@/features/auth'
 import './index.css'
+import { returnToOf } from '@/features/auth'
 import { themeStore } from '@/features/theme'
-import { returnToOf } from '@/lib/returnTo'
 import { router } from './router'
 
 startSession(userManager)

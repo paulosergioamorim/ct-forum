@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { listComments } from './generated/clients/listComments'
+import { listComments } from '@/api/generated/clients/listComments'
 
 /** The comment roots of a post, a page at a time by `nextCursor`; each root comes with its whole subtree. */
 export function useComments(postId: string) {

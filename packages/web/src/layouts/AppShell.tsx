@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { NavLink, Outlet, useMatches } from 'react-router'
+import { useGetMe } from '@/api/generated/hooks/useGetMe'
+import { useGetUnreadNotificationCount } from '@/api/generated/hooks/useGetUnreadNotificationCount'
 import { buttonVariants } from '@/components/ui/button'
 import { BellIcon, HomeIcon, PlusIcon, SearchIcon, UserIcon } from '@/components/ui/icons'
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
-import { useGetMe } from '../api/generated/hooks/useGetMe'
-import { useGetUnreadNotificationCount } from '../api/generated/hooks/useGetUnreadNotificationCount'
 
 const destinations: { to: string; label: string; icon: ReactNode; end?: boolean; create?: boolean }[] = [
   { to: '/', label: 'Início', icon: <HomeIcon />, end: true },

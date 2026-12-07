@@ -2,13 +2,12 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { RoleGuard } from '@/auth/RoleGuard'
-import { ROUTE_ROLES } from '@/lib/access'
+import { ROUTE_ROLES, RoleGuard } from '@/features/auth'
 import { NotFound } from './NotFound'
 
 const me = vi.hoisted(() => ({ current: { nickname: 'bia_rocha', roles: ['STUDENT'] } }))
 const signoutRedirect = vi.hoisted(() => vi.fn())
-vi.mock('../api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me.current }) }))
+vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me.current }) }))
 vi.mock('react-oidc-context', () => ({ useAuth: () => ({ signoutRedirect }) }))
 
 beforeEach(() => {

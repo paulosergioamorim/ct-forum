@@ -1,6 +1,6 @@
 import type { UserManager } from 'oidc-client-ts'
 import { configureClient } from '@/api/client'
-import { createTokenSource } from '@/lib/tokenSource'
+import { createTokenSource } from './tokenSource'
 
 type Manager = Pick<UserManager, 'getUser' | 'signinSilent' | 'removeUser' | 'signinRedirect'> & {
   events: Pick<UserManager['events'], 'addSilentRenewError'>

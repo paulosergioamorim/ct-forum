@@ -13,7 +13,7 @@ const auth = vi.hoisted(() => ({
   signoutRedirect: vi.fn(),
 }))
 vi.mock('react-oidc-context', () => ({ useAuth: () => auth.current }))
-vi.mock('./api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me.current }) }))
+vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me.current }) }))
 vi.mock('@/api/feed', () => ({
   useFeed: () => ({
     data: { pages: [{ items: [], nextCursor: null }] },
@@ -35,7 +35,7 @@ vi.mock('@/api/sendComment', () => ({ useSendComment: () => ({ pending: false, s
 vi.mock('@/api/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
 }))
-vi.mock('./api/generated/hooks/useGetPost', () => ({
+vi.mock('@/api/generated/hooks/useGetPost', () => ({
   useGetPost: () => ({
     data: {
       id: 'abc',
@@ -56,8 +56,8 @@ vi.mock('./api/generated/hooks/useGetPost', () => ({
     refetch: vi.fn(),
   }),
 }))
-vi.mock('./api/generated/hooks/useListCategories', () => ({ useListCategories: () => ({ data: [] }) }))
-vi.mock('./api/generated/hooks/useGetUnreadNotificationCount', () => ({
+vi.mock('@/api/generated/hooks/useListCategories', () => ({ useListCategories: () => ({ data: [] }) }))
+vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({
   useGetUnreadNotificationCount: () => ({ data: { count: 0 } }),
 }))
 
