@@ -123,3 +123,13 @@ export const VoteDownIcon = ({ size = 22 }: { size?: number }) => (
     <path d="M12 21l9-10h-5.5V3h-7v8H3z" />
   </Icon>
 )
+export const FlagIcon = () => (
+  <Icon size={18} fill>
+    <path d="M4 22V3M4 4h15l-3 4 3 4H4z" />
+  </Icon>
+)
+export const CloseIcon = () => (
+  <Icon size={18} strokeWidth={2.4}>
+    <path d="M5 5l14 14M19 5L5 19" />
+  </Icon>
+)

@@ -8,6 +8,7 @@ import { CommentItem } from '../components/CommentItem'
 import { ArrowLeftIcon } from '../components/icons'
 import { Markdown } from '../components/Markdown'
 import { QueryState } from '../components/QueryState'
+import { ReportButton } from '../components/ReportSheet'
 import { Button, buttonVariants } from '../components/ui/button'
 import { useNearEnd } from '../components/useNearEnd'
 import { VoteBox } from '../components/VoteBox'
@@ -111,9 +112,19 @@ export function PostPage() {
                     ))}
                   </ul>
                 )}
-                {!placeholder && (
+                {(!placeholder || data.status === 'ACTIVE') && (
                   <div className="flex items-center px-3.5 pb-3.5">
-                    <VoteBox kind="post" id={data.id} score={data.score} myVote={data.myVote} />
+                    {!placeholder && (
+                      <VoteBox kind="post" id={data.id} score={data.score} myVote={data.myVote} />
+                    )}
+                    {data.status === 'ACTIVE' && !(me && data.author?.id === me.id) && (
+                      <ReportButton
+                        className="ml-auto"
+                        target={{ kind: 'post', id: data.id, quote: data.title ?? '' }}
+                        ariaLabel="Denunciar post"
+                        label="Denunciar"
+                      />
+                    )}
                   </div>
                 )}
               </article>

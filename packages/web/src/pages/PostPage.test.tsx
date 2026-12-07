@@ -276,3 +276,35 @@ test('criterion 15 - attachments are links with name and size, opened in a new t
   expect(screen.getByRole('link', { name: /foto\.png/ }).textContent).toContain('5 MB')
   expect(document.querySelector('img, video, audio')).toBeNull()
 })
+
+test('criterion 26 - "Denunciar" shows on an active post of someone else', () => {
+  renderPost()
+  expect(screen.getByRole('button', { name: 'Denunciar post' })).toBeTruthy()
+})
+
+test('criterion 26 - "Denunciar" is absent on the viewer\'s own post and on a post that is not active', () => {
+  postReady(postOf({ author: { id: 'u-me', nickname: 'eu' } }))
+  const own = renderPost()
+  expect(screen.queryByRole('button', { name: 'Denunciar post' })).toBeNull()
+  own.unmount()
+  postReady(postOf({ status: 'REMOVED_BY_MODERATOR' }))
+  renderPost()
+  expect(screen.queryByRole('button', { name: 'Denunciar post' })).toBeNull()
+})
+
+test('criterion 26 - the flag shows on active comments of others only', () => {
+  commentsOf([
+    {
+      items: [
+        comment('1', 1),
+        comment('2', 1, { author: { id: 'u-me', nickname: 'eu' } }),
+        comment('3', 1, { status: 'REMOVED_BY_MODERATOR', body: null }),
+      ],
+      nextCursor: null,
+    },
+  ])
+  renderPost()
+  expect(screen.getByRole('button', { name: 'Denunciar comentário de @user_1' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Denunciar comentário de @eu' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Denunciar comentário de @user_3' })).toBeNull()
+})
