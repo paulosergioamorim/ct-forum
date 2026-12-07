@@ -8,12 +8,19 @@ Run from `packages/web` (Node >= 22.22, pnpm):
 
 | Task                                                          | Command                           |
 | ------------------------------------------------------------- | --------------------------------- |
-| Dev server (port 5173, `/api` proxied to 8080)                | `pnpm dev`                        |
+| Dev server (port 5173; calls the API at `VITE_BACKEND_URL`)   | `pnpm dev`                        |
 | Everything CI runs: generate, `biome ci`, `tsc`, tests, build | `pnpm check`                      |
 | Regenerate the API client from `../api/openapi.json`          | `pnpm generate`                   |
 | Format and fix lint                                           | `pnpm exec biome check --write .` |
 
 `src/api/generated` is not committed; never edit it. Use the hooks by `operationId` (`useGetMe`).
+
+## Environment
+
+Typed and validated in `src/lib/env.ts` (zod/mini); read variables only through `env`, never `import.meta.env`. Vite fixes them when `vite build` runs, so a production build needs both set in its environment (dev values are in `.env.development`):
+
+- `VITE_OIDC_AUTHORITY`: the Keycloak realm URL.
+- `VITE_BACKEND_URL`: where the API is, host only (no `/api`, a trailing slash is dropped), `http://localhost:8080` in dev. There is no dev proxy (AD-075): the API must allow the SPA's origin in `FORUM_CORS_ALLOWED_ORIGINS` (`bootRun` sets `http://localhost:5173`).
 
 ## Rules
 

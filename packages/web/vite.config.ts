@@ -6,11 +6,11 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   plugins: [react(), tailwindcss()],
-  server: { port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:8080' } },
+  server: { port: 5173, strictPort: true },
   test: {
     environment: 'jsdom',
     setupFiles: ['src/test-setup.ts'],
-    env: { VITE_OIDC_AUTHORITY: 'http://localhost:8180/realms/forum' },
+    env: { VITE_OIDC_AUTHORITY: 'http://localhost:8180/realms/forum', VITE_BACKEND_URL: 'http://api.test' },
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
   },
 })

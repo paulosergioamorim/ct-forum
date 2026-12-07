@@ -35,6 +35,14 @@ async function failure() {
   throw new Error('the call should have failed')
 }
 
+test('criterion 10 - the client calls the backend URL of the environment, not the origin of the page', async () => {
+  answer(200, {}, 'application/json')
+  await getMe()
+  const request = fetchMock.mock.calls[0]?.[0] as Request
+  expect(new URL(request.url).origin).toBe('http://api.test')
+  expect(window.location.origin).not.toBe('http://api.test')
+})
+
 test('a call carries the access token as a Bearer header', async () => {
   answer(200, { id: 'a', nickname: 'student', roles: [], banned: false, courseId: null }, 'application/json')
   await getMe()

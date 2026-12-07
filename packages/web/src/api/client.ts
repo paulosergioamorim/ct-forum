@@ -1,4 +1,5 @@
 import { client, ResponseError } from '@/api/generated/.kubb/client'
+import { env } from '@/lib/env'
 import { createReauthGuard } from '@/lib/reauthGuard'
 
 export * from '@/api/generated/.kubb/client'
@@ -19,7 +20,7 @@ export function configureClient(
   storage: Storage = window.sessionStorage,
 ) {
   const guard = createReauthGuard(storage)
-  client.setConfig({ baseURL: window.location.origin, auth: () => accessToken() })
+  client.setConfig({ baseURL: env.VITE_BACKEND_URL, auth: () => accessToken() })
   client.interceptors.response.use((result) => {
     if (result.status < 400) guard.succeeded()
     return result

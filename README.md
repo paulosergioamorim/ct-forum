@@ -40,9 +40,17 @@ Na pasta `packages/web` (guia em [packages/web/CLAUDE.md](packages/web/CLAUDE.md
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm dev                     # SPA em http://localhost:5173 (a API precisa estar em :8080)
+pnpm dev                     # SPA em http://localhost:5173, chama a API em VITE_BACKEND_URL (http://localhost:8080 em dev)
 pnpm check                   # gera o cliente, biome, tsc, testes e build (o que o CI roda)
 ```
+
+### Variáveis de ambiente em produção
+
+O SPA e a API podem ficar em origens diferentes, sem proxy reverso:
+
+- **Build do web** (`vite build`; o valor fica gravado no bundle): `VITE_BACKEND_URL` com o host da API, sem `/api` (ex.: `https://api.forum.uni.edu.br`), e `VITE_OIDC_AUTHORITY` com a URL do realm. Sem elas, a página abre em branco com o erro no console.
+- **API**: `FORUM_CORS_ALLOWED_ORIGINS` com as origens exatas do SPA, separadas por vírgula (ex.: `https://forum.uni.edu.br`). Vazia, nenhum navegador de outra origem consegue chamar a API. O `bootRun` já libera `http://localhost:5173`.
+- Keycloak: o client `forum-web` precisa da origem do SPA em `redirectUris` e `webOrigins`; o bucket de anexos, em `packages/infra/rustfs/cors.json`.
 
 ## Endereços locais
 

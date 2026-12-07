@@ -19,3 +19,21 @@ test('every feature folder has its boundary rule in .fallowrc.json', () => {
   const ruled = config.boundaries.rules.map((rule: { from: string }) => rule.from)
   expect(features.filter((name) => !ruled.includes(name))).toEqual([])
 })
+
+test('the address of the API is written only in .env files, never in code or in vite.config.ts', () => {
+  const offenders: string[] = []
+  const walk = (dir: URL) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const url = new URL(entry.name + (entry.isDirectory() ? '/' : ''), dir)
+      if (entry.isDirectory()) {
+        if (entry.name !== 'generated') walk(url)
+      } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) {
+        if (/localhost:8080/.test(readFileSync(url, 'utf8'))) offenders.push(url.pathname)
+      }
+    }
+  }
+  walk(new URL('.', import.meta.url))
+  const config = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8')
+  if (/localhost:8080|proxy/.test(config)) offenders.push('vite.config.ts')
+  expect(offenders).toEqual([])
+})
