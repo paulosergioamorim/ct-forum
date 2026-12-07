@@ -29,6 +29,10 @@ vi.mock('./api/comments', () => ({
     refetch: vi.fn(),
   }),
 }))
+// the vote is the subject of VoteBox.test.tsx; here it only needs to exist
+vi.mock('./api/votes', () => ({
+  useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
+}))
 vi.mock('./api/generated/hooks/useGetPost', () => ({
   useGetPost: () => ({
     data: {

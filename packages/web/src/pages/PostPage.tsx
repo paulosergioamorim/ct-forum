@@ -10,6 +10,7 @@ import { Markdown } from '../components/Markdown'
 import { QueryState } from '../components/QueryState'
 import { Button, buttonVariants } from '../components/ui/button'
 import { useNearEnd } from '../components/useNearEnd'
+import { VoteBox } from '../components/VoteBox'
 import { cn } from '../lib/cn'
 import { flatten, formatSize, placeholderOf } from '../lib/commentTree'
 import { categoryTone, commentsLabel } from '../lib/feedParams'
@@ -110,12 +111,11 @@ export function PostPage() {
                     ))}
                   </ul>
                 )}
-                <div className="flex items-center px-3.5 pb-3.5">
-                  <span className="flex h-11 min-w-11 items-center justify-center border border-border px-3 font-mono text-base font-bold">
-                    <span className="sr-only">Pontuação </span>
-                    {data.score}
-                  </span>
-                </div>
+                {!placeholder && (
+                  <div className="flex items-center px-3.5 pb-3.5">
+                    <VoteBox kind="post" id={data.id} score={data.score} myVote={data.myVote} />
+                  </div>
+                )}
               </article>
             )
           }}

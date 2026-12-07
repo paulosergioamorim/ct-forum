@@ -55,6 +55,10 @@ vi.mock('../api/generated/hooks/useListCategories', () => ({
   useListCategories: () => ({ data: categories }),
 }))
 vi.mock('../api/comments', () => ({ useComments: () => mocks.comments }))
+// the vote is the subject of VoteBox.test.tsx; here it only needs to exist
+vi.mock('../api/votes', () => ({
+  useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
+}))
 
 function commentsOf(
   pages: { items: unknown[]; nextCursor: string | null }[],

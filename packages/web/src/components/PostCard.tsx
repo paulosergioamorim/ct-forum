@@ -4,6 +4,7 @@ import { cn } from '../lib/cn'
 import { attachmentsLabel, categoryTone } from '../lib/feedParams'
 import { relativeTime } from '../lib/relativeTime'
 import { CommentIcon, PaperclipIcon } from './icons'
+import { VoteBox } from './VoteBox'
 
 type Props = { post: PostSummary; category?: { name: string; slug: string } }
 
@@ -45,10 +46,9 @@ export function PostCard({ post, category }: Props) {
         )}
       </Link>
       <div className="flex items-center gap-2.5 px-3.5 pb-3.5">
-        <span className="flex h-11 min-w-11 items-center justify-center border border-border px-3 font-mono text-base font-bold">
-          <span className="sr-only">Pontuação </span>
-          {post.score}
-        </span>
+        {post.status === 'ACTIVE' && (
+          <VoteBox kind="post" id={post.id} score={post.score} myVote={post.myVote} />
+        )}
         <Link
           to={href}
           state={state}

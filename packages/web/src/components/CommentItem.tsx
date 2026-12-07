@@ -4,6 +4,7 @@ import { badgesOf, indentLevel, placeholderOf } from '../lib/commentTree'
 import { categoryTone } from '../lib/feedParams'
 import { relativeTime } from '../lib/relativeTime'
 import { Markdown } from './Markdown'
+import { VoteBox } from './VoteBox'
 
 const INDENT = ['pl-0', 'pl-4', 'pl-8'] as const
 const BAR = ['border-l-primary', 'border-l-destructive', 'border-l-highlight'] as const
@@ -52,9 +53,14 @@ export function CommentItem({ comment, postAuthorId, viewerId }: Props) {
             {placeholder}
           </p>
         ) : (
-          <div className="pb-2 text-[15px] leading-snug font-medium">
-            <Markdown>{comment.body ?? ''}</Markdown>
-          </div>
+          <>
+            <div className="text-[15px] leading-snug font-medium">
+              <Markdown>{comment.body ?? ''}</Markdown>
+            </div>
+            <div className="-ml-0.5 pb-1">
+              <VoteBox kind="comment" id={comment.id} score={comment.score} myVote={comment.myVote} />
+            </div>
+          </>
         )}
       </div>
     </div>
