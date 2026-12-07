@@ -1,4 +1,4 @@
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import type { ProblemDetail } from '../api/generated/types/ProblemDetail'
 
 export type { ProblemDetail }

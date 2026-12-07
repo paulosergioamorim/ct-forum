@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority'
 import type { ComponentProps } from 'react'
-import { cn } from '../../lib/cn'
+import { cn } from '@/lib/cn'
 
 export const buttonVariants = cva(
   'inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 border-2 border-foreground px-4 text-sm font-semibold active:translate-y-px',

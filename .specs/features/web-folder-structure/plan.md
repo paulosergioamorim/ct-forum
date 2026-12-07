@@ -53,8 +53,8 @@ import that forces it wins, and fallow's cycle check is the judge):
 | `features/edits` | Editors, OwnerMenu, editCache, editRules, api/edits |
 | `features/reports` | ReportSheet, reportForm |
 | `features/new-post` | newPostForm, metadataStrip, uploadQueue, api/uploadAttachment |
-| `components/ui` | button, ConfirmDialog, OptionsMenu, Loading, QueryState, ProblemScreen, Markdown, icons |
-| `layouts` | AppShell, StandalonePage |
+| `components/ui` | button, ConfirmDialog, OptionsMenu, Loading, QueryState, Markdown, icons |
+| `layouts` | AppShell, StandalonePage, ProblemScreen |
 | `hooks` | useNearEnd |
 | `lib` | cn, relativeTime, problem, markdownLinks, reauthGuard |
 | `api` | client, generated (as today) |
@@ -101,10 +101,12 @@ The alias, the boundary checks and the shared folders (`components/ui`, `layouts
 4. IF a file under `components/ui`, `hooks` or `lib` imports from `features`, `layouts` or `pages` THEN `pnpm check` SHALL fail
 5. IF two features import each other, directly or through a third THEN `pnpm check` SHALL fail
 6. The system SHALL allow in `src` only the folders `api`, `components`, `features`, `hooks`, `layouts`, `lib`, `pages` (`structure.test.ts`)
-7. The system SHALL hold `Loading`, `QueryState`, `ProblemScreen`, `ConfirmDialog`, `OptionsMenu`, `Markdown`, `icons` and `button` under `components/ui`, `AppShell` and `StandalonePage` under `layouts`, `useNearEnd` under `hooks`, with their tests beside them
+7. The system SHALL hold `Loading`, `QueryState`, `ConfirmDialog`, `OptionsMenu`, `Markdown`, `icons` and `button` under `components/ui`, `AppShell`, `StandalonePage` and `ProblemScreen` under `layouts`, `useNearEnd` under `hooks`, with their tests beside them
 8. The system SHALL record the layout as AD-074 in `.specs/STATE.md` and rewrite "Layout" in `packages/web/CLAUDE.md` to match
 
-### S2: auth and theme (P1)
+### S2: auth (P1)
+
+(`features/theme` moved into S1 because fallow needs one feature folder to exist.)
 
 9. The system SHALL hold the files of `features/auth` and `features/theme` (Shape table) under those folders, each with an `index.ts`, and nothing outside imports their internals
 10. WHEN `pnpm check` runs THEN it SHALL pass with the same tests, none removed or weakened

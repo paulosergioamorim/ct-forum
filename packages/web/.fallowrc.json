@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "boundaries": {
+    "zones": [
+      { "name": "features", "autoDiscover": ["src/features"], "publicFiles": ["index.ts"] },
+      { "name": "layouts", "patterns": ["src/layouts/**"] },
+      { "name": "ui", "patterns": ["src/components/**"] },
+      { "name": "shared", "patterns": ["src/api/**", "src/hooks/**", "src/lib/**"] },
+      { "name": "pages", "patterns": ["src/pages/**"] },
+      { "name": "app", "patterns": ["src/main.tsx", "src/router.tsx"] }
+    ],
+    "rules": [
+      { "from": "app", "allow": ["pages", "layouts", "features", "ui", "shared"] },
+      { "from": "pages", "allow": ["layouts", "features", "ui", "shared"] },
+      { "from": "layouts", "allow": ["features", "ui", "shared"] },
+      { "from": "features", "allow": ["features", "layouts", "ui", "shared"] },
+      { "from": "ui", "allow": ["shared"] },
+      { "from": "shared", "allow": [] }
+    ]
+  }
+}

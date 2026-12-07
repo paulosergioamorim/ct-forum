@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { ThemeToggle } from './ThemeToggle'
+import { ThemeToggle } from '@/features/theme'
 
 /** A page without the navigation: the header of the prototype's 404/403 screens (logo to the feed, theme). */
 export function StandalonePage({ children }: { children: ReactNode }) {

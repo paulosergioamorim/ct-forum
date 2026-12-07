@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 
-const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
+const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8')
 
 test('the loading text is hidden for the first 200 ms and then shown, so a quick wait never flashes it', () => {
   expect(css).toMatch(

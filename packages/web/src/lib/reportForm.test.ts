@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { clampDetails, REASONS, reportErrorMessage, validate } from './reportForm'
 
 function refused(status: number, code: string, detail = 'detalhe do servidor') {

@@ -6,8 +6,8 @@ import {
   applyPostEditToPages,
   type CommentPatch,
   type PostPatch,
-} from '../lib/editCache'
-import { editFailure } from '../lib/editRules'
+} from '@/lib/editCache'
+import { editFailure } from '@/lib/editRules'
 import { useDeleteComment } from './generated/hooks/useDeleteComment'
 import { useDeletePost } from './generated/hooks/useDeletePost'
 import { useUpdateComment } from './generated/hooks/useUpdateComment'

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { VoteBox } from './VoteBox'
 
 const calls = vi.hoisted(() => ({

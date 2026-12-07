@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useEdits } from '../api/edits'
-import { ConfirmDialog } from './ConfirmDialog'
-import { OptionsMenu } from './OptionsMenu'
+import { useEdits } from '@/api/edits'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { OptionsMenu } from '@/components/ui/OptionsMenu'
 
 type Props = { kind: 'post' | 'comment'; id: string; onEdit: () => void }
 

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { applyVoteToPages, applyVoteToTree, type Voted } from '../lib/voteCache'
+import { applyVoteToPages, applyVoteToTree, type Voted } from '@/lib/voteCache'
 import { useRemoveCommentVote } from './generated/hooks/useRemoveCommentVote'
 import { useRemovePostVote } from './generated/hooks/useRemovePostVote'
 import { useVoteComment } from './generated/hooks/useVoteComment'

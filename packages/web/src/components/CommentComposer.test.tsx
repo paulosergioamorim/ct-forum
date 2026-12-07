@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { CommentComposer } from './CommentComposer'
 
 type Callbacks = { onSuccess: () => void; onError: (error: unknown) => void }
 const mocks = vi.hoisted(() => ({ send: vi.fn() }))
-vi.mock('../api/sendComment', () => ({ useSendComment: () => ({ pending: false, send: mocks.send }) }))
+vi.mock('@/api/sendComment', () => ({ useSendComment: () => ({ pending: false, send: mocks.send }) }))
 
 function refused(status: number, code: string) {
   return new ResponseError({

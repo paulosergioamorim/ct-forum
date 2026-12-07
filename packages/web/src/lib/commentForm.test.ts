@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { canSend, commentRefusal, validateComment } from './commentForm'
 
 function refused(status: number, code: string, extra: Record<string, unknown> = {}) {

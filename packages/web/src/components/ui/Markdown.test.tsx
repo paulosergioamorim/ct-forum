@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
-import { isAllowedLink } from '../lib/markdownLinks'
+import { isAllowedLink } from '@/lib/markdownLinks'
 import { Markdown } from './Markdown'
 
 function html(source: string) {

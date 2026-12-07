@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import type { CommentResponse } from '../api/generated/types/CommentResponse'
 import { CommentItem } from './CommentItem'
 import { PostEditor } from './Editors'
@@ -45,7 +45,7 @@ vi.mock('../api/generated/hooks/useDeleteComment', async () => {
   }
 })
 // the vote is not the subject here
-vi.mock('../api/votes', () => ({
+vi.mock('@/api/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
 }))
 

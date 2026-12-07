@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { themeStore } from '../lib/themeStore'
-import { MoonIcon, SunIcon } from './icons'
-import { Button } from './ui/button'
+import { Button } from '@/components/ui/button'
+import { MoonIcon, SunIcon } from '@/components/ui/icons'
+import { themeStore } from './themeStore'
 
 export function ThemeToggle() {
   const theme = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot)

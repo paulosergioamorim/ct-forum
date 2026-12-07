@@ -1,9 +1,9 @@
 import { useAuth } from 'react-oidc-context'
 import { useLocation } from 'react-router'
-import { LockIcon } from '../components/icons'
-import { ProblemScreen } from '../components/ProblemScreen'
-import { Button } from '../components/ui/button'
-import { areaName } from '../lib/access'
+import { Button } from '@/components/ui/button'
+import { LockIcon } from '@/components/ui/icons'
+import { ProblemScreen } from '@/layouts/ProblemScreen'
+import { areaName } from '@/lib/access'
 
 type Props = { required: readonly string[]; nickname: string; roles: readonly string[] }
 

@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { isAllowedLink } from '../lib/markdownLinks'
+import { isAllowedLink } from '@/lib/markdownLinks'
 
 function ExternalLink({ href, children }: ComponentProps<'a'>) {
   if (!isAllowedLink(href)) return <span>{children}</span>

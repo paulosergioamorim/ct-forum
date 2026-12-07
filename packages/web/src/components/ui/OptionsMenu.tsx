@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type Ref, useState } from 'react'
+import { Button } from './button'
 import { MoreIcon } from './icons'
-import { Button } from './ui/button'
 
 type Props = {
   /** The accessible name of the button, e.g. "Mais opções do post". */

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { toProblem } from '../lib/problem'
+import { toProblem } from '@/lib/problem'
 import { configureClient } from './client'
 import { getMe } from './generated/clients/getMe'
 

@@ -1,13 +1,13 @@
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs'
-import { useFeed } from '../api/feed'
+import { useFeed } from '@/api/feed'
+import { PostCard } from '@/components/PostCard'
+import { Button } from '@/components/ui/button'
+import { Loading } from '@/components/ui/Loading'
+import { QueryState } from '@/components/ui/QueryState'
+import { useNearEnd } from '@/hooks/useNearEnd'
+import { cn } from '@/lib/cn'
+import { categoryOfSlug, FEED_SORTS, SORT_LABELS } from '@/lib/feedParams'
 import { useListCategories } from '../api/generated/hooks/useListCategories'
-import { Loading } from '../components/Loading'
-import { PostCard } from '../components/PostCard'
-import { QueryState } from '../components/QueryState'
-import { Button } from '../components/ui/button'
-import { useNearEnd } from '../components/useNearEnd'
-import { cn } from '../lib/cn'
-import { categoryOfSlug, FEED_SORTS, SORT_LABELS } from '../lib/feedParams'
 
 const choiceParsers = { cat: parseAsString, sort: parseAsStringLiteral(FEED_SORTS).withDefault('new') }
 

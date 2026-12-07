@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { PostPage } from './PostPage'
 
 const categories = [{ id: 'c1', slug: 'calculo', name: 'Cálculo', description: '', allowedCourseIds: [] }]
@@ -56,10 +56,10 @@ vi.mock('../api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: moc
 vi.mock('../api/generated/hooks/useListCategories', () => ({
   useListCategories: () => ({ data: categories }),
 }))
-vi.mock('../api/comments', () => ({ useComments: () => mocks.comments }))
-vi.mock('../api/sendComment', () => ({ useSendComment: () => ({ pending: false, send: vi.fn() }) }))
+vi.mock('@/api/comments', () => ({ useComments: () => mocks.comments }))
+vi.mock('@/api/sendComment', () => ({ useSendComment: () => ({ pending: false, send: vi.fn() }) }))
 // the vote is the subject of VoteBox.test.tsx; here it only needs to exist
-vi.mock('../api/votes', () => ({
+vi.mock('@/api/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
 }))
 

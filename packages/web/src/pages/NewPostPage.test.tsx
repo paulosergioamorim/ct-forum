@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { NewPostPage } from './NewPostPage'
 
 const categories = [
@@ -18,7 +18,7 @@ type Upload = {
   resolve: (id: string) => void
   reject: (error: unknown) => void
 }
-vi.mock('../api/uploadAttachment', () => ({
+vi.mock('@/api/uploadAttachment', () => ({
   uploadAttachment: (file: Upload['file'], progress: Upload['progress'], signal: AbortSignal) =>
     new Promise<string>((resolve, reject) => {
       upload.calls.push({ file, progress, signal, resolve, reject })

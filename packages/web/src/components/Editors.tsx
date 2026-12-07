@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useEdits } from '../api/edits'
-import { checkCommentEdit, checkPostEdit } from '../lib/editRules'
-import { Button } from './ui/button'
+import { useEdits } from '@/api/edits'
+import { Button } from '@/components/ui/button'
+import { checkCommentEdit, checkPostEdit } from '@/lib/editRules'
 
 const FIELD = 'border-2 border-foreground bg-background px-3 py-2.5 text-[15px] font-medium text-foreground'
 

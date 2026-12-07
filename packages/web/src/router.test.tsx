@@ -14,7 +14,7 @@ const auth = vi.hoisted(() => ({
 }))
 vi.mock('react-oidc-context', () => ({ useAuth: () => auth.current }))
 vi.mock('./api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me.current }) }))
-vi.mock('./api/feed', () => ({
+vi.mock('@/api/feed', () => ({
   useFeed: () => ({
     data: { pages: [{ items: [], nextCursor: null }] },
     error: null,
@@ -22,7 +22,7 @@ vi.mock('./api/feed', () => ({
     refetch: vi.fn(),
   }),
 }))
-vi.mock('./api/comments', () => ({
+vi.mock('@/api/comments', () => ({
   useComments: () => ({
     data: { pages: [{ items: [], nextCursor: null }] },
     error: null,
@@ -30,9 +30,9 @@ vi.mock('./api/comments', () => ({
     refetch: vi.fn(),
   }),
 }))
-vi.mock('./api/sendComment', () => ({ useSendComment: () => ({ pending: false, send: vi.fn() }) }))
+vi.mock('@/api/sendComment', () => ({ useSendComment: () => ({ pending: false, send: vi.fn() }) }))
 // the vote is the subject of VoteBox.test.tsx; here it only needs to exist
-vi.mock('./api/votes', () => ({
+vi.mock('@/api/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
 }))
 vi.mock('./api/generated/hooks/useGetPost', () => ({

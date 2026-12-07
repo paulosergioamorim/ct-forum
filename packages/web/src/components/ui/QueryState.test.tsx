@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { QueryState } from './QueryState'
 
 const base = { data: undefined, error: null, isPending: false, refetch: vi.fn() }

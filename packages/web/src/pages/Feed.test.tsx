@@ -33,14 +33,14 @@ const feed = vi.hoisted(() => ({
   calls: [] as unknown[],
   fetchNextPage: vi.fn(),
 }))
-vi.mock('../api/feed', () => ({
+vi.mock('@/api/feed', () => ({
   useFeed: (choice: unknown) => {
     feed.calls.push(choice)
     return feed.state
   },
 }))
 // the vote is the subject of VoteBox.test.tsx; here it only needs to exist
-vi.mock('../api/votes', () => ({
+vi.mock('@/api/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
 }))
 vi.mock('../api/generated/hooks/useListCategories', () => ({

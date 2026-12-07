@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react'
-import { toProblem } from '../lib/problem'
+import { toProblem } from '@/lib/problem'
+import { Button } from './button'
 import { Loading } from './Loading'
-import { Button } from './ui/button'
 
 type Query<T> = { data: T | undefined; error: unknown; isPending: boolean; refetch: () => unknown }
 

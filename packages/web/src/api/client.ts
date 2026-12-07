@@ -1,4 +1,4 @@
-import { createReauthGuard } from '../lib/reauthGuard'
+import { createReauthGuard } from '@/lib/reauthGuard'
 import { client, ResponseError } from './generated/.kubb/client'
 
 export * from './generated/.kubb/client'

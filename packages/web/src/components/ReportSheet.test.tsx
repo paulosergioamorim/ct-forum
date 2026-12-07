@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { ReportButton } from './ReportSheet'
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), comment: vi.fn() }))

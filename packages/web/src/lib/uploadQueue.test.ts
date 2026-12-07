@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { MetadataError } from './metadataStrip'
 import { admit, badgeOf, contentTypeOf, formatFileSize, PUT_FAILED, uploadFailure } from './uploadQueue'
 

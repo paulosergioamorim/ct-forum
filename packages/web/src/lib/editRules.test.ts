@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ResponseError } from '../api/client'
+import { ResponseError } from '@/api/client'
 import { checkCommentEdit, checkPostEdit, editFailure } from './editRules'
 
 const original = { title: 'Um título', body: 'Um texto' }

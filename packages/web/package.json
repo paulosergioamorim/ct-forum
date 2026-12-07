@@ -51,6 +51,6 @@
     "dev": "pnpm generate && vite",
     "build": "pnpm generate && vite build",
     "test": "pnpm generate && vitest run",
-    "check": "pnpm generate && biome ci . && tsc --noEmit && vitest run && vite build"
+    "check": "pnpm generate && biome ci . && tsc --noEmit && fallow architecture && vitest run && vite build"
   }
 }

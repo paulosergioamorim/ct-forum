@@ -32,7 +32,9 @@ Run from `packages/web` (Node >= 22.22, pnpm):
 
 ## Layout
 
-`src` has only these folders (a test fails on another): `api` (the fetch client and, ignored, `generated`), `auth` (OIDC, login and role guards), `components` (shared UI; `ui` is shadcn), `lib` (plain rules, tested without a browser), `pages` (one per route, loaded by `lazy`).
+`src` has only these folders (a test fails on another; AD-074): `api` (the fetch client and, ignored, `generated`), `components` (shared UI; `ui` is shadcn plus generic pieces), `features` (one folder per domain: its components, hooks, plain rules and tests, and an `index.ts` that is the only door), `hooks` (shared hooks), `layouts` (shell and full-screen frames), `lib` (shared plain rules, tested without a browser), `pages` (one thin file per route, loaded by `lazy`). Imports across folders use the `@/` alias (`src/`).
+
+Who may import whom is enforced by `fallow architecture` (config `.fallowrc.json`, part of `pnpm check`): a feature reaches another only through `@/features/<name>` (its `index.ts`), `components`, `hooks`, `lib` and `api` import no feature or layout, and import cycles fail. Put code where its domain is; shared folders hold only what two or more features use.
 
 ## Gotchas
 

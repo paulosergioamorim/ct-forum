@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router'
-import { MissingIcon } from '../components/icons'
-import { ProblemScreen } from '../components/ProblemScreen'
+import { MissingIcon } from '@/components/ui/icons'
+import { ProblemScreen } from '@/layouts/ProblemScreen'
 
 export function NotFound() {
   const { pathname, search } = useLocation()

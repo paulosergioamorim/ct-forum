@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { cn } from '../lib/cn'
+import { buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/cn'
 import { StandalonePage } from './StandalonePage'
-import { buttonVariants } from './ui/button'
 
 type Props = {
   code: string

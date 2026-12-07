@@ -1,14 +1,14 @@
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v8'
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { RequireLogin } from './auth/RequireLogin'
-import { RoleGuard } from './auth/RoleGuard'
-import { AppShell } from './components/AppShell'
-import { Loading } from './components/Loading'
-import { ROUTE_ROLES } from './lib/access'
+import { RequireLogin } from '@/auth/RequireLogin'
+import { RoleGuard } from '@/auth/RoleGuard'
+import { Loading } from '@/components/ui/Loading'
+import { AppShell } from '@/layouts/AppShell'
+import { ROUTE_ROLES } from '@/lib/access'
 
 // Pages are loaded on demand: each route's chunk is fetched the first time it is opened.
 const placeholder = (title: string) => async () => {
-  const { Placeholder } = await import('./pages/Placeholder')
+  const { Placeholder } = await import('@/pages/Placeholder')
   return { element: <Placeholder title={title} /> }
 }
 
@@ -33,25 +33,25 @@ export const routes: RouteObject[] = [
       {
         element: <AppShell />,
         children: [
-          { path: '/', lazy: async () => ({ Component: (await import('./pages/Feed')).Feed }) },
+          { path: '/', lazy: async () => ({ Component: (await import('@/pages/Feed')).Feed }) },
           { path: '/search', lazy: placeholder('Buscar') },
           {
             path: '/new',
             handle: { ownChrome: true },
-            lazy: async () => ({ Component: (await import('./pages/NewPostPage')).NewPostPage }),
+            lazy: async () => ({ Component: (await import('@/pages/NewPostPage')).NewPostPage }),
           },
           { path: '/notifications', lazy: placeholder('Notificações') },
-          { path: '/profile', lazy: async () => ({ Component: (await import('./pages/Profile')).Profile }) },
+          { path: '/profile', lazy: async () => ({ Component: (await import('@/pages/Profile')).Profile }) },
           {
             path: '/posts/:postId',
             handle: { ownChrome: true },
-            lazy: async () => ({ Component: (await import('./pages/PostPage')).PostPage }),
+            lazy: async () => ({ Component: (await import('@/pages/PostPage')).PostPage }),
           },
         ],
       },
       guarded('/moderation', 'Moderação'),
       guarded('/admin', 'Administração'),
-      { path: '*', lazy: async () => ({ Component: (await import('./pages/NotFound')).NotFound }) },
+      { path: '*', lazy: async () => ({ Component: (await import('@/pages/NotFound')).NotFound }) },
     ],
   },
 ]

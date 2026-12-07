@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { addComment, countComment } from '../lib/commentCache'
+import { addComment, countComment } from '@/lib/commentCache'
 import { useCreateComment } from './generated/hooks/useCreateComment'
 import type { CommentResponse } from './generated/types/CommentResponse'
 

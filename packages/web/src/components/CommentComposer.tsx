@@ -1,8 +1,8 @@
 import { type Ref, useState } from 'react'
-import { useSendComment } from '../api/sendComment'
-import { canSend, commentRefusal, validateComment } from '../lib/commentForm'
-import { SendIcon } from './icons'
-import { Button } from './ui/button'
+import { useSendComment } from '@/api/sendComment'
+import { Button } from '@/components/ui/button'
+import { SendIcon } from '@/components/ui/icons'
+import { canSend, commentRefusal, validateComment } from '@/lib/commentForm'
 
 export type ReplyTarget = { id: string; nickname: string }
 

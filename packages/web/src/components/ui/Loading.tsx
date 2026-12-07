@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cn } from '../lib/cn'
+import { cn } from '@/lib/cn'
 
 /**
  * "Carregando…" that stays invisible for the first 200 ms (CSS `loading-delay`), so a wait that ends at once, such as a

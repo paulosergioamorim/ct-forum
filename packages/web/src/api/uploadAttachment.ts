@@ -1,4 +1,4 @@
-import { stripMetadata } from '../lib/metadataStrip'
+import { stripMetadata } from '@/lib/metadataStrip'
 import { confirmAttachmentUpload } from './generated/clients/confirmAttachmentUpload'
 import { requestAttachmentUpload } from './generated/clients/requestAttachmentUpload'
 
