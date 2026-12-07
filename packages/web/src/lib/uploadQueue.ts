@@ -1,3 +1,4 @@
+import { MetadataError, UNREADABLE_IMAGE } from './metadataStrip'
 import { toProblem } from './problem'
 
 export const MAX_FILES = 5
@@ -67,6 +68,7 @@ export function badgeOf(row: { state: RowState; pct: number }): string {
 
 /** The sentence under a row whose upload failed at a step. */
 export function uploadFailure(error: unknown): string {
+  if (error instanceof MetadataError) return UNREADABLE_IMAGE
   const { status, code } = toProblem(error)
   if (status === 422 && code === 'attachment_type_not_allowed')
     return 'Tipo de arquivo não permitido (attachment_type_not_allowed).'

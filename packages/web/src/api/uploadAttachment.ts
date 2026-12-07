@@ -1,3 +1,4 @@
+import { stripMetadata } from '../lib/metadataStrip'
 import { confirmAttachmentUpload } from './generated/clients/confirmAttachmentUpload'
 import { requestAttachmentUpload } from './generated/clients/requestAttachmentUpload'
 
@@ -28,18 +29,26 @@ function put(
   })
 }
 
-/** The three steps of one attachment: ask for the address, send the bytes, confirm. Answers its id. */
+/** The bytes to send: an image of a cleaned type without its metadata (`MetadataError` if unreadable). */
+async function prepare(file: Blob, contentType: string): Promise<Blob> {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const clean = stripMetadata(bytes, contentType)
+  return clean === bytes ? file : new Blob([clean as BlobPart], { type: contentType })
+}
+
+/** The steps of one attachment: clean it, ask for the address, send the bytes, confirm. Answers its id. */
 export async function uploadAttachment(
   file: { name: string; contentType: string; blob: Blob },
   onProgress: (percent: number) => void,
   signal: AbortSignal,
 ): Promise<string> {
+  const blob = await prepare(file.blob, file.contentType)
   const target = await requestAttachmentUpload({
-    body: { fileName: file.name, contentType: file.contentType, size: file.blob.size },
+    body: { fileName: file.name, contentType: file.contentType, size: blob.size },
     signal,
     throwOnError: true,
   }).unwrap()
-  await put(target.uploadUrl, target.uploadHeaders, file.blob, onProgress, signal)
+  await put(target.uploadUrl, target.uploadHeaders, blob, onProgress, signal)
   await confirmAttachmentUpload({ path: { id: target.id }, signal, throwOnError: true }).unwrap()
   return target.id
 }

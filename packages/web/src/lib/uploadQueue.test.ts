@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { ResponseError } from '../api/client'
+import { MetadataError } from './metadataStrip'
 import { admit, badgeOf, contentTypeOf, formatFileSize, PUT_FAILED, uploadFailure } from './uploadQueue'
 
 const img = (n = 0) => ({ type: 'image/png', n })
@@ -81,4 +82,10 @@ test('criterion 17 - a failed PUT or a lost connection gets the generic sentence
 test('assumption - a file the browser cannot name goes as octet-stream', () => {
   expect(contentTypeOf({ type: '' })).toBe('application/octet-stream')
   expect(contentTypeOf({ type: 'image/png' })).toBe('image/png')
+})
+
+test('criterion 28 - an unreadable image gets its own sentence', () => {
+  expect(uploadFailure(new MetadataError('cut'))).toBe(
+    'Não foi possível ler a imagem para remover a localização.',
+  )
 })
