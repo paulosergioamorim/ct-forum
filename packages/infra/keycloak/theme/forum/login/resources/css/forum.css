@@ -147,10 +147,50 @@ body,
 #kc-registration {
   padding: 6px 14px;
 }
-#kc-registration a {
+#kc-registration a,
+.pf-v5-c-login__main-footer-band-item a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
+}
+.pf-v5-c-login__main-footer-band-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+/* "voltar ao login" (reset, register): same shape as the primary button */
+.pf-v5-c-button.pf-m-secondary,
+.pf-v5-c-login__main:not(:has(#kc-form)) .pf-v5-c-login__main-footer-band-item a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 54px;
+  border: 2px solid var(--f-ink);
+  border-radius: 0;
+  background: var(--f-surface);
+  color: var(--f-ink);
+  box-shadow: var(--f-sh1);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pf-v5-c-button.pf-m-secondary::after {
+  display: none;
+}
+.pf-v5-c-login__main-footer-band-item,
+.pf-v5-c-login__main-footer-band-item > div,
+.pf-v5-c-login__main-footer-band-item span {
+  display: block;
+  width: 100%;
+}
+.pf-v5-c-login__main:not(:has(#kc-form)) .pf-v5-c-login__main-footer-band {
+  margin-top: 16px !important;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .pf-v5-c-login__main-footer:not(:has(*)) {
   display: none;
@@ -257,14 +297,18 @@ input:focus-visible {
   outline: 3px solid var(--f-focus);
   outline-offset: 2px;
 }
+/* the wrapper draws the focus ring; the bare input inside must not add a second one */
+.pf-v5-c-form-control input:focus-visible {
+  outline: 0;
+}
 
-/* checkbox "Lembrar-me": a bordered box, as drawn */
+/* checkbox "Lembrar-me": no box around it */
 .pf-v5-c-check {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 8px;
-  border: 2px solid var(--f-line);
+  padding: 0;
+  border: 0;
 }
 .pf-v5-c-check .pf-v5-c-check {
   display: inline-flex;
