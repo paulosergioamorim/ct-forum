@@ -113,3 +113,13 @@ export const ArrowLeftIcon = () => (
     <path d="M20 12H4M11 5l-7 7 7 7" />
   </Icon>
 )
+export const VoteUpIcon = ({ size = 22 }: { size?: number }) => (
+  <Icon size={size} fill strokeWidth={0}>
+    <path d="M12 3l9 10h-5.5v8h-7v-8H3z" />
+  </Icon>
+)
+export const VoteDownIcon = ({ size = 22 }: { size?: number }) => (
+  <Icon size={size} fill strokeWidth={0}>
+    <path d="M12 21l9-10h-5.5V3h-7v8H3z" />
+  </Icon>
+)
