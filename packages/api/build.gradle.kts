@@ -65,6 +65,7 @@ kotlin {
 
 tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
     environment("FORUM_DOCS_ENABLED", "true")
+    environment("FORUM_CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 }
 
 tasks.withType<Test> {
