@@ -35,7 +35,11 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/', lazy: async () => ({ Component: (await import('./pages/Feed')).Feed }) },
           { path: '/search', lazy: placeholder('Buscar') },
-          { path: '/new', lazy: placeholder('Criar post') },
+          {
+            path: '/new',
+            handle: { ownChrome: true },
+            lazy: async () => ({ Component: (await import('./pages/NewPostPage')).NewPostPage }),
+          },
           { path: '/notifications', lazy: placeholder('Notificações') },
           { path: '/profile', lazy: async () => ({ Component: (await import('./pages/Profile')).Profile }) },
           {

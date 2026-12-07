@@ -4,13 +4,24 @@ type Props = {
   title: string
   error?: string | null
   pending?: boolean
+  /** Defaults: "Cancelar" and "Apagar". */
+  cancelLabel?: string
+  confirmLabel?: string
   onConfirm: () => void
   /** "Cancelar" and Escape (the dialog's `close` event) both end here. */
   onCancel: () => void
 }
 
 /** A modal confirmation, mounted only while it is open (as `ReportSheet`). */
-export function ConfirmDialog({ title, error, pending, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({
+  title,
+  error,
+  pending,
+  cancelLabel = 'Cancelar',
+  confirmLabel = 'Apagar',
+  onConfirm,
+  onCancel,
+}: Props) {
   return (
     <dialog
       ref={(element) => {
@@ -33,10 +44,10 @@ export function ConfirmDialog({ title, error, pending, onConfirm, onCancel }: Pr
         )}
         <div className="flex gap-2.5">
           <Button className="h-13 flex-1 px-4" onClick={onCancel}>
-            Cancelar
+            {cancelLabel}
           </Button>
           <Button variant="primary" className="h-13 flex-1 px-4" disabled={pending} onClick={onConfirm}>
-            Apagar
+            {confirmLabel}
           </Button>
         </div>
       </div>

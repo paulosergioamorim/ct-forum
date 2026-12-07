@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
@@ -76,18 +77,28 @@ beforeEach(() => {
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
-  const view = render(<RouterProvider router={router} />)
+  const view = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
   return { router, ...view }
 }
 
 test.each([
   ['/search', 'Buscar'],
-  ['/new', 'Criar post'],
   ['/notifications', 'Notificações'],
 ])('%s is a page titled "%s" with the text "Em construção"', async (path, title) => {
   renderAt(path)
   expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
   expect(screen.getByText('Em construção')).toBeTruthy()
+})
+
+test('/new is the Create post screen and no longer a placeholder', async () => {
+  renderAt('/new')
+  expect(await screen.findByRole('heading', { name: 'Novo post' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Publicar' })).toBeTruthy()
+  expect(screen.queryByText('Em construção')).toBeNull()
 })
 
 test('/ is the Feed, titled "Início" and no longer a placeholder', async () => {
