@@ -1,4 +1,6 @@
 export { CaseCard } from './CaseCard'
+export { ModeratorMenu } from './ModeratorMenu'
 export { emptyText, nextPageErrorMessage, queueErrorMessage } from './queueRules'
+export { canRemoveContent } from './removalAccess'
 export type { QueueStatus } from './reportQueue'
 export { useReportQueue } from './reportQueue'

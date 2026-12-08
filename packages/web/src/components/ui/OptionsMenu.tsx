@@ -2,19 +2,20 @@ import { type KeyboardEvent, type Ref, useState } from 'react'
 import { Button } from './button'
 import { MoreIcon } from './icons'
 
+export type MenuItem = { label: string; onChoose: () => void }
+
 type Props = {
   /** The accessible name of the button, e.g. "Mais opções do post". */
   label: string
-  onEdit: () => void
-  onDelete: () => void
+  items: readonly MenuItem[]
   buttonRef?: Ref<HTMLButtonElement>
 }
 
 const ITEM =
   'flex min-h-11 w-full cursor-pointer items-center border-0 bg-card px-4 text-left text-sm font-semibold text-foreground hover:bg-muted'
 
-/** The "Mais opções" button and its menu of "Editar" and "Apagar". Escape closes it and gives the focus back. */
-export function OptionsMenu({ label, onEdit, onDelete, buttonRef }: Props) {
+/** The "Mais opções" button and its menu of items. Escape closes it and gives the focus back. */
+export function OptionsMenu({ label, items, buttonRef }: Props) {
   const [open, setOpen] = useState(false)
 
   function choose(action: () => void) {
@@ -49,12 +50,17 @@ export function OptionsMenu({ label, onEdit, onDelete, buttonRef }: Props) {
           onKeyDown={onKeyDown}
           className="absolute right-0 z-10 mt-1 flex min-w-36 flex-col border-2 border-foreground bg-card shadow-2"
         >
-          <button type="button" role="menuitem" className={ITEM} onClick={() => choose(onEdit)}>
-            Editar
-          </button>
-          <button type="button" role="menuitem" className={ITEM} onClick={() => choose(onDelete)}>
-            Apagar
-          </button>
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              role="menuitem"
+              className={ITEM}
+              onClick={() => choose(item.onChoose)}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       )}
     </div>

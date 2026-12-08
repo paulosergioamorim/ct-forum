@@ -25,8 +25,10 @@ export function OwnerMenu({ kind, id, onEdit }: Props) {
       <OptionsMenu
         buttonRef={opener}
         label={kind === 'post' ? 'Mais opções do post' : 'Mais opções do comentário'}
-        onEdit={onEdit}
-        onDelete={() => setConfirming(true)}
+        items={[
+          { label: 'Editar', onChoose: onEdit },
+          { label: 'Apagar', onChoose: () => setConfirming(true) },
+        ]}
       />
       {confirming && (
         <ConfirmDialog

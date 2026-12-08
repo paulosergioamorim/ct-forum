@@ -376,3 +376,36 @@ test('criterion 22 - the author of a removed post has no "Mais opções"', () =>
   renderPost()
   expect(screen.queryByRole('button', { name: /Mais opções/ })).toBeNull()
 })
+
+test('web-moderation criterion 26 - a moderator has "Mais opções do post" on an active post of someone else, a student does not', () => {
+  mocks.me = { id: 'u-me', roles: ['MODERATOR'] } as never
+  const moderator = renderPost()
+  expect(screen.getByRole('button', { name: 'Mais opções do post' })).toBeTruthy()
+  moderator.unmount()
+  mocks.me = { id: 'u-me', roles: ['STUDENT'] } as never
+  renderPost()
+  expect(screen.queryByRole('button', { name: 'Mais opções do post' })).toBeNull()
+})
+
+test('web-moderation criterion 26 - the moderator who wrote the post has only the owner menu', () => {
+  mocks.me = { id: 'u-marina', roles: ['MODERATOR'] } as never
+  renderPost()
+  expect(screen.getAllByRole('button', { name: 'Mais opções do post' })).toHaveLength(1)
+})
+
+test('web-moderation criterion 27 - a moderator has "Mais opções do comentário" on active comments of others only', () => {
+  mocks.me = { id: 'u-me', roles: ['ADMIN'] } as never
+  commentsOf([
+    {
+      items: [
+        comment('1', 1),
+        comment('2', 1, { author: { id: 'u-me', nickname: 'eu' } }),
+        comment('3', 1, { status: 'REMOVED_BY_MODERATOR', body: null }),
+      ],
+      nextCursor: null,
+    },
+  ])
+  renderPost()
+  // the one of the viewer's own comment is the owner menu; the removed one has none
+  expect(screen.getAllByRole('button', { name: 'Mais opções do comentário' })).toHaveLength(2)
+})

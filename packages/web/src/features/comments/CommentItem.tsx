@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/ui/Markdown'
 import { CommentEditor, OwnerMenu } from '@/features/edits'
 import { categoryTone } from '@/features/feed'
+import { canRemoveContent, ModeratorMenu } from '@/features/moderation'
 import { ReportButton } from '@/features/reports'
 import { VoteBox } from '@/features/votes'
 import { cn } from '@/lib/cn'
@@ -17,12 +18,13 @@ type Props = {
   comment: CommentResponse
   postAuthorId?: string
   viewerId?: string
+  viewerRoles?: readonly string[]
   /** Present while the post takes comments: "Responder" sets the reply target. */
   onReply?: (target: { id: string; nickname: string }) => void
 }
 
 /** One comment of the tree, as the prototype's `Post` draws it. */
-export function CommentItem({ comment, postAuthorId, viewerId, onReply }: Props) {
+export function CommentItem({ comment, postAuthorId, viewerId, viewerRoles, onReply }: Props) {
   const [editing, setEditing] = useState(false)
   const level = indentLevel(comment.depth)
   const { isPostAuthor, isMine } = badgesOf(comment.author, postAuthorId, viewerId)
@@ -64,6 +66,14 @@ export function CommentItem({ comment, postAuthorId, viewerId, onReply }: Props)
           {isMine && comment.status === 'ACTIVE' && (
             <div className="ml-auto">
               <OwnerMenu kind="comment" id={comment.id} onEdit={() => setEditing(true)} />
+            </div>
+          )}
+          {canRemoveContent(
+            { id: viewerId, roles: viewerRoles },
+            { status: comment.status, authorId: comment.author?.id },
+          ) && (
+            <div className="ml-auto">
+              <ModeratorMenu kind="comment" id={comment.id} />
             </div>
           )}
         </div>

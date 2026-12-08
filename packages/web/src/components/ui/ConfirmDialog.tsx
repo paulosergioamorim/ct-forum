@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react'
 import { Button } from './button'
 
 type Props = {
   title: string
+  /** Shown under the title, for a dialog that asks for more than a yes. */
+  children?: ReactNode
   error?: string | null
   pending?: boolean
   /** Defaults: "Cancelar" and "Apagar". */
@@ -15,6 +18,7 @@ type Props = {
 /** A modal confirmation, mounted only while it is open (as `ReportSheet`). */
 export function ConfirmDialog({
   title,
+  children,
   error,
   pending,
   cancelLabel = 'Cancelar',
@@ -34,6 +38,7 @@ export function ConfirmDialog({
     >
       <div className="flex flex-col gap-3.5 p-4.5">
         <h2 className="text-[22px] font-semibold tracking-tight">{title}</h2>
+        {children}
         {error && (
           <p
             role="alert"

@@ -91,3 +91,12 @@ export function resolutionFailure(error: unknown): ResolutionFailure {
   }
   return { text: rateLimitMessage(error, ACTION_RATE_LIMIT_LEAD) ?? problem.detail, refresh: 'none' }
 }
+
+/** What a refused direct removal says; content that is already gone also reads the post and the comments again. */
+export function removalFailure(error: unknown): { text: string; refresh: boolean } {
+  const problem = toProblem(error)
+  if (problem.status === 409 && problem.code === 'content_removed') {
+    return { text: 'O conteúdo já foi removido.', refresh: true }
+  }
+  return { text: rateLimitMessage(error, ACTION_RATE_LIMIT_LEAD) ?? problem.detail, refresh: false }
+}

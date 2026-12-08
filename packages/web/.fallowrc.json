@@ -157,6 +157,7 @@
       {
         "from": "features/comments",
         "allow": [
+          "features/moderation",
           "features/auth",
           "features/theme",
           "features/votes",

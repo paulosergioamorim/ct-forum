@@ -21,6 +21,7 @@ import {
 } from '@/features/comments'
 import { OwnerMenu, PostEditor } from '@/features/edits'
 import { categoryTone, commentsLabel } from '@/features/feed'
+import { canRemoveContent, ModeratorMenu } from '@/features/moderation'
 import { ReportButton } from '@/features/reports'
 import { ThemeToggle } from '@/features/theme'
 import { VoteBox } from '@/features/votes'
@@ -66,6 +67,11 @@ export function PostPage() {
           {post.data?.status === 'ACTIVE' && me && post.data.author?.id === me.id && (
             <OwnerMenu kind="post" id={post.data.id} onEdit={() => setEditing(true)} />
           )}
+          {post.data &&
+            me &&
+            canRemoveContent(me, { status: post.data.status, authorId: post.data.author?.id }) && (
+              <ModeratorMenu kind="post" id={post.data.id} />
+            )}
         </div>
 
         <QueryState query={post}>
@@ -185,6 +191,7 @@ export function PostPage() {
                         comment={comment}
                         postAuthorId={post.data?.author?.id}
                         viewerId={me?.id}
+                        viewerRoles={me?.roles}
                         onReply={
                           canComment
                             ? (target) => {
