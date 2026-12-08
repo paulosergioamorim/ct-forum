@@ -4,6 +4,7 @@ import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
+import br.edu.ctforum.moderation.internal.CaseStatus
 import br.edu.ctforum.moderation.internal.ModerationService
 import br.edu.ctforum.moderation.internal.ReportCaseResponse
 import br.edu.ctforum.moderation.internal.ReportOutcome
@@ -119,7 +120,7 @@ class ReportQueueServiceResolutionTest {
         val items = mutableListOf<ReportCaseResponse>()
         var cursor: String? = null
         do {
-            val page = queue.list(status, cursor, limit)
+            val page = queue.list(CaseStatus.parse(status), cursor, limit)
             items.addAll(page.items)
             cursor = page.nextCursor
         } while (cursor != null)

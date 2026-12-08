@@ -4,6 +4,7 @@ import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
+import br.edu.ctforum.moderation.internal.CaseStatus
 import br.edu.ctforum.moderation.internal.ModerationService
 import br.edu.ctforum.moderation.internal.ReportCaseResponse
 import br.edu.ctforum.moderation.internal.ReportOutcome
@@ -121,7 +122,7 @@ class ReportQueueServiceTest {
         val items = mutableListOf<ReportCaseResponse>()
         var cursor: String? = null
         do {
-            val page = queue.list(status, cursor, limit)
+            val page = queue.list(CaseStatus.parse(status), cursor, limit)
             items.addAll(page.items)
             cursor = page.nextCursor
         } while (cursor != null)
@@ -223,7 +224,7 @@ class ReportQueueServiceTest {
 
     @Test
     fun `criterion 46 - an unknown status is 400`() {
-        for (bad in listOf("ALL", "")) assertRefused(400, "validation_failed") { queue.list(bad, null, null) }
+        for (bad in listOf("ALL", "")) assertRefused(400, "validation_failed") { CaseStatus.parse(bad) }
     }
 
     @Test
@@ -247,9 +248,9 @@ class ReportQueueServiceTest {
 
     @Test
     fun `criterion 47 - the service refuses a limit outside 1 to 50 and a malformed cursor`() {
-        for (bad in listOf(0, 51)) assertRefused(400, "validation_failed") { queue.list(null, null, bad) }
-        assertRefused(400, "invalid_cursor") { queue.list(null, "not-a-cursor", null) }
-        assertRefused(400, "invalid_cursor") { queue.list("RESOLVED", "bm90LWEtY3Vyc29y", null) }
+        for (bad in listOf(0, 51)) assertRefused(400, "validation_failed") { queue.list(CaseStatus.OPEN, null, bad) }
+        assertRefused(400, "invalid_cursor") { queue.list(CaseStatus.OPEN, "not-a-cursor", null) }
+        assertRefused(400, "invalid_cursor") { queue.list(CaseStatus.RESOLVED, "bm90LWEtY3Vyc29y", null) }
     }
 
     @Test
@@ -265,10 +266,10 @@ class ReportQueueServiceTest {
         stats.isStatisticsEnabled = true
 
         stats.clear()
-        val small = queue.list(null, null, 2)
+        val small = queue.list(CaseStatus.OPEN, null, 2)
         val twoCases = stats.prepareStatementCount
         stats.clear()
-        val large = queue.list(null, null, 20)
+        val large = queue.list(CaseStatus.OPEN, null, 20)
         val twentyCases = stats.prepareStatementCount
 
         assertEquals(setOf("POST", "COMMENT"), small.items.map { it.targetType.name }.toSet())

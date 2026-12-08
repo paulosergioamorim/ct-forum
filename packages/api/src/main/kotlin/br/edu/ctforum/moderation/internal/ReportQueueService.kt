@@ -21,38 +21,44 @@ class ReportQueueService(
      */
     @Transactional(readOnly = true)
     fun list(
-        status: String?,
+        status: CaseStatus,
         cursor: String?,
         limit: Int?,
     ): ReportQueuePage {
         val size = limit ?: DEFAULT_LIMIT
         if (size !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
-        val open =
-            when (status ?: "OPEN") {
-                "OPEN" -> true
-                "RESOLVED" -> false
-                else -> throw validation("status must be OPEN or RESOLVED.")
-            }
-        val found =
-            if (open) {
-                val (count, id) = cursor?.let(ReportCursor::decodeOpen) ?: ReportCursor.OPEN_START
-                cases.pageOpen(count, id, size + 1)
-            } else {
-                val (at, id) = cursor?.let(ReportCursor::decodeResolved) ?: ReportCursor.RESOLVED_START
-                cases.pageResolved(at, id, size + 1)
-            }
+        return when (status) {
+            CaseStatus.OPEN -> pageOfOpen(cursor, size)
+            CaseStatus.RESOLVED -> pageOfResolved(cursor, size)
+        }
+    }
+
+    private fun pageOfOpen(
+        cursor: String?,
+        size: Int,
+    ): ReportQueuePage {
+        val (count, id) = cursor?.let(ReportCursor::decodeOpen) ?: ReportCursor.OPEN_START
+        val found = cases.pageOpen(count, id, size + 1)
+        return pageOf(found, size) { ReportCursor.encodeOpen(it.reportCount, it.id) }
+    }
+
+    private fun pageOfResolved(
+        cursor: String?,
+        size: Int,
+    ): ReportQueuePage {
+        val (at, id) = cursor?.let(ReportCursor::decodeResolved) ?: ReportCursor.RESOLVED_START
+        val found = cases.pageResolved(at, id, size + 1)
+        return pageOf(found, size) { ReportCursor.encodeResolved(requireNotNull(it.resolvedAt), it.id) }
+    }
+
+    /** The first [size] of [found] (one more was read), and the cursor of the last one when something is left. */
+    private fun pageOf(
+        found: List<CaseRow>,
+        size: Int,
+        cursorOf: (CaseRow) -> String,
+    ): ReportQueuePage {
         val rows = found.take(size)
-        val next =
-            rows.lastOrNull()?.takeIf { found.size > size }?.let {
-                if (open) {
-                    ReportCursor.encodeOpen(
-                        it.reportCount,
-                        it.id,
-                    )
-                } else {
-                    ReportCursor.encodeResolved(requireNotNull(it.resolvedAt), it.id)
-                }
-            }
+        val next = if (found.size > size) cursorOf(rows.last()) else null
         return ReportQueuePage(toResponses(rows), next)
     }
 
