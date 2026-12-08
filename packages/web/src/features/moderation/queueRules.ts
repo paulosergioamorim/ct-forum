@@ -72,3 +72,22 @@ export function queueErrorMessage(error: unknown): string {
 export function nextPageErrorMessage(error: unknown): string {
   return rateLimitMessage(error, QUEUE_RATE_LIMIT_LEAD) ?? 'Não foi possível carregar mais denúncias.'
 }
+
+const ACTION_RATE_LIMIT_LEAD = 'Muitas ações em pouco tempo.'
+
+export type ResolutionFailure = { text: string; refresh: 'now' | 'later' | 'none' }
+
+/**
+ * What a refused resolution says and how the lists follow: a case someone else resolved is read again the next time
+ * a tab is shown (the card keeps its sentence), content that is already gone is read again now so the card says so.
+ */
+export function resolutionFailure(error: unknown): ResolutionFailure {
+  const problem = toProblem(error)
+  if (problem.status === 409 && problem.code === 'report_already_resolved') {
+    return { text: 'Outra pessoa da moderação já resolveu esta denúncia.', refresh: 'later' }
+  }
+  if (problem.status === 409 && problem.code === 'content_removed') {
+    return { text: 'O conteúdo já foi removido. Dispense a denúncia.', refresh: 'now' }
+  }
+  return { text: rateLimitMessage(error, ACTION_RATE_LIMIT_LEAD) ?? problem.detail, refresh: 'none' }
+}

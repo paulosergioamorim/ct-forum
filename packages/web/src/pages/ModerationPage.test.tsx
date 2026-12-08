@@ -24,6 +24,10 @@ function reportCase(n: number, extra: Record<string, unknown> = {}) {
   }
 }
 
+// resolving a case is the subject of CaseCard.test.tsx and resolveCase.test.tsx; here the cards only need to exist
+vi.mock('@/features/moderation/resolveCase', () => ({
+  useResolveCase: () => ({ pending: false, dismiss: vi.fn(), removeContent: vi.fn() }),
+}))
 const queue = vi.hoisted(() => ({ state: {} as Record<string, unknown>, calls: [] as unknown[] }))
 vi.mock('@/features/moderation/reportQueue', () => ({
   useReportQueue: (status: unknown) => {

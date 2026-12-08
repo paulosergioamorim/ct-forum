@@ -73,6 +73,7 @@ function Queue({ status }: { status: QueueStatus }) {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
   }
   const endRef = useNearEnd(loadMore)
+  const [actingId, setActingId] = useState<string | null>(null)
   // a failed later page leaves the cases on screen; only a failed first page replaces them with the error
   const firstPage = {
     data: queue.data,
@@ -89,7 +90,13 @@ function Queue({ status }: { status: QueueStatus }) {
         return (
           <div className="flex flex-col gap-5">
             {reports.map((report) => (
-              <CaseCard key={report.id} report={report} />
+              <CaseCard
+                key={report.id}
+                report={report}
+                acting={actingId === report.id}
+                onStartActing={() => setActingId(report.id)}
+                onStopActing={() => setActingId(null)}
+              />
             ))}
             {isFetchNextPageError && (
               <div role="alert" className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2">
