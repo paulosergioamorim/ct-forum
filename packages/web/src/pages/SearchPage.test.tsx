@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { NuqsTestingAdapter, type OnUrlUpdateFunction } from 'nuqs/adapters/testing'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { ResponseError } from '@/api/client'
 import { SearchPage } from './SearchPage'
 
 const categories = [
@@ -188,4 +189,93 @@ test('criterion 8 - with a category chosen the empty state names it and suggests
   ready([])
   renderSearch('?q=xyzzy&cat=cantina')
   expect(screen.getByText(/Nenhum post para “xyzzy” em Cantina\. Tente outra categoria\./)).toBeTruthy()
+})
+
+// The one observer the page creates; a test makes it report the sentinel as visible.
+let observers: { callback: (entries: { isIntersecting: boolean }[]) => void }[] = []
+class FakeObserver {
+  constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+    observers.push({ callback })
+  }
+  observe() {}
+  disconnect() {}
+}
+
+function more(extra: Record<string, unknown>) {
+  const fetchNextPage = vi.fn()
+  ready([hit(1)], 'next')
+  search.state = {
+    ...search.state,
+    hasNextPage: true,
+    isFetchingNextPage: false,
+    isFetchNextPageError: false,
+    fetchNextPage,
+    ...extra,
+  }
+  return fetchNextPage
+}
+
+function rateLimited(retryAfter: string) {
+  return new ResponseError({
+    data: { status: 429, title: 't', code: 'rate_limited', detail: 'd' },
+    status: 429,
+    statusText: 'x',
+    contentType: 'application/problem+json',
+    headers: new Headers({ 'Retry-After': retryAfter }),
+    request: new Request('http://localhost/x'),
+    response: new Response(),
+  } as never)
+}
+
+test('criterion 15 - near the end of a list with a next page it asks for it, and shows no "Carregar mais"', () => {
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  observers = []
+  const fetchNextPage = more({})
+  renderSearch('?q=cálculo')
+  expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull()
+  observers.at(-1)?.callback([{ isIntersecting: true }])
+  expect(fetchNextPage).toHaveBeenCalledTimes(1)
+})
+
+test('criterion 15 - with no next page, or while one is loading, nothing is asked', () => {
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  observers = []
+  const fetchNextPage = more({ hasNextPage: false })
+  renderSearch('?q=cálculo')
+  expect(observers).toEqual([])
+  expect(fetchNextPage).not.toHaveBeenCalled()
+})
+
+test('criterion 16 - a failed first page shows the detail and "Tentar novamente" asks again', async () => {
+  const refetch = vi.fn()
+  search.state = { data: undefined, error: new Error('boom'), isPending: false, refetch }
+  renderSearch('?q=cálculo')
+  expect(screen.getByRole('alert').textContent).toContain('Sem conexão com o servidor.')
+  await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+  expect(refetch).toHaveBeenCalledTimes(1)
+})
+
+test('criterion 17 - a first page that answers 429 with Retry-After 12 says so', () => {
+  search.state = { data: undefined, error: rateLimited('12'), isPending: false, refetch: vi.fn() }
+  renderSearch('?q=cálculo')
+  expect(screen.getByRole('alert').textContent).toContain('Muitas buscas. Tente de novo em 12 segundos.')
+  expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeTruthy()
+})
+
+test('criterion 18 - a failed later page keeps the cards and adds the alert with its own retry', async () => {
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  const fetchNextPage = more({ isFetchNextPageError: true, error: new Error('boom') })
+  renderSearch('?q=cálculo')
+  expect(screen.getByRole('heading', { name: 'Título 1' })).toBeTruthy()
+  expect(screen.getByRole('alert').textContent).toContain('Não foi possível carregar mais posts.')
+  await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+  expect(fetchNextPage).toHaveBeenCalledTimes(1)
+})
+
+test('criterion 18 - a later page that answers 429 says the 429 sentence under the cards', () => {
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  more({ isFetchNextPageError: true, error: rateLimited('1') })
+  renderSearch('?q=cálculo')
+  expect(screen.getByRole('heading', { name: 'Título 1' })).toBeTruthy()
+  expect(screen.getByRole('alert').textContent).toContain('Muitas buscas. Tente de novo em 1 segundo.')
 })

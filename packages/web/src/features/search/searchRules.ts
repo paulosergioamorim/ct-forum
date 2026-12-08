@@ -1,4 +1,6 @@
+import { ResponseError } from '@/api/client'
 import { searchPostsQueryQSchema } from '@/api/generated/zod/searchPostsSchema'
+import { toProblem } from '@/lib/problem'
 
 export type SearchState =
   | { kind: 'initial' }
@@ -19,4 +21,22 @@ export function searchStateOf(raw: string | null): SearchState {
 export function queryOfSubmit(raw: string): string | null {
   const q = raw.trim()
   return q === '' ? null : q
+}
+
+/** "Muitas buscas. Tente de novo em N segundos." for a 429, read from `Retry-After`; undefined for any other error. */
+export function rateLimitMessage(error: unknown): string | undefined {
+  if (!ResponseError.is(error) || error.status !== 429) return undefined
+  const seconds = Number(error.headers.get('Retry-After'))
+  if (!Number.isInteger(seconds) || seconds < 1) return 'Muitas buscas. Tente de novo em instantes.'
+  return `Muitas buscas. Tente de novo em ${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}.`
+}
+
+/** What a failed first page says: the 429 sentence, else the `detail` of the answer. */
+export function searchErrorMessage(error: unknown): string {
+  return rateLimitMessage(error) ?? toProblem(error).detail
+}
+
+/** What a failed later page says, under the cards already shown. */
+export function nextPageErrorMessage(error: unknown): string {
+  return rateLimitMessage(error) ?? 'Não foi possível carregar mais posts.'
 }

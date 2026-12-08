@@ -4,16 +4,20 @@ import { Link } from 'react-router'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ArrowLeftIcon } from '@/components/ui/icons'
+import { Loading } from '@/components/ui/Loading'
 import { QueryState } from '@/components/ui/QueryState'
 import { categoryOfSlug } from '@/features/feed'
 import {
   INVALID_LENGTH_SENTENCE,
+  nextPageErrorMessage,
   queryOfSubmit,
   SearchResultCard,
+  searchErrorMessage,
   searchStateOf,
   useSearch,
 } from '@/features/search'
 import { ThemeToggle } from '@/features/theme'
+import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
 
 const params = { q: parseAsString, cat: parseAsString }
@@ -114,10 +118,23 @@ function SearchBody({ state, category }: { state: ReturnType<typeof searchStateO
 function Results({ q, category }: { q: string; category?: Category }) {
   const categories = useListCategories().data ?? []
   const search = useSearch({ q, categoryId: category?.id })
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = search
+  const loadMore = () => {
+    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
+  }
+  const endRef = useNearEnd(loadMore)
+  // a failed later page leaves the cards on screen; only a failed first page replaces them with the error
+  const firstPage = {
+    data: search.data,
+    error: isFetchNextPageError ? null : search.error,
+    isPending: search.isPending,
+    refetch: search.refetch,
+  }
 
   return (
     <QueryState
-      query={search}
+      query={firstPage}
+      errorMessage={searchErrorMessage}
       isEmpty={(data) => data.pages[0]?.items.length === 0}
       emptyMessage={
         <>
@@ -141,6 +158,16 @@ function Results({ q, category }: { q: string; category?: Category }) {
                 category={categories.find((c) => c.id === result.categoryId)}
               />
             ))}
+          {isFetchNextPageError && (
+            <div role="alert" className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2">
+              <p>{nextPageErrorMessage(search.error)}</p>
+              <Button className="self-start" onClick={() => void fetchNextPage()}>
+                Tentar novamente
+              </Button>
+            </div>
+          )}
+          {isFetchingNextPage && <Loading />}
+          {hasNextPage && <div ref={endRef} aria-hidden="true" className="h-px" />}
         </>
       )}
     </QueryState>

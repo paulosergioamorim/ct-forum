@@ -12,6 +12,8 @@ type Props<T> = {
   isEmpty?: (data: T) => boolean
   /** What the empty state says; defaults to "Nada por aqui.". */
   emptyMessage?: ReactNode
+  /** What the error state says; defaults to the `detail` of the answer. */
+  errorMessage?: (error: unknown) => string
   /** Wraps the loading and error states when the page has no layout of its own yet. */
   frame?: ComponentType<{ children: ReactNode }>
 }
@@ -22,13 +24,14 @@ export function QueryState<T>({
   children,
   isEmpty,
   emptyMessage = 'Nada por aqui.',
+  errorMessage = (error) => toProblem(error).detail,
   frame: Frame = Fragment,
 }: Props<T>) {
   if (query.error) {
     return (
       <Frame>
         <div role="alert" className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2">
-          <p>{toProblem(query.error).detail}</p>
+          <p>{errorMessage(query.error)}</p>
           <Button className="self-start" onClick={() => void query.refetch()}>
             Tentar novamente
           </Button>

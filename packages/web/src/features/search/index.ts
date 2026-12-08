@@ -1,3 +1,9 @@
 export { SearchResultCard } from './SearchResultCard'
 export { useSearch } from './search'
-export { INVALID_LENGTH_SENTENCE, queryOfSubmit, searchStateOf } from './searchRules'
+export {
+  INVALID_LENGTH_SENTENCE,
+  nextPageErrorMessage,
+  queryOfSubmit,
+  searchErrorMessage,
+  searchStateOf,
+} from './searchRules'
