@@ -15,6 +15,12 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         page: Pageable,
     ): List<Notification>
 
+    fun findByRecipientSubAndReadAtIsNullAndIdLessThanOrderByIdDesc(
+        recipientSub: UUID,
+        before: UUID,
+        page: Pageable,
+    ): List<Notification>
+
     /** Every notification of this recipient, oldest first. */
     fun findByRecipientSubOrderById(recipientSub: UUID): List<Notification>
 

@@ -53,6 +53,129 @@ class NotificationServiceTest : ServiceNotificationFixture() {
         return me
     }
 
+    /** Alternating read and unread, newest first: unread `a`, read `b`, unread `c`, read `d`, unread `e`. */
+    private fun fiveWithTwoRead(me: TestUser): List<String> {
+        val other = user()
+        val postId = publish(me)
+        val ids =
+            List(5) {
+                val id = comment(postId, other, "n$it")
+                settle()
+                id
+            }.reversed()
+        val notifications = notificationService.list(me.sub, null, 50).items
+        listOf(1, 3).forEach { notificationService.markRead(me.sub, notifications[it].id) }
+        return ids
+    }
+
+    @Test
+    fun `criterion 1 - unread lists only the unread ones, newest first, and follows a reading`() {
+        val me = user()
+        val ids = fiveWithTwoRead(me)
+
+        val unread = notificationService.list(me.sub, null, 50, unread = true)
+
+        assertEquals(listOf(ids[0], ids[2], ids[4]), unread.items.map { it.sourceId.toString() })
+        assertEquals(listOf(false, false, false), unread.items.map { it.read })
+        notificationService.markRead(me.sub, unread.items.first().id)
+        assertEquals(2, notificationService.list(me.sub, null, 50, unread = true).items.size)
+        notificationService.markAllRead(me.sub)
+        val none = notificationService.list(me.sub, null, 50, unread = true)
+        assertEquals(emptyList(), none.items)
+        assertEquals(null, none.nextCursor)
+    }
+
+    @Test
+    fun `criterion 2 - with unread, a limit smaller than the unread ones pages over the unread ones alone`() {
+        val me = user()
+        val ids = fiveWithTwoRead(me)
+
+        val first = notificationService.list(me.sub, null, 2, unread = true)
+        val rest = notificationService.list(me.sub, first.nextCursor, 2, unread = true)
+
+        assertEquals(listOf(ids[0], ids[2]), first.items.map { it.sourceId.toString() })
+        assertEquals(listOf(ids[4]), rest.items.map { it.sourceId.toString() })
+        assertEquals(null, rest.nextCursor)
+    }
+
+    @Test
+    fun `criterion 3 - without unread or with false the list has every notification`() {
+        val me = user()
+        fiveWithTwoRead(me)
+
+        assertEquals(5, notificationService.list(me.sub, null, 50).items.size)
+        assertEquals(5, notificationService.list(me.sub, null, 50, unread = false).items.size)
+    }
+
+    @Test
+    fun `criterion 5 - unread never lists the notification of another user`() {
+        val a = user()
+        val b = user()
+        val other = user()
+        comment(publish(a), other)
+        val postOfB = publish(b)
+        comment(postOfB, other)
+        comment(postOfB, other)
+        settle()
+
+        assertEquals(1, notificationService.list(a.sub, null, 50, unread = true).items.size)
+        assertEquals(2, notificationService.list(b.sub, null, 50, unread = true).items.size)
+    }
+
+    @Test
+    fun `criterion 6 - the unread count equals what paging unread to the end collects`() {
+        val me = notified(45)
+
+        val collected = mutableListOf<String>()
+        var cursor: String? = null
+        do {
+            val page = notificationService.list(me.sub, cursor, 20, unread = true)
+            collected += page.items.map { it.id.toString() }
+            cursor = page.nextCursor
+        } while (cursor != null)
+
+        assertEquals(45, collected.size)
+        assertEquals(45, collected.toSet().size)
+        assertEquals(45, unread(me))
+    }
+
+    @Test
+    fun `criterion 10 - a reply says whether it answers a post or a comment and a mention says nothing`() {
+        val alice = user()
+        val bob = user()
+        val carol = user()
+        val dave = user()
+        val postId = publish(alice)
+        val bobsComment = comment(postId, bob)
+        comment(postId, carol, "resposta", parentId = bobsComment)
+        publish(dave, "oi @${alice.nickname}")
+        settle()
+
+        assertEquals(
+            listOf("MENTION" to null, "REPLY" to "POST"),
+            inbox(alice).map { it["type"].asString() to it["replyTo"].takeUnless { r -> r.isNull }?.asString() },
+        )
+        assertEquals(
+            listOf("REPLY" to "COMMENT"),
+            inbox(bob).map { it["type"].asString() to it["replyTo"].asString() },
+        )
+    }
+
+    @Test
+    fun `criterion 9 - a post and a root comment have no parent comment, a reply has the one it answers`() {
+        val author = user()
+        val postId = publish(author)
+        val root = comment(postId, author)
+        val reply = comment(postId, author, "resposta", parentId = root)
+
+        val posts = postService.targets(listOf(UUID.fromString(postId)))
+        val comments = commentService.targets(listOf(UUID.fromString(root), UUID.fromString(reply)))
+
+        assertEquals(null, posts.getValue(UUID.fromString(postId)).parentCommentId)
+        assertEquals(null, comments.getValue(UUID.fromString(root)).parentCommentId)
+        assertEquals(UUID.fromString(root), comments.getValue(UUID.fromString(reply)).parentCommentId)
+    }
+
     @Test
     fun `criterion 29 - marking one answers 204, shows read and keeps the date of the first reading`() {
         val me = notified(2)

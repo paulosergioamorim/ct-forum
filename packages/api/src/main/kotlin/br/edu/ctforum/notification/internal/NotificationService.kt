@@ -75,7 +75,7 @@ class NotificationService(
     }
 
     /**
-     * The caller's notifications, newest first (criterion 4). Reads: the page, one batch of posts, one of comments and
+     * The caller's notifications, newest first, only the unread ones when [unread] (criteria 1 and 2). Reads: the page, one batch of posts, one of comments and
      * one of actors, whatever the page size (criterion 8).
      */
     @Transactional(readOnly = true)
@@ -83,13 +83,20 @@ class NotificationService(
         recipientSub: UUID,
         cursor: String?,
         limit: Int?,
+        unread: Boolean = false,
     ): NotificationPage {
         val size = limit ?: DEFAULT_LIMIT
         if (size !in 1..MAX_LIMIT) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
         }
         val before = cursor?.let(cursors::decode) ?: START
-        val found = notifications.findByRecipientSubAndIdLessThanOrderByIdDesc(recipientSub, before, PageRequest.ofSize(size + 1))
+        val page = PageRequest.ofSize(size + 1)
+        val found =
+            if (unread) {
+                notifications.findByRecipientSubAndReadAtIsNullAndIdLessThanOrderByIdDesc(recipientSub, before, page)
+            } else {
+                notifications.findByRecipientSubAndIdLessThanOrderByIdDesc(recipientSub, before, page)
+            }
         val items = found.take(size)
         return NotificationPage(toResponses(items), if (found.size > size) cursors.encode(items.last().id) else null)
     }
@@ -135,12 +142,24 @@ class NotificationService(
                 postId = it.postId,
                 actor = actors[it.actorSub]?.takeIf { visible }?.let { a -> AuthorResponse(a.sub, a.nickname) },
                 preview = target.preview?.let(markdown::preview),
+                replyTo = replyTo(it.type, target),
                 status = target.status,
                 createdAt = it.createdAt,
                 read = it.readAt != null,
             )
         }
     }
+
+    /** What a reply answers: the comment it hangs from, or else the post. A mention answers nothing. */
+    private fun replyTo(
+        type: NotificationType,
+        target: ContentTargetDto,
+    ): ReplyTarget? =
+        when {
+            type != NotificationType.REPLY -> null
+            target.parentCommentId != null -> ReplyTarget.COMMENT
+            else -> ReplyTarget.POST
+        }
 
     private companion object {
         const val DEFAULT_LIMIT = 20
@@ -151,6 +170,9 @@ class NotificationService(
     }
 }
 
+/** What a `REPLY` answers. */
+enum class ReplyTarget { POST, COMMENT }
+
 /** `actor` and `preview` are null once the source is not `ACTIVE` (criterion 7). */
 data class NotificationResponse(
     val id: UUID,
@@ -160,6 +182,7 @@ data class NotificationResponse(
     val postId: UUID,
     val actor: AuthorResponse?,
     val preview: String?,
+    val replyTo: ReplyTarget?,
     val status: ContentStatus,
     val createdAt: Instant,
     val read: Boolean,

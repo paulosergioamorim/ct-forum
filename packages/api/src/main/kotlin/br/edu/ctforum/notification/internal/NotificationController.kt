@@ -1,5 +1,6 @@
 package br.edu.ctforum.notification.internal
 
+import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -28,13 +29,15 @@ class NotificationController(
     @GetMapping("/notifications", produces = ["application/json"])
     @Operation(operationId = "listNotifications")
     @ResponseStatus(HttpStatus.OK)
-    @ApiResponse(responseCode = "400", description = "Bad `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
+    @ApiResponse(responseCode = "400", description = "Bad `limit` or `unread` (`validation_failed`) or a bad cursor (`invalid_cursor`)")
     fun list(
         @AuthenticationPrincipal jwt: Jwt,
         @RequestParam(required = false) cursor: String?,
         @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
-    ): NotificationPage = notifications.list(jwt.subjectId, cursor, limit)
+        @Parameter(schema = Schema(type = "boolean", defaultValue = "false"), description = "Only the notifications not read yet")
+        @RequestParam(required = false) unread: String?,
+    ): NotificationPage = notifications.list(jwt.subjectId, cursor, limit, onlyUnread(unread))
 
     @GetMapping("/notifications/unread-count", produces = ["application/json"])
     @Operation(operationId = "getUnreadNotificationCount")
@@ -61,3 +64,11 @@ class NotificationController(
         @AuthenticationPrincipal jwt: Jwt,
     ) = notifications.markAllRead(jwt.subjectId)
 }
+
+/** Spring reads an empty `unread=` as missing, so the text is checked here to keep it a 400. */
+private fun onlyUnread(text: String?): Boolean =
+    when (text?.lowercase()) {
+        null, "false" -> false
+        "true" -> true
+        else -> throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "unread must be true or false.")
+    }

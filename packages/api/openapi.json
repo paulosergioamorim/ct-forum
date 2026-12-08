@@ -3473,10 +3473,19 @@
             "maximum" : 50,
             "minimum" : 1
           }
+        }, {
+          "name" : "unread",
+          "in" : "query",
+          "description" : "Only the notifications not read yet",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "400" : {
-            "description" : "Bad `limit` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
+            "description" : "Bad `limit` or `unread` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4644,6 +4653,10 @@
           "preview" : {
             "type" : [ "string", "null" ]
           },
+          "replyTo" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "POST", "COMMENT", null ]
+          },
           "status" : {
             "type" : "string",
             "enum" : [ "ACTIVE", "DELETED_BY_AUTHOR", "REMOVED_BY_MODERATOR" ]
@@ -4656,7 +4669,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "actor", "createdAt", "id", "postId", "preview", "read", "sourceId", "sourceType", "status", "type" ]
+        "required" : [ "actor", "createdAt", "id", "postId", "preview", "read", "replyTo", "sourceId", "sourceType", "status", "type" ]
       },
       "UnreadCountResponse" : {
         "type" : "object",

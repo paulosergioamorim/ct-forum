@@ -121,6 +121,18 @@ class NotificationControllerTest : NotificationFixture() {
     }
 
     @Test
+    fun `criterion 4 - unread that is not a boolean is validation_failed, true and false are accepted`() {
+        val me = notified(2)
+
+        for (bad in listOf("abc", "")) list(me, "?unread=$bad").isProblem(400, "validation_failed")
+        assertEquals(2, list(me, "?unread=true").andExpect { status { isOk() } }.body()["items"].size())
+        assertEquals(2, list(me, "?unread=false").andExpect { status { isOk() } }.body()["items"].size())
+        read(me, inbox(me).first()["id"].asString())
+        assertEquals(1, list(me, "?unread=true").body()["items"].size())
+        assertEquals(2, list(me).body()["items"].size())
+    }
+
+    @Test
     fun `marking one and marking all answer 204`() {
         val me = notified(2)
         read(me, inbox(me).first()["id"].asString()).andExpect { status { isNoContent() } }
@@ -146,6 +158,7 @@ class NotificationControllerTest : NotificationFixture() {
         assertEquals("olha", item["preview"].asString())
         assertEquals("ACTIVE", item["status"].asString())
         assertEquals(false, item["read"].asBoolean())
+        assertEquals("POST", item["replyTo"].asString())
         assertTrue(item["createdAt"].asString().isNotEmpty())
         assertTrue(item["id"].asString().isNotEmpty())
     }
