@@ -4683,6 +4683,10 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "postId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "targetStatus" : {
             "type" : "string",
             "enum" : [ "ACTIVE", "DELETED_BY_AUTHOR", "REMOVED_BY_MODERATOR" ]
@@ -4722,7 +4726,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "firstReportedAt", "id", "lastReportedAt", "preview", "reasons", "reportCount", "resolution", "resolvedAt", "status", "targetId", "targetStatus", "targetType" ]
+        "required" : [ "firstReportedAt", "id", "lastReportedAt", "postId", "preview", "reasons", "reportCount", "resolution", "resolvedAt", "status", "targetId", "targetStatus", "targetType" ]
       },
       "ReportQueuePage" : {
         "type" : "object",

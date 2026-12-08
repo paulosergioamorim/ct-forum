@@ -1,4 +1,4 @@
-export { areaName, ROUTE_ROLES } from './access'
+export { areaName, canAccess, ROUTE_ROLES } from './access'
 export { userManager } from './oidc'
 export { RequireLogin } from './RequireLogin'
 export { RoleGuard } from './RoleGuard'

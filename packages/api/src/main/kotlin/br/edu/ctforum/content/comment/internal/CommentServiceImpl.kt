@@ -126,7 +126,7 @@ class CommentServiceImpl(
         } else {
             comments.findAllById(ids).associate {
                 val preview = if (policy.isVisible(it.status)) markdown.preview(markdown.plainText(it.body)) else null
-                it.getId() to ContentTargetDto(it.getId(), it.authorSub, it.status, preview)
+                it.getId() to ContentTargetDto(it.getId(), it.postId, it.authorSub, it.status, preview)
             }
         }
 

@@ -189,6 +189,22 @@ class ReportQueueServiceTest {
     }
 
     @Test
+    fun `web-moderation criterion 1 - a case carries the post a reader opens, open or resolved`() {
+        val reportedPost = reportedPost("SPAM")
+        val postOfComment = publish()
+        val commentId = comment(postOfComment)
+        reportComment(commentId)
+
+        assertEquals(reportedPost, item("OPEN", reportedPost)!!.postId)
+        assertEquals(postOfComment, item("OPEN", commentId)!!.postId)
+
+        resolve(caseOf(commentId), ReportOutcome.ACTIONED, "conteúdo ofensivo")
+        assertEquals(postOfComment, item("RESOLVED", commentId)!!.postId, "removed by the moderation: postId stays")
+        resolve(caseOf(reportedPost), ReportOutcome.DISMISSED)
+        assertEquals(reportedPost, item("RESOLVED", reportedPost)!!.postId)
+    }
+
+    @Test
     fun `criterion 45 - the preview is null once the target is deleted or removed`() {
         val author = content.user()
         val deleted = publish(author)

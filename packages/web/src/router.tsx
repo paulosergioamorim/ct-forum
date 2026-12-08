@@ -10,10 +10,12 @@ const placeholder = (title: string) => async () => {
   return { element: <Placeholder title={title} /> }
 }
 
-function guarded(path: keyof typeof ROUTE_ROLES, title: string): RouteObject {
+type Screen = { handle?: RouteObject['handle']; lazy: NonNullable<RouteObject['lazy']> }
+
+function guarded(path: keyof typeof ROUTE_ROLES, route: Screen): RouteObject {
   return {
     element: <RoleGuard required={ROUTE_ROLES[path]} />,
-    children: [{ element: <AppShell />, children: [{ path, lazy: placeholder(title) }] }],
+    children: [{ element: <AppShell />, children: [{ path, ...route }] }],
   }
 }
 
@@ -51,8 +53,11 @@ export const routes: RouteObject[] = [
           },
         ],
       },
-      guarded('/moderation', 'Moderação'),
-      guarded('/admin', 'Administração'),
+      guarded('/moderation', {
+        handle: { ownChrome: true },
+        lazy: async () => ({ Component: (await import('@/pages/ModerationPage')).ModerationPage }),
+      }),
+      guarded('/admin', { lazy: placeholder('Administração') }),
       { path: '*', lazy: async () => ({ Component: (await import('@/pages/NotFound')).NotFound }) },
     ],
   },

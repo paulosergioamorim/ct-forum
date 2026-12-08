@@ -78,6 +78,7 @@ class ReportQueueService(
                 id = it.id,
                 targetType = TargetType.valueOf(it.targetType),
                 targetId = it.targetId,
+                postId = target.postId,
                 targetStatus = target.status,
                 preview = target.preview,
                 reportCount = it.reportCount.toInt(),
@@ -132,6 +133,8 @@ data class ReportCaseResponse(
     val id: UUID,
     val targetType: TargetType,
     val targetId: UUID,
+    /** The post a reader opens for the case: the target itself for a post, the commented post for a comment. */
+    val postId: UUID,
     val targetStatus: ContentStatus,
     val preview: String?,
     val reportCount: Int,

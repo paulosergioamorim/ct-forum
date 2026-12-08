@@ -22,6 +22,14 @@ vi.mock('@/features/feed/feed', () => ({
     refetch: vi.fn(),
   }),
 }))
+vi.mock('@/features/moderation/reportQueue', () => ({
+  useReportQueue: () => ({
+    data: { pages: [{ items: [], nextCursor: null }] },
+    error: null,
+    isPending: false,
+    refetch: vi.fn(),
+  }),
+}))
 vi.mock('@/features/comments/comments', () => ({
   useComments: () => ({
     data: { pages: [{ items: [], nextCursor: null }] },
@@ -140,12 +148,13 @@ test.each([
 ])('%s on %s: open is %s', async (role, path, open) => {
   me.current = { nickname: 'x', roles: [role] }
   renderAt(path)
+  const screenOfPath = path === '/moderation' ? 'Moderação' : 'Em construção'
   if (open) {
-    expect(await screen.findByText('Em construção')).toBeTruthy()
+    expect(await screen.findByText(screenOfPath)).toBeTruthy()
     expect(screen.queryByText('403')).toBeNull()
   } else {
     expect(await screen.findByText('403')).toBeTruthy()
-    expect(screen.queryByText('Em construção')).toBeNull()
+    expect(screen.queryByText(screenOfPath)).toBeNull()
   }
 })
 
@@ -173,6 +182,22 @@ test('/profile shows the nickname and roles and "Sair" ends the session at the i
   await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
   expect(auth.signoutRedirect).toHaveBeenCalledOnce()
 })
+
+test.each([
+  ['MODERATOR', true],
+  ['ADMIN', true],
+  ['STUDENT', false],
+])(
+  'web-moderation criterion 2 - %s sees the link "Fila de moderação" in the profile: %s',
+  async (role, sees) => {
+    me.current = { nickname: 'bia', roles: [role] }
+    renderAt('/profile')
+    await screen.findByRole('button', { name: 'Sair' })
+    const link = screen.queryByRole('link', { name: 'Fila de moderação' })
+    expect(link !== null).toBe(sees)
+    if (link) expect(link.getAttribute('href')).toBe('/moderation')
+  },
+)
 
 test.each(['/', '/profile'])(
   'axe finds no critical or serious violation on %s (contrast is checked in the browser)',
