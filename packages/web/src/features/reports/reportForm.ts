@@ -1,8 +1,25 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import type { Resolver } from 'react-hook-form'
+import type * as z from 'zod/mini'
+import { reportRequestSchema } from '@/api/generated/zod/reportRequestSchema'
+import { maxLengthOf, sentencesOf } from '@/lib/formMessages'
 import { toProblem } from '@/lib/problem'
 
-export const DETAILS_MAX = 300
+/** The form of the report sheet is the generated body of `reportPost` and `reportComment` (AD-081). */
+export type ReportValues = z.infer<typeof reportRequestSchema>
+export type ReportReason = ReportValues['reason']
 
-export type ReportReason = 'SPAM' | 'OFFENSIVE' | 'OFF_TOPIC' | 'OTHER'
+export const DETAILS_MAX = maxLengthOf(reportRequestSchema.shape.details)
+
+export const NO_REASON_MESSAGE = 'Escolha um motivo para enviar.'
+
+/** `details` is stopped by the field itself at its maximum; the schema still refuses a longer one. */
+export const reportResolver: Resolver<ReportValues> = zodResolver(reportRequestSchema, {
+  error: sentencesOf({
+    reason: { invalid_value: NO_REASON_MESSAGE, invalid_type: NO_REASON_MESSAGE },
+    details: { too_big: (issue) => `No máximo ${issue.maximum} caracteres.` },
+  }),
+})
 
 /** The four reasons of the report sheet, in the order the prototype draws them. */
 export const REASONS: readonly { value: ReportReason; label: string; hint: string }[] = [
@@ -11,17 +28,6 @@ export const REASONS: readonly { value: ReportReason; label: string; hint: strin
   { value: 'OFF_TOPIC', label: 'Fora do assunto', hint: 'não pertence a esta categoria' },
   { value: 'OTHER', label: 'Outro', hint: 'explique nos detalhes' },
 ]
-
-export const NO_REASON_MESSAGE = 'Escolha um motivo para enviar.'
-
-/** The message of a form that cannot be sent yet, or `null` when it can. */
-export function validate(form: { reason: ReportReason | null }): string | null {
-  return form.reason ? null : NO_REASON_MESSAGE
-}
-
-export function clampDetails(details: string): string {
-  return details.slice(0, DETAILS_MAX)
-}
 
 /** The sentence the sheet shows for a refused report (AD-071 for the repeated one). */
 export function reportErrorMessage(error: unknown): string {

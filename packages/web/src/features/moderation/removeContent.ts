@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRemoveComment } from '@/api/generated/hooks/useRemoveComment'
 import { useRemovePost } from '@/api/generated/hooks/useRemovePost'
+import { notify } from '@/lib/notify'
 import { removalFailure } from './queueRules'
 
 // The cache keys of `feed.ts`, `comments.ts` and the generated `getPost` (spelled here as in `edits.ts`).
@@ -8,8 +9,8 @@ const FEED = [{ url: '/api/v1/posts' }, 'feed']
 const COMMENTS = [{ url: '/api/v1/posts/comments' }]
 const postKey = (id: string) => [{ url: '/api/v1/posts/:id', params: { id } }]
 
-/** The direct removal of one post or comment by a moderator; a refusal goes to `onRefused` with its sentence. */
-export function useRemoveContent(kind: 'post' | 'comment', id: string, onRefused: (text: string) => void) {
+/** The direct removal of one post or comment by a moderator; both answers are a toast. */
+export function useRemoveContent(kind: 'post' | 'comment', id: string) {
   const queryClient = useQueryClient()
   const reload = () => {
     void queryClient.invalidateQueries({ queryKey: kind === 'post' ? postKey(id) : COMMENTS })
@@ -20,7 +21,7 @@ export function useRemoveContent(kind: 'post' | 'comment', id: string, onRefused
       onError: (error: unknown) => {
         const failure = removalFailure(error)
         if (failure.refresh) reload()
-        onRefused(failure.text)
+        notify.error(failure.text)
       },
     },
   }
@@ -32,6 +33,7 @@ export function useRemoveContent(kind: 'post' | 'comment', id: string, onRefused
     remove: (reason: string, onRemoved: () => void) => {
       const done = () => {
         reload()
+        notify.success(kind === 'post' ? 'Post removido' : 'Comentário removido')
         onRemoved()
       }
       if (kind === 'post') removePost.mutate({ path: { id }, body: { reason } }, { onSuccess: done })

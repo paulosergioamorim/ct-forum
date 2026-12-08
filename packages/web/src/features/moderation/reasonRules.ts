@@ -1,9 +1,21 @@
-export const REASON_MIN = 3
-export const REASON_MAX = 300
-export const REASON_ERROR = 'Informe um motivo com 3 a 300 caracteres.'
+import { zodResolver } from '@hookform/resolvers/zod'
+import type { Resolver } from 'react-hook-form'
+import type * as z from 'zod/mini'
+import { reasonRequestSchema } from '@/api/generated/zod/reasonRequestSchema'
+import { lengthLimitsOf, sentencesOf } from '@/lib/formMessages'
 
-/** The reason as it is sent (trimmed), or `null` when it is not 3 to 300 characters once trimmed. */
-export function validReason(raw: string): string | null {
-  const reason = raw.trim()
-  return reason.length >= REASON_MIN && reason.length <= REASON_MAX ? reason : null
-}
+/** The reason of a removal is the generated body of `removePost` and `removeComment` (AD-081). */
+export type ReasonValues = z.infer<typeof reasonRequestSchema>
+
+const limits = lengthLimitsOf(reasonRequestSchema.shape.reason)
+export const REASON_ERROR = `Informe um motivo com ${limits.min} a ${limits.max} caracteres.`
+
+const resolveReason = zodResolver(reasonRequestSchema, {
+  error: sentencesOf({
+    reason: { too_small: REASON_ERROR, too_big: REASON_ERROR, invalid_type: REASON_ERROR },
+  }),
+})
+
+/** Reads the reason without the blanks around it, as it is sent. */
+export const reasonResolver: Resolver<ReasonValues> = (values, context, options) =>
+  resolveReason({ reason: values.reason.trim() }, context, options)

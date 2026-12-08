@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -10,14 +10,8 @@ const resolve = vi.hoisted(() => ({
   pending: false,
   dismiss: vi.fn(),
   removeContent: vi.fn(),
-  onRefused: undefined as undefined | ((text: string) => void),
 }))
-vi.mock('./resolveCase', () => ({
-  useResolveCase: (_id: string, onRefused: (text: string) => void) => {
-    resolve.onRefused = onRefused
-    return resolve
-  },
-}))
+vi.mock('./resolveCase', () => ({ useResolveCase: () => resolve }))
 
 function reportCase(extra: Partial<ReportCaseResponse> = {}): ReportCaseResponse {
   return {
@@ -117,14 +111,13 @@ test('criterion 21 - while a resolution is sent the buttons of the card are disa
   expect((screen.getByRole('button', { name: 'Remover conteúdo' }) as HTMLButtonElement).disabled).toBe(true)
 })
 
-test('criterion 24 - a refusal shows its sentence in the card and keeps the form and the typed reason', async () => {
+test('criterion 33 - the card keeps the form and the typed reason after "Remover e resolver" (a refusal is a toast)', async () => {
   render(<Host report={reportCase()} />)
   await userEvent.click(screen.getByRole('button', { name: 'Remover conteúdo' }))
   await userEvent.type(reasonField(), 'conteúdo ofensivo')
   await userEvent.click(screen.getByRole('button', { name: 'Remover e resolver' }))
-  resolve.onRefused?.('Sem conexão com o servidor.')
-  const card = screen.getByRole('article')
-  expect(await within(card).findByText('Sem conexão com o servidor.')).toBeTruthy()
+  expect(resolve.removeContent).toHaveBeenCalledWith('conteúdo ofensivo')
+  expect(screen.queryByRole('alert')).toBeNull()
   expect((reasonField() as HTMLTextAreaElement).value).toBe('conteúdo ofensivo')
 })
 

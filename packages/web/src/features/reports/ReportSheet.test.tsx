@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { ResponseError } from '@/api/client'
@@ -11,6 +11,9 @@ vi.mock('@/api/generated/hooks/useReportPost', () => ({
 vi.mock('@/api/generated/hooks/useReportComment', () => ({
   useReportComment: () => ({ mutate: mocks.comment, isPending: false }),
 }))
+
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+vi.mock('@/lib/notify', () => ({ notify: toasts }))
 
 type Callbacks = { onSuccess: () => void; onError: (error: unknown) => void }
 
@@ -29,6 +32,8 @@ function refused(status: number, code: string) {
 beforeEach(() => {
   mocks.post.mockReset()
   mocks.comment.mockReset()
+  toasts.success.mockReset()
+  toasts.error.mockReset()
   // jsdom has no modal dialog.
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.setAttribute('open', '')
@@ -86,7 +91,7 @@ test('criterion 26 - the details counter follows the text and stops at 300', asy
   expect(screen.getByText('300/300')).toBeTruthy()
 })
 
-test('criterion 27 - sending without a reason shows the error and sends nothing', async () => {
+test('criterion 23 - sending without a reason shows the error under the options and sends nothing', async () => {
   const user = userEvent.setup()
   await user.click(renderPostButton())
   await user.click(screen.getByRole('button', { name: 'Enviar denúncia' }))
@@ -103,12 +108,8 @@ test('criterion 27 - with a reason it sends reason and details, then confirms on
   expect(mocks.post).toHaveBeenCalledTimes(1)
   const [vars, callbacks] = mocks.post.mock.calls[0] as [unknown, Callbacks]
   expect(vars).toEqual({ path: { id: 'p1' }, body: { reason: 'OFFENSIVE', details: 'xingou' } })
-  callbacks.onSuccess()
-  expect(await screen.findByText('Denúncia enviada')).toBeTruthy()
-  expect(
-    screen.getByText('A moderação vai analisar. Obrigado por ajudar a manter o fórum em ordem.'),
-  ).toBeTruthy()
-  await user.click(screen.getByRole('button', { name: 'Fechar' }))
+  act(() => callbacks.onSuccess())
+  expect(toasts.success).toHaveBeenCalledWith('Denúncia enviada')
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
@@ -141,8 +142,9 @@ test.each([
   await user.type(screen.getByLabelText(/Detalhes/), 'repetido')
   await user.click(screen.getByRole('button', { name: 'Enviar denúncia' }))
   const callbacks = mocks.post.mock.calls[0]?.[1] as Callbacks
-  callbacks.onError(refused(status, code))
-  expect((await screen.findByRole('alert')).textContent).toBe(sentence)
+  act(() => callbacks.onError(refused(status, code)))
+  expect(toasts.error).toHaveBeenCalledWith(sentence)
+  expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByRole('button', { name: /Spam/ }).getAttribute('aria-pressed')).toBe('true')
   expect((screen.getByLabelText(/Detalhes/) as HTMLTextAreaElement).value).toBe('repetido')
 })

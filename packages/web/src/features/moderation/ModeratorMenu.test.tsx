@@ -21,10 +21,15 @@ vi.mock('@/api/generated/hooks/useRemoveComment', async () => {
   }
 })
 
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+vi.mock('@/lib/notify', () => ({ notify: toasts }))
+
 let client = new QueryClient()
 beforeEach(() => {
   calls.removePost.mockReset()
   calls.removeComment.mockReset()
+  toasts.success.mockReset()
+  toasts.error.mockReset()
   // jsdom has no modal dialog
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.setAttribute('open', '')
@@ -110,6 +115,7 @@ test('criterion 29 - a comment goes to removeComment and the comments are read a
   await userEvent.click(screen.getByRole('button', { name: 'Remover' }))
   await waitFor(() => expect(calls.removeComment).toHaveBeenCalled())
   expect(calls.removeComment.mock.calls[0]?.[0]).toEqual({ path: { id: 'x1' }, body: { reason: 'spam' } })
+  await waitFor(() => expect(toasts.success).toHaveBeenCalledWith('Comentário removido'))
   await waitFor(() => expect(invalidate).toHaveBeenCalled())
   expect(invalidate.mock.calls[0]?.[0]?.queryKey).toEqual([{ url: '/api/v1/posts/comments' }])
 })
@@ -128,7 +134,7 @@ test('criterion 31 - content that is already gone says so and the post is read a
   await openDialog('post')
   await userEvent.type(reasonField(), 'spam')
   await userEvent.click(screen.getByRole('button', { name: 'Remover' }))
-  expect(await screen.findByText('O conteúdo já foi removido.')).toBeTruthy()
+  await waitFor(() => expect(toasts.error).toHaveBeenCalledWith('O conteúdo já foi removido.'))
   expect(invalidate).toHaveBeenCalled()
 })
 
@@ -141,6 +147,7 @@ test.each([
   await openDialog('post')
   await userEvent.type(reasonField(), 'spam')
   await userEvent.click(screen.getByRole('button', { name: 'Remover' }))
-  expect(await screen.findByText(sentence)).toBeTruthy()
+  await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(sentence))
+  expect(screen.queryByRole('alert')).toBeNull()
   expect((reasonField() as HTMLTextAreaElement).value).toBe('spam')
 })

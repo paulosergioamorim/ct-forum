@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import type { ReportCaseResponse } from '@/api/generated/types/ReportCaseResponse'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import { bandText, isAlreadyRemoved, outcomeText, previewText, reasonChips, whenText } from './queueRules'
 import { ReasonField } from './ReasonField'
-import { validReason } from './reasonRules'
+import { type ReasonValues, reasonResolver } from './reasonRules'
 import { useResolveCase } from './resolveCase'
 
 const BAND = { POST: 'bg-highlight', COMMENT: 'bg-cat-4', USER: 'bg-cat-5' } as const
@@ -75,29 +75,20 @@ function SeeButton({ postId }: { postId: string }) {
 }
 
 function OpenActions({ report, acting, onStartActing, onStopActing }: Props) {
-  const [reason, setReason] = useState('')
-  const [invalid, setInvalid] = useState(false)
-  const [refused, setRefused] = useState<string | null>(null)
-  const resolution = useResolveCase(report.id, setRefused)
+  const { register, handleSubmit, formState } = useForm<ReasonValues>({
+    resolver: reasonResolver,
+    defaultValues: { reason: '' },
+  })
+  const resolution = useResolveCase(report.id)
   const canRemove = report.targetStatus === 'ACTIVE'
 
-  const dismiss = () => {
-    setRefused(null)
-    resolution.dismiss()
-  }
-  const confirmRemoval = () => {
-    const valid = validReason(reason)
-    setInvalid(valid === null)
-    if (valid === null) return
-    setRefused(null)
-    resolution.removeContent(valid)
-  }
+  const confirmRemoval = ({ reason }: ReasonValues) => resolution.removeContent(reason)
 
   return (
     <>
       <div className="flex flex-wrap gap-2.5">
         <SeeButton postId={report.postId} />
-        <Button className="px-3 text-[13px]" disabled={resolution.pending} onClick={dismiss}>
+        <Button className="px-3 text-[13px]" disabled={resolution.pending} onClick={resolution.dismiss}>
           Dispensar
         </Button>
         {canRemove && (
@@ -112,36 +103,25 @@ function OpenActions({ report, acting, onStartActing, onStopActing }: Props) {
         )}
       </div>
       {canRemove && acting && (
-        <div className="flex flex-col gap-2 border border-border bg-background p-3">
-          <ReasonField
-            value={reason}
-            onChange={(value) => {
-              setReason(value)
-              setInvalid(false)
-            }}
-            invalid={invalid}
-          />
+        <form
+          noValidate
+          onSubmit={handleSubmit(confirmRemoval)}
+          className="flex flex-col gap-2 border border-border bg-background p-3"
+        >
+          <ReasonField field={register('reason')} message={formState.errors.reason?.message} />
           <div className="flex gap-2.5">
             <Button className="h-12" disabled={resolution.pending} onClick={onStopActing}>
               Cancelar
             </Button>
             <Button
+              type="submit"
               className="h-12 flex-1 bg-cat-4 text-cat-foreground"
               disabled={resolution.pending}
-              onClick={confirmRemoval}
             >
               Remover e resolver
             </Button>
           </div>
-        </div>
-      )}
-      {refused && (
-        <p
-          role="alert"
-          className="border border-border bg-highlight px-2.5 py-1.5 font-mono text-[13px] font-bold text-highlight-foreground"
-        >
-          {refused}
-        </p>
+        </form>
       )}
     </>
   )

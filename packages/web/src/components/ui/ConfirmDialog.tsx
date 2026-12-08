@@ -5,7 +5,6 @@ type Props = {
   title: string
   /** Shown under the title, for a dialog that asks for more than a yes. */
   children?: ReactNode
-  error?: string | null
   pending?: boolean
   /** Defaults: "Cancelar" and "Apagar". */
   cancelLabel?: string
@@ -19,7 +18,6 @@ type Props = {
 export function ConfirmDialog({
   title,
   children,
-  error,
   pending,
   cancelLabel = 'Cancelar',
   confirmLabel = 'Apagar',
@@ -39,14 +37,6 @@ export function ConfirmDialog({
       <div className="flex flex-col gap-3.5 p-4.5">
         <h2 className="text-[22px] font-semibold tracking-tight">{title}</h2>
         {children}
-        {error && (
-          <p
-            role="alert"
-            className="border border-border bg-highlight px-3 py-2 font-mono text-[13px] font-bold text-highlight-foreground"
-          >
-            {error}
-          </p>
-        )}
         <div className="flex gap-2.5">
           <Button className="h-13 flex-1 px-4" onClick={onCancel}>
             {cancelLabel}

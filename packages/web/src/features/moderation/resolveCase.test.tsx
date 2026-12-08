@@ -8,6 +8,9 @@ import { useResolveCase } from './resolveCase'
 const resolveReportCase = vi.hoisted(() => vi.fn())
 vi.mock('@/api/generated/clients/resolveReportCase', () => ({ resolveReportCase }))
 
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+vi.mock('@/lib/notify', () => ({ notify: toasts }))
+
 let client = new QueryClient()
 function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -15,6 +18,8 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   resolveReportCase.mockReset()
+  toasts.success.mockReset()
+  toasts.error.mockReset()
   client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
 })
 
@@ -39,7 +44,7 @@ function answer(result: Promise<unknown>) {
 test('criterion 17 - dismissing sends DISMISSED with no reason, and the lists are read again', async () => {
   resolveReportCase.mockReturnValue(answer(Promise.resolve(undefined)))
   const invalidate = vi.spyOn(client, 'invalidateQueries')
-  const { result } = renderHook(() => useResolveCase('r1', vi.fn()), { wrapper })
+  const { result } = renderHook(() => useResolveCase('r1'), { wrapper })
   act(() => result.current.dismiss())
   await waitFor(() => expect(invalidate).toHaveBeenCalled())
   expect(resolveReportCase.mock.calls[0]?.[0]).toMatchObject({
@@ -51,7 +56,7 @@ test('criterion 17 - dismissing sends DISMISSED with no reason, and the lists ar
 
 test('criterion 20 - removing sends ACTIONED with the reason', async () => {
   resolveReportCase.mockReturnValue(answer(Promise.resolve(undefined)))
-  const { result } = renderHook(() => useResolveCase('r1', vi.fn()), { wrapper })
+  const { result } = renderHook(() => useResolveCase('r1'), { wrapper })
   act(() => result.current.removeContent('conteúdo ofensivo'))
   await waitFor(() => expect(resolveReportCase).toHaveBeenCalled())
   expect(resolveReportCase.mock.calls[0]?.[0]).toMatchObject({
@@ -67,16 +72,23 @@ test.each([
   [refusal(429, 'rate_limited', '30'), 'Muitas ações em pouco tempo. Tente de novo em 30 segundos.'],
 ])('criteria 22-25 - a refusal says its sentence', async (error, sentence) => {
   resolveReportCase.mockReturnValue(answer(Promise.reject(error)))
-  const onRefused = vi.fn()
-  const { result } = renderHook(() => useResolveCase('r1', onRefused), { wrapper })
+  const { result } = renderHook(() => useResolveCase('r1'), { wrapper })
   act(() => result.current.dismiss())
-  await waitFor(() => expect(onRefused).toHaveBeenCalledWith(sentence))
+  await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(sentence))
+  expect(toasts.success).not.toHaveBeenCalled()
+})
+
+test('criterion 32 - a resolved case is a toast "Caso resolvido"', async () => {
+  resolveReportCase.mockReturnValue(answer(Promise.resolve(undefined)))
+  const { result } = renderHook(() => useResolveCase('r1'), { wrapper })
+  act(() => result.current.dismiss())
+  await waitFor(() => expect(toasts.success).toHaveBeenCalledWith('Caso resolvido'))
 })
 
 test('criterion 22 - a case somebody else resolved leaves the card on screen: the lists are only marked stale', async () => {
   resolveReportCase.mockReturnValue(answer(Promise.reject(refusal(409, 'report_already_resolved'))))
   const invalidate = vi.spyOn(client, 'invalidateQueries')
-  const { result } = renderHook(() => useResolveCase('r1', vi.fn()), { wrapper })
+  const { result } = renderHook(() => useResolveCase('r1'), { wrapper })
   act(() => result.current.dismiss())
   await waitFor(() => expect(invalidate).toHaveBeenCalled())
   expect(invalidate.mock.calls[0]?.[0]).toMatchObject({ refetchType: 'none' })
@@ -85,7 +97,7 @@ test('criterion 22 - a case somebody else resolved leaves the card on screen: th
 test('criterion 23 - content that is already gone reads the lists again now, so the card says "já removido"', async () => {
   resolveReportCase.mockReturnValue(answer(Promise.reject(refusal(409, 'content_removed'))))
   const invalidate = vi.spyOn(client, 'invalidateQueries')
-  const { result } = renderHook(() => useResolveCase('r1', vi.fn()), { wrapper })
+  const { result } = renderHook(() => useResolveCase('r1'), { wrapper })
   act(() => result.current.removeContent('motivo'))
   await waitFor(() => expect(invalidate).toHaveBeenCalled())
   expect(invalidate.mock.calls[0]?.[0]).toEqual({ queryKey: [{ url: '/api/v1/moderation/reports' }] })

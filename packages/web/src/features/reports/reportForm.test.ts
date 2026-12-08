@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ResponseError } from '@/api/client'
-import { clampDetails, REASONS, reportErrorMessage, validate } from './reportForm'
+import { DETAILS_MAX, REASONS, reportErrorMessage, reportResolver } from './reportForm'
 
 function refused(status: number, code: string, detail = 'detalhe do servidor') {
   return new ResponseError({
@@ -23,14 +23,20 @@ test('criterion 26 - the four reasons carry the labels and hints of the prototyp
   ])
 })
 
-test('criterion 27 - no reason is an error, a reason is valid', () => {
-  expect(validate({ reason: null })).toBe('Escolha um motivo para enviar.')
-  expect(validate({ reason: 'SPAM' })).toBeNull()
+const options = { fields: {}, shouldUseNativeValidation: false }
+const check = (values: object) => reportResolver(values as never, undefined, options)
+
+test('criterion 23 - no reason is an error, a reason is valid', async () => {
+  expect((await check({ details: '' })).errors.reason?.message).toBe('Escolha um motivo para enviar.')
+  expect((await check({ reason: 'SPAM', details: '' })).errors).toEqual({})
 })
 
-test('criterion 27 - details are cut at 300 characters', () => {
-  expect(clampDetails('a'.repeat(301))).toHaveLength(300)
-  expect(clampDetails('curto')).toBe('curto')
+test('criterion 24 - details of 300 characters pass, 301 are refused; the field stops at the same number', async () => {
+  expect((await check({ reason: 'SPAM', details: 'a'.repeat(300) })).errors).toEqual({})
+  expect((await check({ reason: 'SPAM', details: 'a'.repeat(301) })).errors.details?.message).toBe(
+    'No máximo 300 caracteres.',
+  )
+  expect(DETAILS_MAX).toBe(300)
 })
 
 test('criterion 28 - each refusal maps to its sentence', () => {
