@@ -1,13 +1,19 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { useGetUnreadNotificationCount } from '@/api/generated/hooks/useGetUnreadNotificationCount'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ArrowLeftIcon } from '@/components/ui/icons'
 import { Loading } from '@/components/ui/Loading'
 import { QueryState } from '@/components/ui/QueryState'
 import {
+  emptyText,
   listErrorMessage,
   NotificationCard,
+  type NotificationTab,
   nextPageErrorMessage,
+  unreadTabLabel,
   useNotifications,
+  useReadAllNotifications,
   useReadNotification,
 } from '@/features/notifications'
 import { ThemeToggle } from '@/features/theme'
@@ -16,6 +22,14 @@ import { cn } from '@/lib/cn'
 import { notify } from '@/lib/notify'
 
 export function NotificationsPage() {
+  const [tab, setTab] = useState<NotificationTab>('ALL')
+  const unreadCount = useGetUnreadNotificationCount().data?.count
+  const { pending, readAll } = useReadAllNotifications()
+  const tabs: { tab: NotificationTab; label: string }[] = [
+    { tab: 'ALL', label: 'Todas' },
+    { tab: 'UNREAD', label: unreadTabLabel(unreadCount) },
+  ]
+
   return (
     <>
       <title>Notificações · Fórum</title>
@@ -33,14 +47,43 @@ export function NotificationsPage() {
             <ThemeToggle />
           </div>
         </div>
-        <NotificationList />
+        <div className="flex items-center gap-2.5">
+          <div className="flex flex-1 border border-border bg-card shadow-1">
+            {tabs.map((item) => (
+              <button
+                key={item.tab}
+                type="button"
+                aria-pressed={item.tab === tab}
+                onClick={() => setTab(item.tab)}
+                className={cn(
+                  'h-11 flex-1 cursor-pointer border-0 text-[13px] font-semibold',
+                  item.tab === tab
+                    ? 'bg-selected text-selected-foreground'
+                    : 'bg-transparent text-foreground',
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <Button
+            className="h-[50px] px-3 text-left text-xs leading-[1.1] tracking-wide uppercase"
+            disabled={!unreadCount || pending}
+            onClick={readAll}
+          >
+            Marcar
+            <br />
+            todas
+          </Button>
+        </div>
+        <NotificationList key={tab} tab={tab} />
       </div>
     </>
   )
 }
 
-function NotificationList() {
-  const notifications = useNotifications()
+function NotificationList({ tab }: { tab: NotificationTab }) {
+  const notifications = useNotifications(tab)
   const read = useReadNotification()
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = notifications
   const loadMore = async () => {
@@ -65,8 +108,7 @@ function NotificationList() {
     <QueryState query={firstPage} errorMessage={listErrorMessage}>
       {(data) => {
         const items = data.pages.flatMap((page) => page.items)
-        if (items.length === 0)
-          return <Empty title="Nenhuma notificação" sentence="Respostas e menções aparecem aqui." />
+        if (items.length === 0) return <Empty {...emptyText(tab)} />
         return (
           <div className="flex flex-col gap-3.5">
             {items.map((item) => (

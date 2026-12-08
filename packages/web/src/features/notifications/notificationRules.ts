@@ -2,6 +2,8 @@ import type { NotificationResponse } from '@/api/generated/types/NotificationRes
 import { toProblem } from '@/lib/problem'
 import { rateLimitMessage } from '@/lib/rateLimit'
 
+export type NotificationTab = 'ALL' | 'UNREAD'
+
 export type CardKind = 'reply' | 'mention' | 'removed'
 
 /** "@rafa_lima", or "Alguém" when the API sends no actor (the content is gone or the account is). */
@@ -30,6 +32,17 @@ export function cardKind(notification: NotificationResponse): CardKind {
 export function excerptText(notification: NotificationResponse): string | null {
   if (cardKind(notification) === 'removed') return null
   return notification.preview
+}
+
+/** "Não lidas (3)"; plain "Não lidas" until the count is known. */
+export function unreadTabLabel(count: number | undefined): string {
+  return count === undefined ? 'Não lidas' : `Não lidas (${count})`
+}
+
+/** What an empty tab says: its title and the sentence under it. */
+export function emptyText(tab: NotificationTab): { title: string; sentence: string } {
+  if (tab === 'UNREAD') return { title: 'Tudo em dia', sentence: 'Nenhuma notificação não lida.' }
+  return { title: 'Nenhuma notificação', sentence: 'Respostas e menções aparecem aqui.' }
 }
 
 export const REMOVED_TEXT = '[conteúdo removido]'

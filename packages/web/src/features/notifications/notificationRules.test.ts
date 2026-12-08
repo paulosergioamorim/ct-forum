@@ -3,10 +3,12 @@ import { ResponseError } from '@/api/client'
 import type { NotificationResponse } from '@/api/generated/types/NotificationResponse'
 import {
   cardKind,
+  emptyText,
   excerptText,
   headlineText,
   listErrorMessage,
   readFailureMessage,
+  unreadTabLabel,
 } from './notificationRules'
 
 function notification(extra: Partial<NotificationResponse> = {}): NotificationResponse {
@@ -80,4 +82,18 @@ test('a 429 says in how many seconds to try again, other errors say their detail
     'Muitas ações em pouco tempo. Tente de novo em 1 segundo.',
   )
   expect(listErrorMessage(new Error('x'))).toBe('Sem conexão com o servidor.')
+})
+
+test('criterion 22 - the tab "Não lidas" carries the count once it is known', () => {
+  expect(unreadTabLabel(3)).toBe('Não lidas (3)')
+  expect(unreadTabLabel(0)).toBe('Não lidas (0)')
+  expect(unreadTabLabel(undefined)).toBe('Não lidas')
+})
+
+test('criteria 14 and 25 - each tab says its own empty state', () => {
+  expect(emptyText('ALL')).toEqual({
+    title: 'Nenhuma notificação',
+    sentence: 'Respostas e menções aparecem aqui.',
+  })
+  expect(emptyText('UNREAD')).toEqual({ title: 'Tudo em dia', sentence: 'Nenhuma notificação não lida.' })
 })

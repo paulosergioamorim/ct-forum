@@ -23,12 +23,24 @@ function item(n: number, extra: Record<string, unknown> = {}) {
 
 const screenState = vi.hoisted(() => ({
   state: {} as Record<string, unknown>,
+  tabs: [] as string[],
+  count: 3 as number | undefined,
+  readAll: vi.fn(),
   read: vi.fn(),
   error: vi.fn(),
 }))
 vi.mock('@/features/notifications/notifications', () => ({
-  useNotifications: () => screenState.state,
+  useNotifications: (tab: string) => {
+    screenState.tabs.push(tab)
+    return screenState.state
+  },
   useReadNotification: () => screenState.read,
+  useReadAllNotifications: () => ({ pending: false, readAll: screenState.readAll }),
+}))
+vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({
+  useGetUnreadNotificationCount: () => ({
+    data: screenState.count === undefined ? undefined : { count: screenState.count },
+  }),
 }))
 vi.mock('@/lib/notify', () => ({ notify: { error: screenState.error, success: vi.fn() } }))
 
@@ -48,6 +60,9 @@ function ready(items: unknown[], extra: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   screenState.read.mockReset()
+  screenState.readAll.mockReset()
+  screenState.tabs = []
+  screenState.count = 3
   screenState.error.mockReset()
   vi.stubGlobal(
     'IntersectionObserver',
@@ -129,4 +144,39 @@ test('criterion 17 - a failed next page keeps the cards, shows "Carregar mais" a
   await userEvent.click(screen.getByRole('button', { name: 'Carregar mais' }))
   expect(fetchNextPage).toHaveBeenCalledTimes(1)
   expect(screenState.error).toHaveBeenCalledWith('Não foi possível carregar mais notificações.')
+})
+
+test('criterion 22 - the tab "Não lidas (N)" asks for the unread ones and "Todas" brings the full list back', async () => {
+  ready([item(1)])
+  renderPage()
+  expect(screenState.tabs.at(-1)).toBe('ALL')
+  expect(screen.getByRole('button', { name: 'Todas' }).getAttribute('aria-pressed')).toBe('true')
+  await userEvent.click(screen.getByRole('button', { name: 'Não lidas (3)' }))
+  expect(screenState.tabs.at(-1)).toBe('UNREAD')
+  expect(screen.getByRole('button', { name: 'Não lidas (3)' }).getAttribute('aria-pressed')).toBe('true')
+  await userEvent.click(screen.getByRole('button', { name: 'Todas' }))
+  expect(screenState.tabs.at(-1)).toBe('ALL')
+})
+
+test('criterion 23 - "Marcar todas" asks the API to mark every one read', async () => {
+  ready([item(1)])
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: /Marcar\s*todas/ }))
+  expect(screenState.readAll).toHaveBeenCalledTimes(1)
+})
+
+test('criterion 24 - "Marcar todas" is disabled while nothing is unread', () => {
+  screenState.count = 0
+  ready([item(1, { read: true })])
+  renderPage()
+  expect((screen.getByRole('button', { name: /Marcar\s*todas/ }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getByRole('button', { name: 'Não lidas (0)' })).toBeTruthy()
+})
+
+test('criterion 25 - the tab "Não lidas" with no item says "Tudo em dia"', async () => {
+  ready([])
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: 'Não lidas (3)' }))
+  expect(screen.getByText('Tudo em dia')).toBeTruthy()
+  expect(screen.getByText('Nenhuma notificação não lida.')).toBeTruthy()
 })

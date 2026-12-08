@@ -74,6 +74,7 @@ vi.mock('@/features/notifications/notifications', () => ({
     refetch: vi.fn(),
   }),
   useReadNotification: () => vi.fn(),
+  useReadAllNotifications: () => ({ pending: false, readAll: vi.fn() }),
 }))
 vi.mock('@/api/generated/hooks/useListCategories', () => ({ useListCategories: () => ({ data: [] }) }))
 vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({

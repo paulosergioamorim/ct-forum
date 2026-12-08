@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { loginAs } from './support'
+import { loginAs, stubProblem } from './support'
 
 type Stub = {
   id: string
@@ -127,4 +127,36 @@ test('the bell opens the list, an unread card opens its post and the bell goes d
   if (test.info().project.name === 'desktop') {
     await expect(page.getByRole('link', { name: 'Notificações, 2 não lidas' })).toBeVisible()
   }
+})
+
+test('the tab "Não lidas" narrows the list and "Marcar todas" reads everything', async ({ page }) => {
+  await stubNotifications(page, stubbed())
+  await loginAs(page, 'student')
+  await page.goto('/notifications')
+
+  await page.getByRole('button', { name: 'Não lidas (3)' }).click()
+  await expect(page.getByText('@rafa_lima respondeu ao seu post')).toBeVisible()
+  await expect(page.getByText('@joao.dev respondeu ao seu post')).toBeHidden()
+  await expect(page.getByText('nova', { exact: true })).toHaveCount(3)
+
+  await page.getByRole('button', { name: /Marcar\s*todas/ }).click()
+  await expect(page.getByText('Tudo em dia')).toBeVisible()
+  await expect(page.getByText('Nenhuma notificação não lida.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Não lidas (0)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Marcar\s*todas/ })).toBeDisabled()
+
+  await page.getByRole('button', { name: 'Todas', exact: true }).click()
+  await expect(page.getByText('@joao.dev respondeu ao seu post')).toBeVisible()
+  await expect(page.getByText('nova', { exact: true })).toHaveCount(0)
+})
+
+test('a refused "Marcar todas" is a toast and leaves the cards as they were', async ({ page }) => {
+  await stubNotifications(page, stubbed())
+  await stubProblem(page, /\/api\/v1\/notifications\/read-all$/, 'POST', 403, 'user_banned')
+  await loginAs(page, 'student')
+  await page.goto('/notifications')
+
+  await page.getByRole('button', { name: /Marcar\s*todas/ }).click()
+  await expect(page.locator('[data-sonner-toast]')).toContainText('user_banned')
+  await expect(page.getByText('nova', { exact: true })).toHaveCount(3)
 })
