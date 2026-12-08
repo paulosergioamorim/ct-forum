@@ -120,6 +120,24 @@ test('criterion 6 - notify.success and notify.error show a toast with the senten
   expect(await screen.findByText('Falhou')).toBeTruthy()
 })
 
+test('criterion 6 - the toasts are announced politely and a toast goes away by itself', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    renderAt('/')
+    expect(document.querySelector('section[aria-live="polite"]')).toBeTruthy()
+    act(() => {
+      notify.success('Some sozinho')
+    })
+    expect(await screen.findByText('Some sozinho')).toBeTruthy()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000)
+    })
+    await waitFor(() => expect(screen.queryByText('Some sozinho')).toBeNull())
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('criterion 6 - the "X" of a toast closes it', async () => {
   // jsdom has no pointer capture, which the toast takes on a press (for its swipe to dismiss)
   Element.prototype.setPointerCapture = () => {}
@@ -129,7 +147,8 @@ test('criterion 6 - the "X" of a toast closes it', async () => {
     notify.error('Falhou de novo')
   })
   const toast = (await screen.findByText('Falhou de novo')).closest('li') as HTMLElement
-  await userEvent.click(within(toast).getByRole('button', { name: 'Close toast' }))
+  // jsdom does not open popovers, so the layer reads as hidden to the role queries
+  await userEvent.click(within(toast).getByRole('button', { name: 'Close toast', hidden: true }))
   await waitFor(() => expect(screen.queryByText('Falhou de novo')).toBeNull())
 })
 

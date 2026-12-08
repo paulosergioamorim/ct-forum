@@ -1,9 +1,9 @@
 # Web forms with React Hook Form, the Kubb schemas and Sonner
 
 **Approved**: 2026-12-08 - user: "ok para suposições, pode implementar"
-**Settled mid-build:** user: "Coloque um botão de \"X\" no Toast" (every toast has a close button, criterion 6)
-**Review:** pending
-**Fix pass:** pending
+**Settled mid-build:** user: "Coloque um botão de \"X\" no Toast" (every toast has a close button, criterion 6); user, on the build's deviations (criterion 24 the field stops at 300, criterion 30 search keeps its screen state, one multi-edit script in S1): "Ok, estou ciente e concordo"
+**Review:** sent at dad557b
+**Fix pass:** done - P1 toasts lifted above a modal dialog (the toast layer is a popover that `notify` raises, AD-084; checked in a real browser with a stubbed 403 on a delete), P2 room for the "X" (`pr-12`), P3 the `2` of the search rule comes from the schema, P4 the guard also looks for `300` in reports and moderation and for `.length < 2|3`, P5 tests for the polite live region and the auto dismiss; P6 (test titles with criteria of older plans) left as it was, they predate this feature; the "X" cannot be used while a modal is open (inert), the toast goes away by itself
 
 ## Problem
 
@@ -123,7 +123,7 @@ The report sheet runs on `reportRequestSchema`, the removal reason on `reasonReq
 **Acceptance Criteria**
 
 23. WHEN the user sends a report with no reason chosen THEN the sheet SHALL show the sentence it shows today under the options and SHALL NOT call the API
-24. IF the details have 301 characters THEN the sheet SHALL refuse with a sentence naming 300 under the field; 300 → accepted
+24. WHEN the user types or pastes in "Detalhes" THEN the field SHALL stop at 300 characters (its `maxLength` comes from the schema, as today), and the schema SHALL still refuse 301 with "No máximo 300 caracteres."; 300 → accepted
 25. WHEN a moderator removes a post, a comment or actions a case with a reason of 2 characters (trimmed) THEN the field SHALL show "Informe um motivo com 3 a 300 caracteres." and the removal SHALL NOT be sent
     - "ab" → refused; "abc" → accepted; 300 → accepted; 301 → refused; "  ab  " → refused
 26. WHEN `ReasonField` is used by `CaseCard` and `ModeratorMenu` THEN both SHALL read it from one `useForm` each, with no `value` and `onChange` props

@@ -17,7 +17,7 @@ export function searchStateOf(raw: string | null): SearchState {
   const q = (raw ?? '').trim()
   if (q === '') return { kind: 'initial' }
   if (searchPostsQueryQSchema.safeParse(q).success) return { kind: 'ready', q }
-  return { kind: 'invalid', title: q.length < 2 ? 'Mais uma letra' : 'Busca longa demais' }
+  return { kind: 'invalid', title: q.length < (limits.min ?? 0) ? 'Mais uma letra' : 'Busca longa demais' }
 }
 
 /** The value of `?q=` for a submitted field: trimmed, and absent when nothing is left. */
