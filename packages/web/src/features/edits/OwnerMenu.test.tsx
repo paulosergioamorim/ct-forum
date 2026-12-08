@@ -50,7 +50,7 @@ vi.mock('@/features/votes/votes', () => ({
 }))
 
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('@/lib/notify', () => ({ notify: toasts }))
+vi.mock('@/lib/notify', () => ({ notify: toasts, carryToastsInto: () => () => {} }))
 
 const COMMENTS_KEY = [{ url: '/api/v1/posts/comments' }, 'p1']
 const FEED_KEY = [{ url: '/api/v1/posts' }, 'feed', null, 'new']

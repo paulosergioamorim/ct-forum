@@ -14,6 +14,23 @@ function raise() {
   layer.showPopover()
 }
 
+/**
+ * A modal dialog makes everything outside it inert, so a toast above it can be read but not clicked
+ * (its X). While the dialog is open the layer of the toasts lives inside it; the returned function
+ * puts the layer back where it was and must run before the dialog leaves the page.
+ */
+export function carryToastsInto(dialog: HTMLDialogElement): () => void {
+  const layer = document.getElementById(TOASTS_LAYER_ID)
+  const origin = layer?.parentElement
+  if (!layer || !origin) return () => {}
+  dialog.append(layer)
+  raise()
+  return () => {
+    origin.append(layer)
+    raise()
+  }
+}
+
 /** The only door to the toasts: a screen gives the sentence, never calls `toast` (AD-082). */
 export const notify = {
   success: (sentence: string) => {

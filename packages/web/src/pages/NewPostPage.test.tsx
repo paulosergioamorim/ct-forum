@@ -35,7 +35,10 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   listed: vi.fn(),
 }))
-vi.mock('@/lib/notify', () => ({ notify: { success: mocks.success, error: mocks.error } }))
+vi.mock('@/lib/notify', () => ({
+  notify: { success: mocks.success, error: mocks.error },
+  carryToastsInto: () => () => {},
+}))
 vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: mocks.me }) }))
 vi.mock('@/api/generated/hooks/useListCategories', () => ({
   useListCategories: () => {

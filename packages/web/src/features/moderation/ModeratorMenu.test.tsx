@@ -22,7 +22,7 @@ vi.mock('@/api/generated/hooks/useRemoveComment', async () => {
 })
 
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('@/lib/notify', () => ({ notify: toasts }))
+vi.mock('@/lib/notify', () => ({ notify: toasts, carryToastsInto: () => () => {} }))
 
 let client = new QueryClient()
 beforeEach(() => {

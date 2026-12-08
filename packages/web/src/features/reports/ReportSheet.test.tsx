@@ -13,7 +13,7 @@ vi.mock('@/api/generated/hooks/useReportComment', () => ({
 }))
 
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
-vi.mock('@/lib/notify', () => ({ notify: toasts }))
+vi.mock('@/lib/notify', () => ({ notify: toasts, carryToastsInto: () => () => {} }))
 
 type Callbacks = { onSuccess: () => void; onError: (error: unknown) => void }
 

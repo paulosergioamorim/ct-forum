@@ -5,7 +5,7 @@ import { useReportPost } from '@/api/generated/hooks/useReportPost'
 import { Button } from '@/components/ui/button'
 import { CloseIcon, FlagIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/cn'
-import { notify } from '@/lib/notify'
+import { carryToastsInto, notify } from '@/lib/notify'
 import { DETAILS_MAX, REASONS, type ReportValues, reportErrorMessage, reportResolver } from './reportForm'
 
 export type ReportTarget = { kind: 'post' | 'comment'; id: string; quote: string }
@@ -48,7 +48,9 @@ export function ReportSheet({ target, onClose }: { target: ReportTarget; onClose
   return (
     <dialog
       ref={(element) => {
-        if (element && !element.open) element.showModal()
+        if (!element) return
+        if (!element.open) element.showModal()
+        return carryToastsInto(element)
       }}
       aria-modal="true"
       aria-label="Denunciar"

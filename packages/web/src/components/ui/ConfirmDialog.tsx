@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { carryToastsInto } from '@/lib/notify'
 import { Button } from './button'
 
 type Props = {
@@ -27,7 +28,9 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={(element) => {
-        if (element && !element.open) element.showModal()
+        if (!element) return
+        if (!element.open) element.showModal()
+        return carryToastsInto(element)
       }}
       aria-modal="true"
       aria-label={title}
