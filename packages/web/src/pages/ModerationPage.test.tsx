@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { ResponseError } from '@/api/client'
 import { ModerationPage } from './ModerationPage'
 
 function reportCase(n: number, extra: Record<string, unknown> = {}) {
@@ -85,4 +87,122 @@ test('criterion 7 - content that is gone is "já removido", with the sentence in
   const card = screen.getByRole('article')
   expect(within(card).getByText('já removido')).toBeTruthy()
   expect(within(card).getByText('Conteúdo removido pela moderação.')).toBeTruthy()
+})
+
+test('criterion 9 - "Resolvidas" asks for the resolved cases, with the outcome badge and no action but "Ver"', async () => {
+  ready([reportCase(1)])
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: 'Resolvidas' }))
+  expect(queue.calls.at(-1)).toBe('RESOLVED')
+  ready([
+    reportCase(1, {
+      status: 'RESOLVED',
+      resolution: 'ACTIONED',
+      resolvedAt: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
+    }),
+    reportCase(2, {
+      status: 'RESOLVED',
+      resolution: 'DISMISSED',
+      resolvedAt: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
+    }),
+  ])
+  await userEvent.click(screen.getByRole('button', { name: 'Abertas' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Resolvidas' }))
+  expect(screen.getByText('conteúdo removido')).toBeTruthy()
+  expect(screen.getByText('dispensada')).toBeTruthy()
+  expect(screen.getAllByText(/resolvida há/).length).toBe(2)
+  expect(screen.queryByRole('button', { name: 'Dispensar' })).toBeNull()
+})
+
+test('criterion 3 - the tab "Abertas" starts selected', () => {
+  ready([])
+  renderPage()
+  expect(screen.getByRole('button', { name: 'Abertas' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('button', { name: 'Resolvidas' }).getAttribute('aria-pressed')).toBe('false')
+})
+
+test('criteria 10 and 11 - an empty tab says so', async () => {
+  ready([])
+  renderPage()
+  expect(screen.getByText('Fila vazia')).toBeTruthy()
+  expect(screen.getByText('Nenhuma denúncia aberta. Bom trabalho.')).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Resolvidas' }))
+  expect(screen.getByText('Nada resolvido ainda')).toBeTruthy()
+  expect(screen.getByText('As denúncias resolvidas aparecem aqui.')).toBeTruthy()
+})
+
+test('criterion 12 - the order sentence stays under the list', () => {
+  ready([reportCase(1)])
+  renderPage()
+  expect(
+    screen.getByText('Ordem: mais denunciados primeiro nas abertas; resolvidos mais recentes primeiro.'),
+  ).toBeTruthy()
+})
+
+test('criterion 13 - a failed first page shows the detail and "Tentar novamente" asks again', async () => {
+  const refetch = vi.fn()
+  queue.state = { data: undefined, error: new Error('boom'), isPending: false, refetch }
+  renderPage()
+  expect(screen.getByRole('alert').textContent).toContain('Sem conexão com o servidor.')
+  await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+  expect(refetch).toHaveBeenCalledTimes(1)
+})
+
+let observers: { callback: (entries: { isIntersecting: boolean }[]) => void }[] = []
+class FakeObserver {
+  constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+    observers.push({ callback })
+  }
+  observe() {}
+  disconnect() {}
+}
+
+function more(extra: Record<string, unknown>) {
+  const fetchNextPage = vi.fn()
+  ready([reportCase(1)])
+  queue.state = {
+    ...queue.state,
+    hasNextPage: true,
+    isFetchingNextPage: false,
+    isFetchNextPageError: false,
+    fetchNextPage,
+    ...extra,
+  }
+  return fetchNextPage
+}
+
+test('criterion 14 - near the end of a list with a next page it asks for it, and shows no "Carregar mais"', () => {
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  observers = []
+  const fetchNextPage = more({})
+  renderPage()
+  expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull()
+  observers.at(-1)?.callback([{ isIntersecting: true }])
+  expect(fetchNextPage).toHaveBeenCalledTimes(1)
+})
+
+test('criterion 14 - with no next page nothing is asked', () => {
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  observers = []
+  const fetchNextPage = more({ hasNextPage: false })
+  renderPage()
+  expect(observers).toEqual([])
+  expect(fetchNextPage).not.toHaveBeenCalled()
+})
+
+test('criterion 15 - a later page that answers 429 keeps the cases and says in how many seconds to try again', () => {
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
+  const error = new ResponseError({
+    data: { status: 429, title: 't', code: 'rate_limited', detail: 'd' },
+    status: 429,
+    statusText: 'x',
+    contentType: 'application/problem+json',
+    headers: new Headers({ 'Retry-After': '30' }),
+    request: new Request('http://localhost/x'),
+    response: new Response(),
+  } as never)
+  more({ isFetchNextPageError: true, error })
+  renderPage()
+  expect(screen.getByText('Texto 1')).toBeTruthy()
+  expect(screen.getByRole('alert').textContent).toContain('Muitas consultas. Tente de novo em 30 segundos.')
 })

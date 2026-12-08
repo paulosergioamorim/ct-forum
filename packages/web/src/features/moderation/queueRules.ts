@@ -1,5 +1,7 @@
+import { ResponseError } from '@/api/client'
 import type { ReportCaseResponse } from '@/api/generated/types/ReportCaseResponse'
 import { REASONS } from '@/features/reports'
+import { toProblem } from '@/lib/problem'
 import { relativeTime } from '@/lib/relativeTime'
 
 const KIND_LABELS = { POST: 'Post', COMMENT: 'Comentário', USER: 'Usuário' } as const
@@ -36,4 +38,37 @@ export function reasonChips(report: ReportCaseResponse): ReasonChip[] {
 export function whenText(report: ReportCaseResponse): string {
   if (report.status === 'OPEN') return `última denúncia ${relativeTime(report.lastReportedAt)}`
   return `resolvida ${relativeTime(report.resolvedAt ?? report.lastReportedAt)}`
+}
+
+const OUTCOME_LABELS = { ACTIONED: 'conteúdo removido', DISMISSED: 'dispensada' } as const
+
+/** The badge of a resolved case, or `null` for an open one. */
+export function outcomeText(report: ReportCaseResponse): string | null {
+  return report.resolution ? OUTCOME_LABELS[report.resolution] : null
+}
+
+/** What an empty tab says: its title and the sentence under it. */
+export function emptyText(status: 'OPEN' | 'RESOLVED'): { title: string; sentence: string } {
+  if (status === 'OPEN') return { title: 'Fila vazia', sentence: 'Nenhuma denúncia aberta. Bom trabalho.' }
+  return { title: 'Nada resolvido ainda', sentence: 'As denúncias resolvidas aparecem aqui.' }
+}
+
+/** "<lead> Tente de novo em N segundos." for a 429, N read from `Retry-After`; undefined for any other error. */
+export function rateLimitMessage(error: unknown, lead: string): string | undefined {
+  if (!ResponseError.is(error) || error.status !== 429) return undefined
+  const seconds = Number(error.headers.get('Retry-After'))
+  if (!Number.isInteger(seconds) || seconds < 1) return `${lead} Tente de novo em instantes.`
+  return `${lead} Tente de novo em ${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}.`
+}
+
+const QUEUE_RATE_LIMIT_LEAD = 'Muitas consultas.'
+
+/** What a failed first page says: the 429 sentence, else the `detail` of the answer. */
+export function queueErrorMessage(error: unknown): string {
+  return rateLimitMessage(error, QUEUE_RATE_LIMIT_LEAD) ?? toProblem(error).detail
+}
+
+/** What a failed later page says, under the cases already shown. */
+export function nextPageErrorMessage(error: unknown): string {
+  return rateLimitMessage(error, QUEUE_RATE_LIMIT_LEAD) ?? 'Não foi possível carregar mais denúncias.'
 }

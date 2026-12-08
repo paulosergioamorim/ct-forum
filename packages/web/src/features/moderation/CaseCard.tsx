@@ -2,12 +2,13 @@ import { Link } from 'react-router'
 import type { ReportCaseResponse } from '@/api/generated/types/ReportCaseResponse'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
-import { bandText, isAlreadyRemoved, previewText, reasonChips, whenText } from './queueRules'
+import { bandText, isAlreadyRemoved, outcomeText, previewText, reasonChips, whenText } from './queueRules'
 
 const BAND = { POST: 'bg-highlight', COMMENT: 'bg-cat-4', USER: 'bg-cat-5' } as const
 
 /** A case of the queue, as the prototype's `Moderacao` draws it. */
 export function CaseCard({ report }: { report: ReportCaseResponse }) {
+  const outcome = outcomeText(report)
   return (
     <article className="flex flex-col border border-border bg-card shadow-2">
       <div
@@ -17,6 +18,7 @@ export function CaseCard({ report }: { report: ReportCaseResponse }) {
         )}
       >
         <span className="flex-1">{bandText(report)}</span>
+        {outcome && <span className="border border-cat-foreground bg-white px-1.5">{outcome}</span>}
         {isAlreadyRemoved(report) && (
           <span className="border border-cat-foreground bg-white px-1.5">já removido</span>
         )}
