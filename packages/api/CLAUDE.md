@@ -35,6 +35,7 @@ Gotchas: Kotlin 2.4 does not support a Java 27 target yet (AD-007); ktlint 1.8.0
 - Tests (AD-046): unit tests (no Spring, no container) in `br.edu.ctforum.<module>`, integration tests in `br.edu.ctforum.integration.<module>`. `<Class>ControllerTest` goes through HTTP and keeps one successful call per route; `<Class>ServiceTest` calls the service bean against Testcontainers Postgres; no mocking library.
 - Multi-line SQL/JPQL uses raw strings (`"""`), never `+` concatenation; no `trimIndent()` inside annotations.
 - SQL, PL/pgSQL and JPQL keywords are upper case, in migrations, application code and tests: `SELECT id FROM table WHERE id = :id`. Table, column, entity, function and type names, and parameters, stay as declared (`SELECT count(*), value FROM post_vote`). Never edit an applied migration to restyle it: Flyway checks its checksum.
+- A `CHECK` in a migration is a named table constraint, never an inline column one: `CONSTRAINT <table>_<column>_check CHECK (...)` (AD-085), so a later migration can `DROP CONSTRAINT` it without looking up the name the database gave.
 
 ## Architecture notes (intended)
 
