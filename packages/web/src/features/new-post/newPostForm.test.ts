@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ResponseError } from '@/api/client'
-import { canUse, isDirty, postRefusal, toRequest, validatePost } from './newPostForm'
+import { canUse, isDirty, newPostResolver, postRefusal, toRequest } from './newPostForm'
 
 function refused(status: number, code: string, extra: Record<string, unknown> = {}) {
   return new ResponseError({
@@ -14,32 +14,44 @@ function refused(status: number, code: string, extra: Record<string, unknown> = 
   } as never)
 }
 
-const ok = { categoryId: 'c1', body: '' }
+const CATEGORY = '0b6f0f0e-1c2d-4e3f-8a4b-5c6d7e8f9a0b'
+const ok = { categoryId: CATEGORY, body: '' }
 
-test('criterion 4 - title of 3 to 150 characters after trim', () => {
-  expect(validatePost({ ...ok, title: '  ab  ' }).title).toBeDefined()
-  expect(validatePost({ ...ok, title: 'abc' }).title).toBeUndefined()
-  expect(validatePost({ ...ok, title: 'a'.repeat(150) }).title).toBeUndefined()
-  expect(validatePost({ ...ok, title: 'a'.repeat(151) }).title).toBeDefined()
+const check = (values: { categoryId: string; title: string; body: string }) =>
+  newPostResolver(values, undefined, { fields: {}, shouldUseNativeValidation: false })
+
+test('criterion 9 - title of 3 to 150 characters after trim', async () => {
+  expect((await check({ ...ok, title: '  ab  ' })).errors.title?.message).toBe(
+    'O título precisa de 3 a 150 caracteres.',
+  )
+  expect((await check({ ...ok, title: 'abc' })).errors.title).toBeUndefined()
+  expect((await check({ ...ok, title: 'a'.repeat(150) })).errors.title).toBeUndefined()
+  expect((await check({ ...ok, title: 'a'.repeat(151) })).errors.title?.message).toBe(
+    'O título precisa de 3 a 150 caracteres.',
+  )
 })
 
-test('criterion 5 - no category and a short title give both sentences', () => {
-  expect(validatePost({ categoryId: null, title: 'a', body: '' })).toEqual({
-    category: 'Escolha uma categoria.',
-    title: 'O título precisa de 3 a 150 caracteres.',
-  })
+test('criterion 8 - no category and a short title give both sentences', async () => {
+  const { errors } = await check({ categoryId: '', title: 'a', body: '' })
+  expect(errors.categoryId?.message).toBe('Escolha uma categoria.')
+  expect(errors.title?.message).toBe('O título precisa de 3 a 150 caracteres.')
 })
 
-test('criterion 6 - 10000 characters of text pass, 10001 are stopped', () => {
-  expect(validatePost({ ...ok, title: 'abc', body: 'a'.repeat(10000) })).toEqual({})
-  expect(validatePost({ ...ok, title: 'abc', body: 'a'.repeat(10001) }).body).toBe(
+test('criterion 10 - 10000 characters of text pass, 10001 are stopped', async () => {
+  expect((await check({ ...ok, title: 'abc', body: 'a'.repeat(10000) })).errors).toEqual({})
+  expect((await check({ ...ok, title: 'abc', body: 'a'.repeat(10001) })).errors.body?.message).toBe(
     'O texto pode ter no máximo 10000 caracteres.',
   )
 })
 
-test('criterion 4 - the request carries the trimmed title and no body for a blank text', () => {
-  expect(toRequest({ categoryId: 'c1', title: ' abc ', body: ' \n' }, [])).toEqual({ title: 'abc' })
-  expect(toRequest({ categoryId: 'c1', title: 'abc', body: 'oi' }, ['a1', 'a2'])).toEqual({
+test('criterion 9 - the values it hands on carry the title without the blanks around it', async () => {
+  const { values } = await check({ ...ok, title: '  Meu post ' })
+  expect(values).toMatchObject({ title: 'Meu post' })
+})
+
+test('criterion 11 - the request carries the trimmed title and no body for a blank text', () => {
+  expect(toRequest({ categoryId: CATEGORY, title: ' abc ', body: ' \n' }, [])).toEqual({ title: 'abc' })
+  expect(toRequest({ categoryId: CATEGORY, title: 'abc', body: 'oi' }, ['a1', 'a2'])).toEqual({
     title: 'abc',
     body: 'oi',
     attachmentIds: ['a1', 'a2'],

@@ -1,12 +1,12 @@
 export {
   BODY_MAX,
   canUse,
-  type Errors,
   isDirty,
+  type NewPostValues,
+  newPostResolver,
   postRefusal,
   TITLE_MAX,
   toRequest,
-  validatePost,
 } from './newPostForm'
 export { uploadAttachment } from './uploadAttachment'
 export {

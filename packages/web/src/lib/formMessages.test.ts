@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import * as z from 'zod/mini'
 import { createCommentRequestSchema } from '@/api/generated/zod/createCommentRequestSchema'
-import { sentencesOf } from './formMessages'
+import { createPostRequestSchema } from '@/api/generated/zod/createPostRequestSchema'
+import { lengthLimitsOf, sentencesOf } from './formMessages'
 
 const parse = (body: string) =>
   z.safeParse(
@@ -27,6 +28,12 @@ test('criterion 2 - an issue the sentences do not name keeps the schema default'
   const message = firstMessage(parse(''))
   expect(message).toBeTruthy()
   expect(message).not.toBe('No máximo 5000 caracteres.')
+})
+
+test('criterion 9 - the limits of a text field are read from its schema, through nullish', () => {
+  expect(lengthLimitsOf(createPostRequestSchema.shape.title)).toEqual({ min: 3, max: 150 })
+  expect(lengthLimitsOf(createPostRequestSchema.shape.body)).toEqual({ max: 10000 })
+  expect(lengthLimitsOf(createCommentRequestSchema.shape.body)).toEqual({ min: 1, max: 5000 })
 })
 
 test('criterion 2 - the sentence of one field is not used for another field', () => {

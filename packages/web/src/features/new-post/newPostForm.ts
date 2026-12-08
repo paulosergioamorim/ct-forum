@@ -1,27 +1,42 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import type { Resolver } from 'react-hook-form'
+import * as z from 'zod/mini'
 import type { CreatePostRequest } from '@/api/generated/types/CreatePostRequest'
+import { createPostRequestSchema } from '@/api/generated/zod/createPostRequestSchema'
+import { createPostPathCategoryIdSchema } from '@/api/generated/zod/createPostSchema'
+import { lengthLimitsOf, maxLengthOf, sentencesOf } from '@/lib/formMessages'
 import { toProblem } from '@/lib/problem'
 
-export const TITLE_MIN = 3
-export const TITLE_MAX = 150
-export const BODY_MAX = 10000
+/** The form of "Novo post": the category of the path and the title and text of the body (AD-081). */
+const newPostForm = z.extend(z.pick(createPostRequestSchema, { title: true, body: true }), {
+  categoryId: createPostPathCategoryIdSchema,
+})
 
-export type Draft = { categoryId: string | null; title: string; body: string }
-export type Errors = { category?: string; title?: string; body?: string }
+export type NewPostValues = z.infer<typeof newPostForm>
 
-/** The sentences that stop a post before it is sent; an empty object means it can go. */
-export function validatePost({ categoryId, title, body }: Draft): Errors {
-  const errors: Errors = {}
-  const length = title.trim().length
-  if (!categoryId) errors.category = 'Escolha uma categoria.'
-  if (length < TITLE_MIN || length > TITLE_MAX) errors.title = 'O título precisa de 3 a 150 caracteres.'
-  if (body.length > BODY_MAX) errors.body = 'O texto pode ter no máximo 10000 caracteres.'
-  return errors
-}
+const titleLimits = lengthLimitsOf(newPostForm.shape.title)
+export const TITLE_MAX = maxLengthOf(newPostForm.shape.title)
+export const BODY_MAX = maxLengthOf(newPostForm.shape.body)
+
+const titleSentence = `O título precisa de ${titleLimits.min} a ${titleLimits.max} caracteres.`
+const chooseCategory = 'Escolha uma categoria.'
+
+const sentences = sentencesOf({
+  categoryId: { invalid_type: chooseCategory, invalid_format: chooseCategory },
+  title: { too_small: titleSentence, too_big: titleSentence, invalid_type: titleSentence },
+  body: { too_big: (issue) => `O texto pode ter no máximo ${issue.maximum} caracteres.` },
+})
+
+const resolveNewPost = zodResolver(newPostForm, { error: sentences })
+
+/** Reads the title without the blanks around it, as it is sent; the field keeps what was typed. */
+export const newPostResolver: Resolver<NewPostValues> = (values, context, options) =>
+  resolveNewPost({ ...values, title: values.title.trim() }, context, options)
 
 /** The body of `createPost`: trimmed title, and no `body` when the text is blank. */
-export function toRequest(draft: Draft & { categoryId: string }, attachmentIds: string[]): CreatePostRequest {
+export function toRequest(draft: NewPostValues, attachmentIds: string[]): CreatePostRequest {
   const request: CreatePostRequest = { title: draft.title.trim() }
-  if (draft.body.trim() !== '') request.body = draft.body
+  if (draft.body && draft.body.trim() !== '') request.body = draft.body
   if (attachmentIds.length > 0) request.attachmentIds = attachmentIds
   return request
 }
@@ -39,8 +54,8 @@ export function canUse(category: { allowedCourseIds: readonly string[] }, viewer
 }
 
 /** The form holds something worth asking about before it is thrown away. */
-export function isDirty(draft: Draft, fileCount: number): boolean {
-  return draft.title.trim() !== '' || draft.body.trim() !== '' || fileCount > 0
+export function isDirty(draft: Pick<NewPostValues, 'title' | 'body'>, fileCount: number): boolean {
+  return draft.title.trim() !== '' || (draft.body ?? '').trim() !== '' || fileCount > 0
 }
 
 /** The sentence shown above "Publicar" for a refused `createPost`. */

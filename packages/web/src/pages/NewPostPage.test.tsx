@@ -6,9 +6,11 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { ResponseError } from '@/api/client'
 import { NewPostPage } from './NewPostPage'
 
+const CALCULO = '0b6f0f0e-1c2d-4e3f-8a4b-5c6d7e8f9a0b'
+const CANTINA = '1c7a1a1a-2d3e-4f40-9b5c-6d7e8f9a0b1c'
 const categories = [
-  { id: 'c1', slug: 'calculo', name: 'Cálculo', description: '', allowedCourseIds: [] },
-  { id: 'c2', slug: 'cantina', name: 'Cantina', description: '', allowedCourseIds: ['k1'] },
+  { id: CALCULO, slug: 'calculo', name: 'Cálculo', description: '', allowedCourseIds: [] },
+  { id: CANTINA, slug: 'cantina', name: 'Cantina', description: '', allowedCourseIds: ['k1'] },
 ]
 const upload = vi.hoisted(() => ({ calls: [] as Upload[] }))
 type Upload = {
@@ -29,10 +31,17 @@ const mocks = vi.hoisted(() => ({
   me: { roles: ['STUDENT'], courseId: 'k2' } as Record<string, unknown>,
   mutate: vi.fn(),
   pending: false,
+  success: vi.fn(),
+  error: vi.fn(),
+  listed: vi.fn(),
 }))
+vi.mock('@/lib/notify', () => ({ notify: { success: mocks.success, error: mocks.error } }))
 vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: mocks.me }) }))
 vi.mock('@/api/generated/hooks/useListCategories', () => ({
-  useListCategories: () => ({ data: categories, error: null, isPending: false, refetch: vi.fn() }),
+  useListCategories: () => {
+    mocks.listed()
+    return { data: categories, error: null, isPending: false, refetch: vi.fn() }
+  },
 }))
 vi.mock('@/api/generated/hooks/useCreatePost', () => ({
   useCreatePost: () => ({ mutate: mocks.mutate, isPending: mocks.pending }),
@@ -59,6 +68,9 @@ beforeEach(() => {
   mocks.me = { roles: ['STUDENT'], courseId: 'k2' }
   mocks.pending = false
   mocks.mutate.mockReset()
+  mocks.success.mockReset()
+  mocks.error.mockReset()
+  mocks.listed.mockReset()
   upload.calls = []
   // jsdom has no modal dialog
   HTMLDialogElement.prototype.showModal = function showModal() {
@@ -98,7 +110,16 @@ test('criterion 12 - a category closed to the course of the student is disabled'
   expect((screen.getByRole('button', { name: 'Cálculo' }) as HTMLButtonElement).disabled).toBe(false)
 })
 
-test('criterion 5 - publishing an empty form sends nothing and shows both sentences', async () => {
+test('criterion 14 - typing in the title re-renders only the counter, not the form', async () => {
+  const user = userEvent.setup()
+  renderNew()
+  mocks.listed.mockClear()
+  await user.type(screen.getByLabelText('2. Título'), 'abcd')
+  expect(screen.getByText('4/150')).toBeTruthy()
+  expect(mocks.listed).not.toHaveBeenCalled()
+})
+
+test('criterion 8 - publishing an empty form sends nothing and shows both sentences', async () => {
   const user = userEvent.setup()
   renderNew()
   await user.click(screen.getByRole('button', { name: 'Publicar' }))
@@ -107,7 +128,7 @@ test('criterion 5 - publishing an empty form sends nothing and shows both senten
   expect(screen.getByText('O título precisa de 3 a 150 caracteres.')).toBeTruthy()
 })
 
-test('criteria 4, 7, 8 - publishing sends the trimmed title, shows the card and opens the post', async () => {
+test('criteria 9, 11, 15 - publishing sends the trimmed title, opens the post and toasts "Publicado"', async () => {
   const user = userEvent.setup()
   mocks.mutate.mockImplementation((_vars, callbacks) => callbacks.onSuccess({ id: 'p9', title: 'Meu post' }))
   const router = renderNew()
@@ -115,28 +136,15 @@ test('criteria 4, 7, 8 - publishing sends the trimmed title, shows the card and 
   await user.type(screen.getByLabelText('2. Título'), '  Meu post ')
   await user.click(screen.getByRole('button', { name: 'Publicar' }))
   expect(mocks.mutate.mock.calls[0]?.[0]).toEqual({
-    path: { categoryId: 'c1' },
+    path: { categoryId: CALCULO },
     body: { title: 'Meu post' },
   })
-  const card = screen.getByRole('status')
-  expect(within(card).getByText('Publicado')).toBeTruthy()
-  expect(within(card).getByText('em Cálculo · 0 anexo(s)')).toBeTruthy()
-  await user.click(screen.getByRole('link', { name: 'Ver o post' }))
-  expect(router.state.location.pathname).toBe('/posts/p9')
+  expect(mocks.success).toHaveBeenCalledWith('Publicado')
+  await waitFor(() => expect(router.state.location.pathname).toBe('/posts/p9'))
+  expect(screen.queryByRole('button', { name: 'Escrever outro' })).toBeNull()
 })
 
-test('criterion 8 - "Escrever outro" shows the empty form', async () => {
-  const user = userEvent.setup()
-  mocks.mutate.mockImplementation((_vars, callbacks) => callbacks.onSuccess({ id: 'p9', title: 'Meu post' }))
-  renderNew()
-  await user.click(screen.getByRole('button', { name: 'Cálculo' }))
-  await user.type(screen.getByLabelText('2. Título'), 'Meu post')
-  await user.click(screen.getByRole('button', { name: 'Publicar' }))
-  await user.click(screen.getByRole('button', { name: 'Escrever outro' }))
-  expect((screen.getByLabelText('2. Título') as HTMLInputElement).value).toBe('')
-})
-
-test('criterion 9 - a 429 shows its sentence and keeps what was typed', async () => {
+test('criterion 16 - a 429 toasts its sentence, shows no strip and keeps what was typed', async () => {
   const user = userEvent.setup()
   mocks.mutate.mockImplementation((_vars, callbacks) =>
     callbacks.onError(
@@ -155,7 +163,10 @@ test('criterion 9 - a 429 shows its sentence and keeps what was typed', async ()
   await user.click(screen.getByRole('button', { name: 'Cálculo' }))
   await user.type(screen.getByLabelText('2. Título'), 'Meu post')
   await user.click(screen.getByRole('button', { name: 'Publicar' }))
-  expect(screen.getByText('Você publicou 3 posts em pouco tempo. Tente de novo em 5 minutos.')).toBeTruthy()
+  expect(mocks.error).toHaveBeenCalledWith(
+    'Você publicou 3 posts em pouco tempo. Tente de novo em 5 minutos.',
+  )
+  expect(screen.queryByRole('alert')).toBeNull()
   expect((screen.getByLabelText('2. Título') as HTMLInputElement).value).toBe('Meu post')
 })
 
@@ -280,7 +291,6 @@ test('criterion 21 - "Publicar" waits for the uploads and sends the ids of the s
   expect(publish.disabled).toBe(false)
   await user.click(publish)
   expect(mocks.mutate.mock.calls[0]?.[0].body.attachmentIds).toEqual(['att-a', 'att-c'])
-  expect(screen.getByText('em Cálculo · 2 anexo(s)')).toBeTruthy()
 })
 
 test('criterion 22 - an unusable attachment shows its sentence and keeps the form', async () => {
@@ -292,7 +302,7 @@ test('criterion 22 - an unusable attachment shows its sentence and keeps the for
   await user.click(screen.getByRole('button', { name: 'Cálculo' }))
   await user.type(screen.getByLabelText('2. Título'), 'Meu post')
   await user.click(screen.getByRole('button', { name: 'Publicar' }))
-  expect(screen.getByText('Algum anexo não pode ser usado. Remova-o e tente de novo.')).toBeTruthy()
+  expect(mocks.error).toHaveBeenCalledWith('Algum anexo não pode ser usado. Remova-o e tente de novo.')
 })
 
 test('criterion 13 - a form with only a file asks before it is discarded', async () => {

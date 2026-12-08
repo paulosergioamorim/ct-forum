@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { type Control, useForm, useWatch } from 'react-hook-form'
+import { useNavigate } from 'react-router'
 import { useCreatePost } from '@/api/generated/hooks/useCreatePost'
 import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
-import type { PostResponse } from '@/api/generated/types/PostResponse'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CloseIcon, PlusIcon } from '@/components/ui/icons'
 import { QueryState } from '@/components/ui/QueryState'
@@ -16,11 +16,12 @@ import {
   badgeOf,
   canUse,
   contentTypeOf,
-  type Errors,
   formatFileSize,
   isDirty,
   LOCATION_NOTICE,
   MAX_FILES,
+  type NewPostValues,
+  newPostResolver,
   ONE_VIDEO_MESSAGE,
   postRefusal,
   type RowState,
@@ -28,10 +29,10 @@ import {
   toRequest,
   uploadAttachment,
   uploadFailure,
-  validatePost,
 } from '@/features/new-post'
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
+import { notify } from '@/lib/notify'
 
 const POSTS = [{ url: '/api/v1/posts' }]
 const CATEGORY_POSTS = [{ url: '/api/v1/categories/:categoryId/posts' }]
@@ -59,27 +60,31 @@ const badgeTone: Record<RowState, string> = {
   error: 'bg-forbidden',
 }
 
-/** The Create post screen: the form, and after a 201 the "Publicado" card. */
+/** The Create post screen: the form; a 201 goes to the post with the toast "Publicado" (AD-082). */
 export function NewPostPage() {
-  const [round, setRound] = useState(0)
-  const [published, setPublished] = useState<{ post: PostResponse; category: string; files: number } | null>(
-    null,
-  )
   return (
     <>
       <title>Criar post · Fórum</title>
-      {published ? (
-        <Published
-          {...published}
-          onAgain={() => {
-            setPublished(null)
-            setRound(round + 1)
-          }}
-        />
-      ) : (
-        <Form key={round} onPublished={(post, category, files) => setPublished({ post, category, files })} />
-      )}
+      <Form />
     </>
+  )
+}
+
+/** "n/max" of a field: the only part of the form that renders on each keystroke. */
+function Counter({
+  control,
+  name,
+  max,
+}: {
+  control: Control<NewPostValues>
+  name: 'title' | 'body'
+  max: number
+}) {
+  const value = useWatch({ control, name })
+  return (
+    <span className="font-mono text-xs text-muted-foreground">
+      {(value ?? '').length}/{max}
+    </span>
   )
 }
 
@@ -97,20 +102,17 @@ function Header({ onClose }: { onClose: () => void }) {
   )
 }
 
-function Form({
-  onPublished,
-}: {
-  onPublished: (post: PostResponse, category: string, files: number) => void
-}) {
+function Form() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const categories = useListCategories()
   const me = useGetMe().data
-  const [categoryId, setCategoryId] = useState<string | null>(null)
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
-  const [tried, setTried] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
+  const { register, handleSubmit, setValue, getValues, control, formState } = useForm<NewPostValues>({
+    resolver: newPostResolver,
+    defaultValues: { categoryId: '', title: '', body: '' },
+  })
+  const { errors } = formState
+  const categoryId = useWatch({ control, name: 'categoryId' })
   const [asking, setAsking] = useState(false)
   const [files, setFiles] = useState<FileRow[]>([])
   const [videoMessage, setVideoMessage] = useState(false)
@@ -161,21 +163,16 @@ function Form({
   const ready = files.filter((row) => row.state === 'ready')
   const full = files.length >= MAX_FILES
 
-  const draft = { categoryId, title, body }
-  const errors: Errors = tried ? validatePost(draft) : {}
   const leave = () => void navigate('/')
-  const close = () => (isDirty(draft, files.length) ? setAsking(true) : leave())
+  const close = () => (isDirty(getValues(), files.length) ? setAsking(true) : leave())
 
-  function publish() {
-    setTried(true)
-    setMessage(null)
-    if (create.isPending || uploading || Object.keys(validatePost(draft)).length > 0 || !categoryId) return
-    const chosen = categories.data?.find((c) => c.id === categoryId)
+  function publish(values: NewPostValues) {
+    if (create.isPending || uploading) return
     create.mutate(
       {
-        path: { categoryId },
+        path: { categoryId: values.categoryId },
         body: toRequest(
-          { categoryId, title, body },
+          values,
           ready.flatMap((row) => (row.id ? [row.id] : [])),
         ),
       },
@@ -183,22 +180,16 @@ function Form({
         onSuccess: (post) => {
           void queryClient.invalidateQueries({ queryKey: POSTS })
           void queryClient.invalidateQueries({ queryKey: CATEGORY_POSTS })
-          onPublished(post, chosen?.name ?? '', ready.length)
+          notify.success('Publicado')
+          void navigate(`/posts/${post.id}`)
         },
-        onError: (error) => setMessage(postRefusal(error)),
+        onError: (error) => notify.error(postRefusal(error)),
       },
     )
   }
 
   return (
-    <form
-      noValidate
-      className="flex flex-1 flex-col gap-5"
-      onSubmit={(event) => {
-        event.preventDefault()
-        publish()
-      }}
-    >
+    <form noValidate className="flex flex-1 flex-col gap-5" onSubmit={handleSubmit(publish)}>
       <Header onClose={close} />
 
       <fieldset className="flex flex-col gap-2.5 border-0 p-0">
@@ -214,7 +205,9 @@ function Form({
                     type="button"
                     aria-pressed={on}
                     disabled={!me || !canUse(category, me)}
-                    onClick={() => setCategoryId(category.id)}
+                    onClick={() =>
+                      setValue('categoryId', category.id, { shouldValidate: formState.isSubmitted })
+                    }
                     className={cn(
                       'min-h-11 cursor-pointer border-2 border-foreground px-3.5 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-40',
                       on ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground shadow-1',
@@ -227,9 +220,9 @@ function Form({
             </div>
           )}
         </QueryState>
-        {errors.category && (
+        {errors.categoryId && (
           <p role="alert" className={alertClass}>
-            {errors.category}
+            {errors.categoryId.message}
           </p>
         )}
       </fieldset>
@@ -239,21 +232,18 @@ function Form({
           <label htmlFor="titulo" className="text-[13px] font-semibold">
             2. Título
           </label>
-          <span className="font-mono text-xs text-muted-foreground">
-            {title.length}/{TITLE_MAX}
-          </span>
+          <Counter control={control} name="title" max={TITLE_MAX} />
         </div>
         <input
           id="titulo"
           type="text"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          {...register('title')}
           placeholder="Resuma em uma frase"
           className={cn(fieldClass, 'h-13 text-lg font-semibold')}
         />
         {errors.title && (
           <p role="alert" className={alertClass}>
-            {errors.title}
+            {errors.title.message}
           </p>
         )}
       </div>
@@ -263,21 +253,18 @@ function Form({
           <label htmlFor="texto" className="text-[13px] font-semibold">
             3. Texto <span className="font-normal">(opcional)</span>
           </label>
-          <span className="font-mono text-xs text-muted-foreground">
-            {body.length}/{BODY_MAX}
-          </span>
+          <Counter control={control} name="body" max={BODY_MAX} />
         </div>
         <textarea
           id="texto"
           rows={6}
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
+          {...register('body')}
           placeholder="Escreva em Markdown…"
           className={cn(fieldClass, 'resize-none py-3 text-base leading-snug font-medium')}
         />
         {errors.body && (
           <p role="alert" className={alertClass}>
-            {errors.body}
+            {errors.body.message}
           </p>
         )}
         <p className="font-mono text-xs leading-snug text-muted-foreground">
@@ -364,14 +351,6 @@ function Form({
         <p className="font-mono text-xs leading-snug text-muted-foreground">{LOCATION_NOTICE}</p>
       </div>
 
-      {message && (
-        <p
-          role="alert"
-          className="border border-border bg-highlight px-3 py-2 font-mono text-[13px] font-bold text-highlight-foreground"
-        >
-          {message}
-        </p>
-      )}
       <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 lg:-mx-6 lg:-mb-6">
         <div className="flex items-center gap-2.5">
           <Button className="h-13 px-4" onClick={close}>
@@ -398,44 +377,5 @@ function Form({
         />
       )}
     </form>
-  )
-}
-
-function Published({
-  post,
-  category,
-  files,
-  onAgain,
-}: {
-  post: PostResponse
-  category: string
-  files: number
-  onAgain: () => void
-}) {
-  const navigate = useNavigate()
-  return (
-    <div className="flex flex-1 flex-col gap-5">
-      <Header onClose={() => void navigate('/')} />
-      <div role="status" className="flex flex-col border border-border bg-card shadow-2">
-        <div className="border-b border-border bg-cat-5 px-3.5 py-3 font-mono text-sm font-bold text-cat-foreground">
-          Publicado
-        </div>
-        <div className="flex flex-col gap-3 px-3.5 py-4">
-          <h2 className="text-[26px] leading-tight font-semibold tracking-tight">{post.title}</h2>
-          <p className="font-mono text-[13px] text-muted-foreground">
-            em {category} · {files} anexo(s)
-          </p>
-          <Link
-            to={`/posts/${post.id}`}
-            className={cn(buttonVariants({ variant: 'primary' }), 'h-12 no-underline')}
-          >
-            Ver o post
-          </Link>
-          <Button className="h-12" onClick={onAgain}>
-            Escrever outro
-          </Button>
-        </div>
-      </div>
-    </div>
   )
 }
