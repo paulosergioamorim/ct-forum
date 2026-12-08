@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-08 - user: "Aprovado, pode começar"
 **Settled mid-build:** none
-**Review:** pending
-**Fix pass:** pending
+**Review:** sent at e5c59bf
+**Fix pass:** done - the "Nada encontrado" state is now a left-aligned dashed block with a title and a grey sentence, as busca-nada-encontrado.png draws it (it was the generic centred empty box); tests added for criteria 8 (two blocks), 9 and 10. Not changed: criteria 19, 20, 21 and 23 have no automated test (checked by hand by the reviewer; 19 is the client's session rule, covered in `client.test.ts`), and the fix was not seen again in a browser.
 
 ## Problem
 
@@ -160,6 +160,7 @@ The list grows by scroll and fails in a way the user can act on.
 | Category in the URL | the slug in `cat`, as the feed, not `categoryId` | one convention for both screens; a slug is readable | n |
 | Page size | 20 (the API default) | same as the feed | n |
 | Unsent draft when the URL changes | the field shows `q` from the URL (reset by `key`) | back and forward must show what was searched | n |
+| Title for a `q` over 100 characters | "Busca longa demais" (the sentence is the one of criterion 6) | the plan fixes the sentence, not this title | n |
 | `<title>` | "Buscar · Fórum" | the feed uses "Início · Fórum" | n |
 | Sample data of the prototype in the running app | none | user: "Não levar" (AD-077) | y |
 | Departures from the prototype | as `AD-077` | user answered Q14 to Q19 "sim a todas" | y |

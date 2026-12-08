@@ -132,44 +132,42 @@ function Results({ q, category }: { q: string; category?: Category }) {
   }
 
   return (
-    <QueryState
-      query={firstPage}
-      errorMessage={searchErrorMessage}
-      isEmpty={(data) => data.pages[0]?.items.length === 0}
-      emptyMessage={
-        <>
-          Nada encontrado
-          <br />
-          {category
-            ? `Nenhum post para “${q}” em ${category.name}. Tente outra categoria.`
-            : `Nenhum post para “${q}”.`}
-        </>
+    <QueryState query={firstPage} errorMessage={searchErrorMessage}>
+      {(data) =>
+        data.pages[0]?.items.length === 0 ? (
+          <div role="status" className={hintClass}>
+            <div className="text-xl font-semibold tracking-tight">Nada encontrado</div>
+            <p className="font-mono text-[13px] leading-snug text-muted-foreground">
+              {category
+                ? `Nenhum post para “${q}” em ${category.name}. Tente outra categoria.`
+                : `Nenhum post para “${q}”.`}
+            </p>
+          </div>
+        ) : (
+          <>
+            <p className="font-mono text-xs text-muted-foreground">mais relevantes primeiro</p>
+            {data.pages
+              .flatMap((page) => page.items)
+              .map((result) => (
+                <SearchResultCard
+                  key={result.id}
+                  result={result}
+                  category={categories.find((c) => c.id === result.categoryId)}
+                />
+              ))}
+            {isFetchNextPageError && (
+              <div role="alert" className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2">
+                <p>{nextPageErrorMessage(search.error)}</p>
+                <Button className="self-start" onClick={() => void fetchNextPage()}>
+                  Tentar novamente
+                </Button>
+              </div>
+            )}
+            {isFetchingNextPage && <Loading />}
+            {hasNextPage && <div ref={endRef} aria-hidden="true" className="h-px" />}
+          </>
+        )
       }
-    >
-      {(data) => (
-        <>
-          <p className="font-mono text-xs text-muted-foreground">mais relevantes primeiro</p>
-          {data.pages
-            .flatMap((page) => page.items)
-            .map((result) => (
-              <SearchResultCard
-                key={result.id}
-                result={result}
-                category={categories.find((c) => c.id === result.categoryId)}
-              />
-            ))}
-          {isFetchNextPageError && (
-            <div role="alert" className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2">
-              <p>{nextPageErrorMessage(search.error)}</p>
-              <Button className="self-start" onClick={() => void fetchNextPage()}>
-                Tentar novamente
-              </Button>
-            </div>
-          )}
-          {isFetchingNextPage && <Loading />}
-          {hasNextPage && <div ref={endRef} aria-hidden="true" className="h-px" />}
-        </>
-      )}
     </QueryState>
   )
 }

@@ -279,3 +279,28 @@ test('criterion 18 - a later page that answers 429 says the 429 sentence under t
   expect(screen.getByRole('heading', { name: 'Título 1' })).toBeTruthy()
   expect(screen.getByRole('alert').textContent).toContain('Muitas buscas. Tente de novo em 1 segundo.')
 })
+
+test('criterion 8 - the title and the sentence are two blocks, as the capture draws them, not one centred line', () => {
+  ready([])
+  renderSearch('?q=xyzzy')
+  const title = screen.getByText('Nada encontrado')
+  const sentence = screen.getByText('Nenhum post para “xyzzy”.')
+  expect(title).not.toBe(sentence)
+  expect(title.parentElement).toBe(sentence.parentElement)
+  expect(title.parentElement?.getAttribute('role')).toBe('status')
+})
+
+test('criterion 9 - while the first page loads the page shows "Carregando…"', () => {
+  search.state = { data: undefined, error: null, isPending: true, refetch: vi.fn() }
+  renderSearch('?q=cálculo')
+  expect(screen.getByText('Carregando…')).toBeTruthy()
+})
+
+test('criterion 10 - the top bar toggles the theme', async () => {
+  renderSearch()
+  const before = document.documentElement.classList.contains('dark')
+  await userEvent.click(screen.getByRole('button', { name: 'Alternar tema claro e escuro' }))
+  expect(document.documentElement.classList.contains('dark')).toBe(!before)
+  await userEvent.click(screen.getByRole('button', { name: 'Alternar tema claro e escuro' }))
+  expect(document.documentElement.classList.contains('dark')).toBe(before)
+})
