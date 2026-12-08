@@ -57,7 +57,7 @@ class PostServiceImpl(
         // Postgres keeps microseconds; truncating keeps the response equal to what a later GET returns.
         val post =
             posts.saveAndFlush(
-                Post(categoryId, authorSub, title, accepted, clock.instant().truncatedTo(ChronoUnit.MICROS), markdown),
+                Post(categoryId, authorSub, title, accepted, clock.instant().truncatedTo(ChronoUnit.MICROS)),
             )
         if (attachmentIds.isNotEmpty()) attachments.link(post.getId(), authorSub, attachmentIds)
         events.publish(PostPublished(post.getId(), authorSub, mentions.resolve(accepted, authorSub), post.createdAt))
@@ -155,7 +155,7 @@ class PostServiceImpl(
         val accepted = body?.let(markdown::accept)
         val previousBody = post.body
         title?.let { post.title = it }
-        accepted?.let { post.rewrite(it, markdown) }
+        accepted?.let { post.rewrite(it) }
         attachmentIds?.let { attachments.replace(id, actorSub, it) }
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         post.editedAt = editedAt

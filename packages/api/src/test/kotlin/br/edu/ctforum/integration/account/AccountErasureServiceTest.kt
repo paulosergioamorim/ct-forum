@@ -240,7 +240,7 @@ class AccountErasureServiceTest : AccountErasureFixture() {
         assertEquals(activeBefore + ("author_sub" to pseudonym), row("post", story.active))
         assertEquals(replyBefore + ("author_sub" to pseudonym), row("comment", story.reply))
         val deleted = row("post", story.deleted)
-        assertEquals(listOf("", "", "", "DELETED_BY_AUTHOR"), listOf("title", "body", "body_text", "status").map { deleted[it] })
+        assertEquals(listOf("", "", "DELETED_BY_AUTHOR"), listOf("title", "body", "status").map { deleted[it] })
         assertEquals("", text("SELECT body FROM comment WHERE id = ?", story.deletedComment))
         // What a moderator removed is evidence: its text stays (AD-054).
         assertEquals("texto removido", text("SELECT body FROM post WHERE id = ?", story.removed))
@@ -258,7 +258,7 @@ class AccountErasureServiceTest : AccountErasureFixture() {
 
         listOf(story.active, story.deleted, searched).forEach {
             val post = row("post", it)
-            assertEquals(listOf("", "", "", "DELETED_BY_AUTHOR"), listOf("title", "body", "body_text", "status").map { c -> post[c] })
+            assertEquals(listOf("", "", "DELETED_BY_AUTHOR"), listOf("title", "body", "status").map { c -> post[c] })
         }
         listOf(story.reply, story.deletedComment).forEach {
             assertEquals("", text("SELECT body FROM comment WHERE id = ?", it))
@@ -417,7 +417,7 @@ class AccountErasureServiceTest : AccountErasureFixture() {
         val comment = id(comment(publish(user()), leaving))
         erase(leaving, eraseContent = true)
         // As a write under way during the first erasure could leave them.
-        jdbc.update("UPDATE post SET status = 'ACTIVE', title = 't', body = 'tarde', body_text = 'tarde' WHERE id = ?", post)
+        jdbc.update("UPDATE post SET status = 'ACTIVE', title = 't', body = 'tarde' WHERE id = ?", post)
         jdbc.update("UPDATE comment SET status = 'ACTIVE', body = 'tarde' WHERE id = ?", comment)
         jdbc.update("UPDATE account_deletion SET identity_deleted_at = ? WHERE sub = ?", Timestamp.from(clock.instant()), leaving.sub)
         clock.advance(Duration.ofHours(24))

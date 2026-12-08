@@ -78,8 +78,8 @@ class AccountRemovedTextServiceTest : AccountErasureFixture() {
     private fun advanceTo(moment: Instant) = clock.advance(Duration.between(clock.instant(), moment))
 
     private fun postText(id: UUID) =
-        jdbc.queryForMap("SELECT title, body, body_text FROM post WHERE id = ?", id).let {
-            listOf(it["title"], it["body"], it["body_text"])
+        jdbc.queryForMap("SELECT title, body FROM post WHERE id = ?", id).let {
+            listOf(it["title"], it["body"])
         }
 
     private fun commentText(id: UUID) = text("SELECT body FROM comment WHERE id = ?", id)
@@ -92,13 +92,13 @@ class AccountRemovedTextServiceTest : AccountErasureFixture() {
     ): Instant? = jdbc.queryForObject("SELECT removed_at FROM $table WHERE id = ?", Timestamp::class.java, id)?.toInstant()
 
     private fun assertKept(written: Written) {
-        assertEquals(listOf("Título que sai", "texto **que** sai", "texto que sai"), postText(written.post))
+        assertEquals(listOf("Título que sai", "texto **que** sai"), postText(written.post))
         assertEquals("comentário que sai", commentText(written.comment))
         listOf(written.post, written.comment).forEach { assertEquals(true, reason(it)?.startsWith("motivo"), "reason of $it") }
     }
 
     private fun assertErased(written: Written) {
-        assertEquals(listOf("", "", ""), postText(written.post))
+        assertEquals(listOf("", ""), postText(written.post))
         assertEquals("", commentText(written.comment))
         listOf("post" to written.post, "comment" to written.comment).forEach { (table, target) ->
             assertNull(reason(target), "reason of the $table")
@@ -197,7 +197,7 @@ class AccountRemovedTextServiceTest : AccountErasureFixture() {
         evidence.run()
         listOf(direct, reported).forEach(::assertErased)
         // Not removed: the account asked to keep it.
-        assertEquals(listOf("Título que sai", "texto **que** sai", "texto que sai"), postText(untouched.post))
+        assertEquals(listOf("Título que sai", "texto **que** sai"), postText(untouched.post))
         assertEquals("comentário que sai", commentText(untouched.comment))
     }
 

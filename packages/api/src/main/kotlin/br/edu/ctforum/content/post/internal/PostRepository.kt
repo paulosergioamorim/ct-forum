@@ -208,7 +208,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
     ): List<UUID>
 
     @Modifying(clearAutomatically = true)
-    @Query(value = "UPDATE post SET title = '', body = '', body_text = '' WHERE id IN (:ids)", nativeQuery = true)
+    @Query(value = "UPDATE post SET title = '', body = '' WHERE id IN (:ids)", nativeQuery = true)
     fun eraseText(
         @Param("ids") ids: Collection<UUID>,
     ): Int
@@ -253,11 +253,11 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("authors") authors: Collection<UUID>,
     ): Int
 
-    /** Erases the words of the posts these authors deleted; `body_text` with `body` (AD-041), so no search finds them. */
+    /** Erases the words of the posts these authors deleted; the search vector is generated from them, so no search finds them. */
     @Modifying
     @Query(
         value = """
-            UPDATE post SET title = '', body = '', body_text = ''
+            UPDATE post SET title = '', body = ''
             WHERE author_sub IN (:authors) AND status = 'DELETED_BY_AUTHOR'
         """,
         nativeQuery = true,
