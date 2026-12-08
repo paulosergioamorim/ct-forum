@@ -49,12 +49,15 @@ vi.mock('@/features/votes/votes', () => ({
   useVote: () => ({ pending: false, put: vi.fn(), remove: vi.fn(), reload: vi.fn() }),
 }))
 
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+vi.mock('@/lib/notify', () => ({ notify: toasts }))
+
 const COMMENTS_KEY = [{ url: '/api/v1/posts/comments' }, 'p1']
 const FEED_KEY = [{ url: '/api/v1/posts' }, 'feed', null, 'new']
 
 let client: QueryClient
 beforeEach(() => {
-  for (const mock of Object.values(calls)) mock.mockReset()
+  for (const mock of [...Object.values(calls), ...Object.values(toasts)]) mock.mockReset()
   // jsdom has no modal dialog; Escape in a browser closes it and fires `close`, which the test does by hand.
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.setAttribute('open', '')
@@ -159,6 +162,7 @@ test('criterion 23 - editing a comment saves the body, shows it and "editado"', 
     expect.anything(),
   )
   await waitFor(() => expect(screen.getByText('texto novo')).toBeTruthy())
+  expect(toasts.success).toHaveBeenCalledWith('Comentário editado')
   expect(screen.getByText(/· editado/)).toBeTruthy()
   expect(screen.queryByRole('textbox')).toBeNull()
 })
@@ -193,7 +197,10 @@ test('criterion 24 - edit_window_closed shows the message and keeps the editor o
   await userEvent.click(screen.getByRole('menuitem', { name: 'Editar' }))
   await userEvent.type(screen.getByRole('textbox', { name: 'Editar comentário' }), '!')
   await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
-  expect((await screen.findByRole('alert')).textContent).toBe('O prazo de 15 minutos para editar terminou.')
+  await waitFor(() =>
+    expect(toasts.error).toHaveBeenCalledWith('O prazo de 15 minutos para editar terminou.'),
+  )
+  expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByRole('textbox', { name: 'Editar comentário' })).toBeTruthy()
 })
 
@@ -205,7 +212,7 @@ test('criterion 24 - content_removed shows the message and reloads the comments'
   await userEvent.click(screen.getByRole('menuitem', { name: 'Editar' }))
   await userEvent.type(screen.getByRole('textbox', { name: 'Editar comentário' }), '!')
   await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
-  expect((await screen.findByRole('alert')).textContent).toBe('Este conteúdo foi apagado ou removido.')
+  await waitFor(() => expect(toasts.error).toHaveBeenCalledWith('Este conteúdo foi apagado ou removido.'))
   expect(invalidate).toHaveBeenCalledWith({ queryKey: [{ url: '/api/v1/posts/comments' }] })
 })
 
@@ -231,6 +238,7 @@ test('criterion 25 - confirming deletes the comment and shows "[apagado pelo aut
   await userEvent.click(screen.getByRole('button', { name: 'Apagar' }))
   expect(calls.deleteComment).toHaveBeenCalledWith({ path: { id: 'c1' } }, expect.anything())
   await waitFor(() => expect(screen.getByText('[apagado pelo autor]')).toBeTruthy())
+  expect(toasts.success).toHaveBeenCalledWith('Comentário apagado')
   expect(screen.queryByRole('button', { name: /Mais opções/ })).toBeNull()
 })
 
@@ -244,6 +252,7 @@ test('criterion 25 - confirming the delete of a post goes to the feed and reload
   expect(screen.getByRole('dialog', { name: 'Apagar este post?' })).toBeTruthy()
   await userEvent.click(screen.getByRole('button', { name: 'Apagar' }))
   await waitFor(() => expect(screen.getByText('feed')).toBeTruthy())
+  expect(toasts.success).toHaveBeenCalledWith('Post apagado')
   expect(calls.deletePost).toHaveBeenCalledWith({ path: { id: 'p1' } }, expect.anything())
   expect(invalidate).toHaveBeenCalledWith({ queryKey: [{ url: '/api/v1/posts' }, 'feed'] })
 })
@@ -270,6 +279,7 @@ test('criterion 23 - editing a post sends only the changed field and updates the
   )
   await waitFor(() => expect(done).toHaveBeenCalled())
   expect(client.getQueryData(postKey)).toMatchObject({ body: 'corpo novo', editedAt: edited })
+  expect(toasts.success).toHaveBeenCalledWith('Post editado')
   const feed = client.getQueryData(FEED_KEY) as { pages: { items: { editedAt: string }[] }[] }
   expect(feed.pages[0]?.items[0]?.editedAt).toBe(edited)
 })
@@ -289,5 +299,6 @@ test('criterion 24 - any other refusal of a post edit shows the detail', async (
   render(wrap(<PostEditor id="p1" title="Um título" body="corpo" onDone={() => {}} />))
   await userEvent.type(screen.getByLabelText('Texto'), '!')
   await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
-  expect((await screen.findByRole('alert')).textContent).toBe('Você não é o autor.')
+  await waitFor(() => expect(toasts.error).toHaveBeenCalledWith('Você não é o autor.'))
+  expect(screen.queryByRole('alert')).toBeNull()
 })

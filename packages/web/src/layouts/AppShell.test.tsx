@@ -1,4 +1,5 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { expect, test, vi } from 'vitest'
@@ -117,6 +118,19 @@ test('criterion 6 - notify.success and notify.error show a toast with the senten
   })
   expect(await screen.findByText('Feito')).toBeTruthy()
   expect(await screen.findByText('Falhou')).toBeTruthy()
+})
+
+test('criterion 6 - the "X" of a toast closes it', async () => {
+  // jsdom has no pointer capture, which the toast takes on a press (for its swipe to dismiss)
+  Element.prototype.setPointerCapture = () => {}
+  Element.prototype.releasePointerCapture = () => {}
+  renderAt('/')
+  act(() => {
+    notify.error('Falhou de novo')
+  })
+  const toast = (await screen.findByText('Falhou de novo')).closest('li') as HTMLElement
+  await userEvent.click(within(toast).getByRole('button', { name: 'Close toast' }))
+  await waitFor(() => expect(screen.queryByText('Falhou de novo')).toBeNull())
 })
 
 test('the scroll root is positioned, so a sr-only (absolute) child cannot make the document scroll', () => {

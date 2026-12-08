@@ -9,14 +9,12 @@ type Props = { kind: 'post' | 'comment'; id: string; onEdit: () => void }
 /** The "Mais opções" menu of the viewer's own post or comment, with its delete confirmation. */
 export function OwnerMenu({ kind, id, onEdit }: Props) {
   const [confirming, setConfirming] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const navigate = useNavigate()
-  const edits = useEdits(kind, id, setError)
+  const edits = useEdits(kind, id)
 
   function close() {
     setConfirming(false)
-    setError(null)
     opener.current?.focus()
   }
 
@@ -33,11 +31,9 @@ export function OwnerMenu({ kind, id, onEdit }: Props) {
       {confirming && (
         <ConfirmDialog
           title={kind === 'post' ? 'Apagar este post?' : 'Apagar este comentário?'}
-          error={error}
           pending={edits.pending}
           onCancel={close}
           onConfirm={() => {
-            setError(null)
             edits.remove(() => {
               if (kind === 'post') void navigate('/')
               else setConfirming(false)

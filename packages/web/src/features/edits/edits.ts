@@ -3,6 +3,7 @@ import { useDeleteComment } from '@/api/generated/hooks/useDeleteComment'
 import { useDeletePost } from '@/api/generated/hooks/useDeletePost'
 import { useUpdateComment } from '@/api/generated/hooks/useUpdateComment'
 import { useUpdatePost } from '@/api/generated/hooks/useUpdatePost'
+import { notify } from '@/lib/notify'
 import {
   applyCommentDeleted,
   applyCommentEdit,
@@ -19,10 +20,11 @@ const COMMENTS = [{ url: '/api/v1/posts/comments' }]
 const postKey = (id: string) => [{ url: '/api/v1/posts/:id', params: { id } }]
 
 /**
- * Edit and delete of one post or comment of the viewer. Each answer updates every cached copy; a refusal
- * goes to `onRefused` with its text, and a 409 `content_removed` also reloads the item to its removed state.
+ * Edit and delete of one post or comment of the viewer. Each answer updates every cached copy and says
+ * so in a toast; a refusal is a toast with its text, and a 409 `content_removed` also reloads the item
+ * to its removed state.
  */
-export function useEdits(kind: 'post' | 'comment', id: string, onRefused: (text: string) => void) {
+export function useEdits(kind: 'post' | 'comment', id: string) {
   const queryClient = useQueryClient()
 
   const refused = (error: unknown) => {
@@ -31,7 +33,7 @@ export function useEdits(kind: 'post' | 'comment', id: string, onRefused: (text:
       void queryClient.invalidateQueries({ queryKey: kind === 'post' ? FEED : COMMENTS })
       if (kind === 'post') void queryClient.invalidateQueries({ queryKey: postKey(id) })
     }
-    onRefused(failure.text)
+    notify.error(failure.text)
   }
 
   const updatePost = useUpdatePost({
@@ -46,6 +48,7 @@ export function useEdits(kind: 'post' | 'comment', id: string, onRefused: (text:
         queryClient.setQueryData(postKey(id), (data: Parameters<typeof applyPostEdit>[0]) =>
           applyPostEdit(data, patch),
         )
+        notify.success('Post editado')
       },
       onError: refused,
     },
@@ -57,6 +60,7 @@ export function useEdits(kind: 'post' | 'comment', id: string, onRefused: (text:
         queryClient.setQueriesData({ queryKey: COMMENTS }, (data: Parameters<typeof applyCommentEdit>[0]) =>
           applyCommentEdit(data, id, patch),
         )
+        notify.success('Comentário editado')
       },
       onError: refused,
     },
@@ -82,6 +86,7 @@ export function useEdits(kind: 'post' | 'comment', id: string, onRefused: (text:
             (data: Parameters<typeof applyCommentDeleted>[0]) => applyCommentDeleted(data, id),
           )
         }
+        notify.success(kind === 'post' ? 'Post apagado' : 'Comentário apagado')
         onDeleted()
       }
       if (kind === 'post') deletePost.mutate({ path: { id } }, { onSuccess: done })

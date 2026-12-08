@@ -1,7 +1,7 @@
 # Web forms with React Hook Form, the Kubb schemas and Sonner
 
 **Approved**: 2026-12-08 - user: "ok para suposições, pode implementar"
-**Settled mid-build:** none
+**Settled mid-build:** user: "Coloque um botão de \"X\" no Toast" (every toast has a close button, criterion 6)
 **Review:** pending
 **Fix pass:** pending
 
@@ -83,7 +83,7 @@ The dependencies, the sentence mapper, `notify` with its `Toaster` and the rules
 3. WHEN the user types in the comment field THEN the composer SHALL hold the value in React Hook Form with no `useState` for it, and "Enviar" SHALL stay disabled while the text is only blanks
 4. WHEN the user sends a text of 5001 characters THEN the composer SHALL show "No máximo 5000 caracteres." under the field and SHALL NOT call `createComment`
 5. IF `createComment` is refused THEN the system SHALL show a toast with the sentence `commentRefusal` gives for that status, and no strip in the composer (403 → toast "Você não pode comentar agora.")
-6. WHEN `notify.error(sentence)` or `notify.success(sentence)` is called on any route THEN `AppShell` SHALL show one toast with that sentence, announced to assistive technology, and the toast SHALL disappear by itself
+6. WHEN `notify.error(sentence)` or `notify.success(sentence)` is called on any route THEN `AppShell` SHALL show one toast with that sentence, announced to assistive technology, and the toast SHALL disappear by itself or when the user uses its "X" close button (`aria-label` "Close toast")
 7. WHEN a comment is sent THEN the system SHALL show the toast "Comentário enviado"
 
 ### S2: Create post (P1)
