@@ -3,6 +3,8 @@ package br.edu.ctforum.docs.internal
 import br.edu.ctforum.security.RateLimitRoutes
 import io.swagger.v3.oas.models.Components
 import io.swagger.v3.oas.models.OpenAPI
+import io.swagger.v3.oas.models.Operation
+import io.swagger.v3.oas.models.PathItem
 import io.swagger.v3.oas.models.headers.Header
 import io.swagger.v3.oas.models.info.Info
 import io.swagger.v3.oas.models.media.ArraySchema
@@ -26,6 +28,8 @@ import org.springframework.context.annotation.Configuration
 
 private const val OIDC = "keycloak"
 internal const val PROBLEM = "ProblemDetail"
+private const val API_PREFIX = "/api/v1"
+private val PATH_VARIABLE = Regex("\\{[^}]+}")
 
 @Configuration
 class OpenApiConfig {
@@ -58,42 +62,70 @@ class OpenApiConfig {
     fun errorResponses(rateLimitRoutes: RateLimitRoutes): OpenApiCustomizer =
         OpenApiCustomizer { api ->
             api.components.addSchemas(PROBLEM, problemSchema())
-            api.paths.orEmpty().forEach { (path, item) ->
-                if (!path.startsWith("/api/v1")) return@forEach
+            val routes = api.paths.orEmpty().filterKeys { it.startsWith(API_PREFIX) }
+            routes.forEach { (path, item) ->
                 item.readOperationsMap().forEach { (httpMethod, op) ->
-                    op.addSecurityItem(SecurityRequirement().addList(OIDC))
-                    op.responses.addApiResponse(
-                        "401",
-                        problem("Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)"),
-                    )
-                    // Reads under these prefixes ask for a role; the deletion of the own account asks for none and is open
-                    // to a banned user (plan lgpd Surface). A 403 described on the controller is kept.
-                    val asksRole = path.startsWith("/api/v1/admin") || path.startsWith("/api/v1/moderation")
-                    val canRefuse = asksRole || (item.get != op && path != "/api/v1/me/deletion")
-                    if (canRefuse && !op.responses.containsKey("403")) {
-                        op.responses.addApiResponse(
-                            "403",
-                            problem("Caller lacks the required role (`forbidden`) or is banned (`user_banned`)"),
-                        )
-                    }
-                    op.responses.addApiResponse("500", problem("Unexpected error (code `internal_error`)"))
-                    if (rateLimitRoutes.actionFor(httpMethod.name, path.replace(Regex("\\{[^}]+}"), "x")) != null) {
-                        op.responses.addApiResponse(
-                            "429",
-                            problem("Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds")
-                                .addHeaderObject(
-                                    "Retry-After",
-                                    Header().description("Seconds until the next attempt").schema(IntegerSchema()),
-                                ),
-                        )
-                    }
-                    // Every 4xx is problem+json, whatever springdoc inferred for a response declared with @ApiResponse.
-                    op.responses.forEach { (status, response) ->
-                        if (status.startsWith("4")) response.content = problem("").content
-                    }
+                    documentErrors(path, item, httpMethod, op, rateLimitRoutes)
                 }
             }
         }
+
+    private fun documentErrors(
+        path: String,
+        item: PathItem,
+        httpMethod: PathItem.HttpMethod,
+        op: Operation,
+        rateLimitRoutes: RateLimitRoutes,
+    ) {
+        op.addSecurityItem(SecurityRequirement().addList(OIDC))
+        op.responses.addApiResponse(
+            "401",
+            problem("Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)"),
+        )
+        // A 403 described on the controller is kept.
+        if (canBeRefused(path, item, op) && !op.responses.containsKey("403")) {
+            op.responses.addApiResponse(
+                "403",
+                problem("Caller lacks the required role (`forbidden`) or is banned (`user_banned`)"),
+            )
+        }
+        op.responses.addApiResponse("500", problem("Unexpected error (code `internal_error`)"))
+        if (isRateLimited(rateLimitRoutes, httpMethod, path)) {
+            op.responses.addApiResponse("429", tooManyRequests())
+        }
+        // Every 4xx is problem+json, whatever springdoc inferred for a response declared with @ApiResponse.
+        op.responses.forEach { (status, response) ->
+            if (status.startsWith("4")) response.content = problem("").content
+        }
+    }
+
+    /**
+     * Whether the route can answer 403 for a role or a ban. Reads under `/admin` and `/moderation` ask for a role; other
+     * reads ask for none. The deletion of the own account asks for none and is open to a banned user (plan lgpd Surface).
+     */
+    private fun canBeRefused(
+        path: String,
+        item: PathItem,
+        op: Operation,
+    ): Boolean {
+        val asksRole = path.startsWith("$API_PREFIX/admin") || path.startsWith("$API_PREFIX/moderation")
+        val isRead = item.get == op
+        val isOwnDeletion = path == "$API_PREFIX/me/deletion"
+        return asksRole || (!isRead && !isOwnDeletion)
+    }
+
+    private fun isRateLimited(
+        rateLimitRoutes: RateLimitRoutes,
+        httpMethod: PathItem.HttpMethod,
+        path: String,
+    ): Boolean = rateLimitRoutes.actionFor(httpMethod.name, path.replace(PATH_VARIABLE, "x")) != null
+
+    private fun tooManyRequests(): ApiResponse =
+        problem("Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds")
+            .addHeaderObject(
+                "Retry-After",
+                Header().description("Seconds until the next attempt").schema(IntegerSchema()),
+            )
 
     private fun problem(description: String): ApiResponse =
         ApiResponse()
