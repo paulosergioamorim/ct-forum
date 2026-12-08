@@ -54,11 +54,26 @@ class MarkdownImpl : Markdown {
 
     /** One reading of [source]: refuses what may not be there and takes out the addresses it finds. */
     private fun removeAddresses(source: String): String {
-        var html = false
-        var image = false
-        var bareAddress = false
-        val cut = BitSet(source.length)
+        val found = scan(source)
+        refuseWhatIsNotAllowed(found)
+        return withoutCut(source, found.cut)
+    }
+
+    /** What one reading of a body found: what is refused, and the positions of the addresses to take out. */
+    private class Findings(
+        val cells: Int,
+        val hasHtml: Boolean,
+        val hasImage: Boolean,
+        val hasBareAddress: Boolean,
+        val cut: BitSet,
+    )
+
+    private fun scan(source: String): Findings {
         var cells = 0
+        var hasHtml = false
+        var hasImage = false
+        var hasBareAddress = false
+        val cut = BitSet(source.length)
         val document = standard.parseWithTables(source) ?: throw tooManyCells()
         walk(document) { node ->
             when (node) {
@@ -67,16 +82,16 @@ class MarkdownImpl : Markdown {
                 }
 
                 is HtmlInline, is HtmlBlock -> {
-                    html = true
+                    hasHtml = true
                 }
 
                 is Image -> {
-                    image = true
+                    hasImage = true
                 }
 
                 is Link -> {
                     if (!isAllowed(node.destination)) {
-                        if (node.parent is WrittenLink) cutLink(node, source, cut) else bareAddress = true
+                        if (node.parent is WrittenLink) cutLink(node, source, cut) else hasBareAddress = true
                     }
                 }
 
@@ -86,13 +101,24 @@ class MarkdownImpl : Markdown {
             }
             true
         }
+        return Findings(cells, hasHtml, hasImage, hasBareAddress, cut)
+    }
+
+    /** When a body has more than one problem, the first of these is the one answered. */
+    private fun refuseWhatIsNotAllowed(found: Findings) {
         // The parser's limit is for each table; this one is for the whole body, which every preview reads again.
-        if (cells > MAX_TABLE_CELLS) throw tooManyCells()
-        if (html) throw refused("html_not_allowed", "HTML is not allowed in a body; put code between backticks.")
-        if (image) throw refused("image_not_allowed", "Images are not allowed in a body.")
-        if (bareAddress) {
+        if (found.cells > MAX_TABLE_CELLS) throw tooManyCells()
+        if (found.hasHtml) throw refused("html_not_allowed", "HTML is not allowed in a body; put code between backticks.")
+        if (found.hasImage) throw refused("image_not_allowed", "Images are not allowed in a body.")
+        if (found.hasBareAddress) {
             throw refused("link_not_allowed", "Only http, https and mailto addresses can be written as text; put others between backticks.")
         }
+    }
+
+    private fun withoutCut(
+        source: String,
+        cut: BitSet,
+    ): String {
         if (cut.isEmpty) return source
         return buildString { source.forEachIndexed { i, c -> if (!cut[i]) append(c) } }
     }

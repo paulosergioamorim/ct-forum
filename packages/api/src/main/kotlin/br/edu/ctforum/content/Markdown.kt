@@ -22,7 +22,8 @@ interface Markdown {
 
     /**
      * The body as it reads: the displayed text, code included, without Markdown, link addresses, images or HTML, the
-     * blocks and lines separated by one space. What previews show and search indexes. Never fails on a stored body.
+     * blocks and lines separated by one space. What previews show (the search reads the body as written, AD-076). Never
+     * fails on a stored body.
      */
     fun plainText(body: String): String
 
