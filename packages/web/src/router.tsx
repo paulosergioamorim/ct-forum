@@ -32,7 +32,11 @@ export const routes: RouteObject[] = [
         element: <AppShell />,
         children: [
           { path: '/', lazy: async () => ({ Component: (await import('@/pages/Feed')).Feed }) },
-          { path: '/search', lazy: placeholder('Buscar') },
+          {
+            path: '/search',
+            handle: { ownChrome: true },
+            lazy: async () => ({ Component: (await import('@/pages/SearchPage')).SearchPage }),
+          },
           {
             path: '/new',
             handle: { ownChrome: true },

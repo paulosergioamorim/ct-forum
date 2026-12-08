@@ -87,13 +87,19 @@ function renderAt(path: string) {
   return { router, ...view }
 }
 
-test.each([
-  ['/search', 'Buscar'],
-  ['/notifications', 'Notificações'],
-])('%s is a page titled "%s" with the text "Em construção"', async (path, title) => {
-  renderAt(path)
-  expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
-  expect(screen.getByText('Em construção')).toBeTruthy()
+test.each([['/notifications', 'Notificações']])(
+  '%s is a page titled "%s" with the text "Em construção"',
+  async (path, title) => {
+    renderAt(path)
+    expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
+    expect(screen.getByText('Em construção')).toBeTruthy()
+  },
+)
+
+test('/search is the Search screen and no longer a placeholder', async () => {
+  renderAt('/search')
+  expect(await screen.findByRole('searchbox', { name: 'Buscar posts' })).toBeTruthy()
+  expect(screen.queryByText('Em construção')).toBeNull()
 })
 
 test('/new is the Create post screen and no longer a placeholder', async () => {
