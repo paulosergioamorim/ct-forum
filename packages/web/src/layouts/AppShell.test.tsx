@@ -133,6 +133,13 @@ test('criterion 6 - the "X" of a toast closes it', async () => {
   await waitFor(() => expect(screen.queryByText('Falhou de novo')).toBeNull())
 })
 
+test('AD-083 - the content is capped at 72ch only from lg, so the sticky bars reach the edge on a tablet', () => {
+  const { container } = renderAt('/')
+  const classes = container.querySelector('main > div')?.className.split(' ') ?? []
+  expect(classes).toContain('lg:max-w-[72ch]')
+  expect(classes).not.toContain('max-w-[72ch]')
+})
+
 test('the scroll root is positioned, so a sr-only (absolute) child cannot make the document scroll', () => {
   const { container } = renderAt('/')
   expect(container.querySelector('main')?.className.split(' ')).toContain('relative')
