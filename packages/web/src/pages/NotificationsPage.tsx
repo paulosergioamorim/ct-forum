@@ -67,7 +67,7 @@ export function NotificationsPage() {
             ))}
           </div>
           <Button
-            className="h-[50px] px-3 text-left text-xs leading-[1.1] tracking-wide uppercase"
+            className="h-[50px] px-3 text-left text-xs leading-[1.1] tracking-wide uppercase disabled:cursor-not-allowed disabled:opacity-50"
             disabled={!unreadCount || pending}
             onClick={readAll}
           >

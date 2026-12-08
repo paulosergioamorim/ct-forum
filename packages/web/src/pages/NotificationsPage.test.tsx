@@ -143,7 +143,7 @@ test('criterion 17 - a failed next page keeps the cards, shows "Carregar mais" a
   expect(screen.getByText('Texto 1')).toBeTruthy()
   await userEvent.click(screen.getByRole('button', { name: 'Carregar mais' }))
   expect(fetchNextPage).toHaveBeenCalledTimes(1)
-  expect(screenState.error).toHaveBeenCalledWith('Não foi possível carregar mais notificações.')
+  expect(screenState.error).toHaveBeenCalledWith('Sem conexão com o servidor.')
 })
 
 test('criterion 22 - the tab "Não lidas (N)" asks for the unread ones and "Todas" brings the full list back', async () => {
@@ -169,7 +169,9 @@ test('criterion 24 - "Marcar todas" is disabled while nothing is unread', () => 
   screenState.count = 0
   ready([item(1, { read: true })])
   renderPage()
-  expect((screen.getByRole('button', { name: /Marcar\s*todas/ }) as HTMLButtonElement).disabled).toBe(true)
+  const markAll = screen.getByRole('button', { name: /Marcar\s*todas/ }) as HTMLButtonElement
+  expect(markAll.disabled).toBe(true)
+  expect(markAll.className).toContain('disabled:opacity-50')
   expect(screen.getByRole('button', { name: 'Não lidas (0)' })).toBeTruthy()
 })
 

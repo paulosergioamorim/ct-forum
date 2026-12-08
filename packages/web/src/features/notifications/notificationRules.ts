@@ -54,9 +54,9 @@ export function listErrorMessage(error: unknown): string {
   return rateLimitMessage(error, RATE_LIMIT_LEAD) ?? toProblem(error).detail
 }
 
-/** What a failed later page says, as a toast. */
+/** What a failed later page says, as a toast: the refusal itself. */
 export function nextPageErrorMessage(error: unknown): string {
-  return rateLimitMessage(error, RATE_LIMIT_LEAD) ?? 'Não foi possível carregar mais notificações.'
+  return listErrorMessage(error)
 }
 
 const ACTION_RATE_LIMIT_LEAD = 'Muitas ações em pouco tempo.'

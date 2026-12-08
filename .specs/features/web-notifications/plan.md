@@ -3,7 +3,7 @@
 **Approved**: 2026-12-08 - user: "Aprovado, pode construir"
 **Settled mid-build:** none
 **Review:** sent at 2004417
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - "Marcar todas" now looks disabled (opacity, not-allowed cursor) and the failed next-page toast says the refusal's detail instead of a fixed sentence; the unread-index EXPLAIN and the scroll-append test were left out (not asked by a criterion)
 
 ## Problem
 
