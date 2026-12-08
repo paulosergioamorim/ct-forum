@@ -18,13 +18,18 @@ object NotificationPolicy {
      * no place, and neither does someone already told. A mention removed from the body keeps its place taken, because
      * the notification stays.
      */
-    fun admit(
+    fun admitForContent(
         recipients: List<Recipient>,
         alreadyTold: Map<UUID, NotificationType>,
     ): List<Recipient> {
-        val (mentions, others) = recipients.filter { it.sub !in alreadyTold }.partition { it.type == NotificationType.MENTION }
-        val free = MAX_MENTIONS_PER_SOURCE - alreadyTold.values.count { it == NotificationType.MENTION }
-        return others + mentions.take(free.coerceAtLeast(0))
+        val notYetTold = recipients.filter { it.sub !in alreadyTold }
+        val (mentions, others) = notYetTold.partition { it.type == NotificationType.MENTION }
+        return others + mentions.take(mentionPlacesLeft(alreadyTold))
+    }
+
+    private fun mentionPlacesLeft(alreadyTold: Map<UUID, NotificationType>): Int {
+        val taken = alreadyTold.values.count { it == NotificationType.MENTION }
+        return (MAX_MENTIONS_PER_SOURCE - taken).coerceAtLeast(0)
     }
 
     /**

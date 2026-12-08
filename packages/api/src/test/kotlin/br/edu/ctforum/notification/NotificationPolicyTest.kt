@@ -61,12 +61,14 @@ class NotificationPolicyTest {
         val fresh = List(3) { Recipient(UUID.randomUUID(), MENTION) }
         val reply = Recipient(replied, REPLY)
 
-        assertEquals(listOf(reply) + fresh.take(2), NotificationPolicy.admit(listOf(Recipient(known, MENTION), reply) + fresh, told))
+        val candidates = listOf(Recipient(known, MENTION), reply) + fresh
+
+        assertEquals(listOf(reply) + fresh.take(2), NotificationPolicy.admitForContent(candidates, told))
     }
 
     @Test
     fun `mention cap - a full content admits no mention`() {
         val told = (1..10).associate { UUID.randomUUID() to MENTION }
-        assertEquals(emptyList(), NotificationPolicy.admit(listOf(Recipient(UUID.randomUUID(), MENTION)), told))
+        assertEquals(emptyList(), NotificationPolicy.admitForContent(listOf(Recipient(UUID.randomUUID(), MENTION)), told))
     }
 }

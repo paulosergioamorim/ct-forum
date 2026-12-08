@@ -36,7 +36,7 @@ class NotificationService(
 ) {
     /**
      * One notification per recipient and source; a recipient who already has one for this source keeps it as it is,
-     * and the mentions of one source are capped ([NotificationPolicy.admit]). The lock makes the count hold when two
+     * and the mentions of one source are capped ([NotificationPolicy.admitForContent]). The lock makes the count hold when two
      * edits of the same content are consumed at once.
      */
     @Transactional
@@ -59,7 +59,7 @@ class NotificationService(
         if (reachable.isEmpty()) return
         notifications.lockSource(source.id)
         val alreadyTold = notifications.findBySourceTypeAndSourceId(source.type, source.id).associate { it.recipientSub to it.type }
-        val admitted = NotificationPolicy.admit(reachable, alreadyTold)
+        val admitted = NotificationPolicy.admitForContent(reachable, alreadyTold)
         if (admitted.isEmpty()) return
         notifications.insertAllIfAbsent(
             admitted.map { it.sub }.toTypedArray(),
