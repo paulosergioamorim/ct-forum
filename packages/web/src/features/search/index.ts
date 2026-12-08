@@ -3,6 +3,7 @@ export { useSearch } from './search'
 export {
   INVALID_LENGTH_SENTENCE,
   nextPageErrorMessage,
+  QUERY_MAX,
   queryOfSubmit,
   searchErrorMessage,
   searchStateOf,

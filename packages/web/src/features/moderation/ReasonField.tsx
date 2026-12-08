@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { UseFormRegisterReturn } from 'react-hook-form'
+import { REASON_PLACEHOLDER } from './reasonRules'
 
 type Props = { field: UseFormRegisterReturn<'reason'>; message?: string }
 
@@ -15,7 +16,7 @@ export function ReasonField({ field, message }: Props) {
         id={id}
         rows={2}
         {...field}
-        placeholder="3 a 300 caracteres. Fica no registro da moderação."
+        placeholder={REASON_PLACEHOLDER}
         className="resize-none border-2 border-foreground bg-card px-3 py-2.5 text-[15px] font-medium text-foreground placeholder:text-muted-foreground"
       />
       {message && (

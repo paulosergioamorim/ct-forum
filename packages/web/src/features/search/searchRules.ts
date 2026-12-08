@@ -1,5 +1,6 @@
 import { ResponseError } from '@/api/client'
 import { searchPostsQueryQSchema } from '@/api/generated/zod/searchPostsSchema'
+import { lengthLimitsOf, maxLengthOf } from '@/lib/formMessages'
 import { toProblem } from '@/lib/problem'
 
 export type SearchState =
@@ -7,7 +8,9 @@ export type SearchState =
   | { kind: 'invalid'; title: string }
   | { kind: 'ready'; q: string }
 
-export const INVALID_LENGTH_SENTENCE = 'A busca precisa de 2 a 100 caracteres.'
+const limits = lengthLimitsOf(searchPostsQueryQSchema)
+export const QUERY_MAX = maxLengthOf(searchPostsQueryQSchema)
+export const INVALID_LENGTH_SENTENCE = `A busca precisa de ${limits.min} a ${limits.max} caracteres.`
 
 /** What the screen does with the text of `?q=`: nothing to search yet, a text the API would refuse, or a search. */
 export function searchStateOf(raw: string | null): SearchState {

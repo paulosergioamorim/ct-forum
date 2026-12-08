@@ -12,6 +12,9 @@ const calls = vi.hoisted(() => ({
   removeComment: vi.fn(),
 }))
 
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+vi.mock('@/lib/notify', () => ({ notify: toasts }))
+
 // the generated hooks, with the real `useMutation` under them and the client call replaced
 vi.mock('@/api/generated/hooks/useVotePost', async () => {
   const { useMutation } = await import('@tanstack/react-query')
@@ -51,7 +54,7 @@ const post = (score: number, myVote: number): Item => ({ id: 'p1', score, myVote
 
 let client: QueryClient
 beforeEach(() => {
-  for (const mock of Object.values(calls)) mock.mockReset()
+  for (const mock of [...Object.values(calls), ...Object.values(toasts)]) mock.mockReset()
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 })
 
@@ -228,12 +231,13 @@ test.each([
   [429, 'rate_limited', 'Muitos votos em pouco tempo. Tente de novo em instantes.'],
   [403, 'forbidden', 'Você não pode votar agora.'],
 ])(
-  'criterion 17 - a %s answer shows "%s" message near the control and keeps the score',
+  'criterion 33 - a %s answer (%s) is a toast with its sentence, no strip, and keeps the score',
   async (status, code, text) => {
     calls.votePost.mockRejectedValue(problem(status, code))
     renderCards(23, 0)
     await userEvent.click(upOf('card'))
-    expect((await screen.findAllByRole('alert')).at(0)?.textContent).toBe(text)
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith(text))
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(scoreOf('card')).toContain('23')
     expect((upOf('card') as HTMLButtonElement).disabled).toBe(false)
   },
@@ -248,4 +252,14 @@ test('criterion 17 - 409 content_removed reloads the item and shows no vote mess
   const keys = invalidate.mock.calls.map((call) => JSON.stringify(call[0]?.queryKey))
   expect(keys).toContain(JSON.stringify(POST_KEY))
   expect(screen.queryByRole('alert')).toBeNull()
+  expect(toasts.error).not.toHaveBeenCalled()
+})
+
+test('criterion 34 - a vote that works shows no toast', async () => {
+  calls.votePost.mockResolvedValue({ score: 24, myVote: 1 })
+  renderCards(23, 0)
+  await userEvent.click(upOf('card'))
+  await waitFor(() => expect(scoreOf('card')).toContain('24'))
+  expect(toasts.success).not.toHaveBeenCalled()
+  expect(toasts.error).not.toHaveBeenCalled()
 })

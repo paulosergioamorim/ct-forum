@@ -137,7 +137,7 @@ The search field runs on `useForm` with `searchPostsQueryQSchema`; the URL stays
 **Acceptance Criteria**
 
 29. WHEN the user submits a term of 2 to 100 characters (trimmed) THEN the page SHALL put it in `?q=` with history `push`, as today
-30. IF the term has under 2 characters (trimmed) THEN the page SHALL show what it shows today and SHALL NOT change `?q=`; "a" → refused; "ab" → sent
+30. IF the term has under 2 characters (trimmed) THEN the page SHALL write it to `?q=` and show the screen state "Mais uma letra" with "A busca precisa de 2 a 100 caracteres." and call no API, as AD-078 says today (a screen state, not a field error); "a" → that state; "ab" → searched. The 2 and the 100 come from `searchPostsQueryQSchema`
 31. WHEN the page opens with `?q=abc` THEN the field SHALL show "abc"
 
 ### S6: The rest of the actions notify (P1)

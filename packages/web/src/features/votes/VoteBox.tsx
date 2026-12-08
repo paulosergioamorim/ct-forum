@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { VoteDownIcon, VoteUpIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/cn'
+import { notify } from '@/lib/notify'
 import { toProblem } from '@/lib/problem'
-import { isContentRemoved, type VoteValue, voteAction, voteRefusal } from './voteAction'
+import { type VoteValue, voteAction, voteRefusal } from './voteAction'
 import { useVote, type VoteKind } from './votes'
 
 type Props = { kind: VoteKind; id: string; score: number; myVote: number }
@@ -12,24 +12,21 @@ const BUTTON =
 
 /** Up, score and down of a post or comment, as the captures draw them. Only for ACTIVE content. */
 export function VoteBox({ kind, id, score, myVote }: Props) {
-  const [message, setMessage] = useState<string | null>(null)
   const vote = useVote(
     kind,
     id,
     (error) => {
       const problem = toProblem(error)
-      if (isContentRemoved(problem)) {
-        setMessage(null)
-        vote.reload()
-      } else setMessage(voteRefusal(problem))
+      const sentence = voteRefusal(problem)
+      if (sentence === null) vote.reload()
+      else notify.error(sentence)
     },
-    () => setMessage(null),
+    () => {},
   )
   const comment = kind === 'comment' ? ' no comentário' : ''
   const iconSize = kind === 'post' ? 22 : 20
 
   function click(value: VoteValue) {
-    setMessage(null)
     const action = voteAction(myVote, value)
     if (action.method === 'PUT') vote.put(action.value)
     else vote.remove()
@@ -63,11 +60,6 @@ export function VoteBox({ kind, id, score, myVote }: Props) {
           <VoteDownIcon size={iconSize} />
         </button>
       </div>
-      {message && (
-        <p role="alert" className="font-mono text-xs font-bold text-destructive">
-          {message}
-        </p>
-      )}
     </div>
   )
 }

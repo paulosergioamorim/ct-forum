@@ -1,5 +1,5 @@
 import { parseAsString, useQueryStates } from 'nuqs'
-import type { SubmitEvent } from 'react'
+import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import { categoryOfSlug } from '@/features/feed'
 import {
   INVALID_LENGTH_SENTENCE,
   nextPageErrorMessage,
+  QUERY_MAX,
   queryOfSubmit,
   SearchResultCard,
   searchErrorMessage,
@@ -30,12 +31,11 @@ export function SearchPage() {
   const categories = useListCategories().data ?? []
   const category = categoryOfSlug(categories, cat)
   const state = searchStateOf(q)
-
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const typed = new FormData(event.currentTarget).get('q')
-    void setParams({ q: queryOfSubmit(String(typed ?? '')) }, { history: 'push' })
-  }
+  // the field follows `?q=` (the URL is the source), so Back and a link show the text of that search
+  const { register, handleSubmit } = useForm<{ q: string }>({ values: { q: q ?? '' } })
+  const submit = handleSubmit((typed) =>
+    setParams({ q: queryOfSubmit(typed.q) }, { history: 'push' }).then(() => undefined),
+  )
 
   return (
     <>
@@ -54,12 +54,10 @@ export function SearchPage() {
               Buscar posts
             </label>
             <input
-              key={q}
               id="q"
-              name="q"
               type="search"
-              defaultValue={q ?? ''}
-              maxLength={100}
+              {...register('q')}
+              maxLength={QUERY_MAX}
               placeholder="Buscar posts…"
               className={fieldClass}
             />
