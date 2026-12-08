@@ -66,6 +66,15 @@ vi.mock('@/api/generated/hooks/useGetPost', () => ({
     refetch: vi.fn(),
   }),
 }))
+vi.mock('@/features/notifications/notifications', () => ({
+  useNotifications: () => ({
+    data: { pages: [{ items: [], nextCursor: null }] },
+    error: null,
+    isPending: false,
+    refetch: vi.fn(),
+  }),
+  useReadNotification: () => vi.fn(),
+}))
 vi.mock('@/api/generated/hooks/useListCategories', () => ({ useListCategories: () => ({ data: [] }) }))
 vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({
   useGetUnreadNotificationCount: () => ({ data: { count: 0 } }),
@@ -95,14 +104,12 @@ function renderAt(path: string) {
   return { router, ...view }
 }
 
-test.each([['/notifications', 'Notificações']])(
-  '%s is a page titled "%s" with the text "Em construção"',
-  async (path, title) => {
-    renderAt(path)
-    expect(await screen.findByRole('heading', { name: title })).toBeTruthy()
-    expect(screen.getByText('Em construção')).toBeTruthy()
-  },
-)
+test('/notifications is the Notifications screen and no longer a placeholder', async () => {
+  renderAt('/notifications')
+  expect(await screen.findByRole('heading', { name: 'Notificações' })).toBeTruthy()
+  expect(await screen.findByText('Nenhuma notificação')).toBeTruthy()
+  expect(screen.queryByText('Em construção')).toBeNull()
+})
 
 test('/search is the Search screen and no longer a placeholder', async () => {
   renderAt('/search')

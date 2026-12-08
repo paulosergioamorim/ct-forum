@@ -44,7 +44,11 @@ export const routes: RouteObject[] = [
             handle: { ownChrome: true },
             lazy: async () => ({ Component: (await import('@/pages/NewPostPage')).NewPostPage }),
           },
-          { path: '/notifications', lazy: placeholder('Notificações') },
+          {
+            path: '/notifications',
+            handle: { ownHeader: true },
+            lazy: async () => ({ Component: (await import('@/pages/NotificationsPage')).NotificationsPage }),
+          },
           { path: '/profile', lazy: async () => ({ Component: (await import('@/pages/Profile')).Profile }) },
           {
             path: '/posts/:postId',

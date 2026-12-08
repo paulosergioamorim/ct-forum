@@ -103,6 +103,18 @@ export const CommentIcon = () => (
     <path d="M3 4h18v13H10l-5 4v-4H3z" />
   </Icon>
 )
+export const MentionIcon = () => (
+  <Icon size={22} strokeWidth={2.2}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+  </Icon>
+)
+export const BlockIcon = () => (
+  <Icon size={22} strokeWidth={2.2}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M5.6 5.6l12.8 12.8" />
+  </Icon>
+)
 export const PaperclipIcon = () => (
   <Icon size={16} strokeWidth={2.2}>
     <path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7L9.2 17a1.7 1.7 0 0 1-2.4-2.4L14 7.5" />

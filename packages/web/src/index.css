@@ -27,6 +27,9 @@
   --cat-5: #ffd2b8;
   --cat-foreground: #1a1a1b;
   --cat-surface: #ffffff;
+  /* the card of a notification not read yet and of one already read */
+  --notification-unread: #ffffff;
+  --notification-read: #f7f0e8;
 }
 
 .dark {
@@ -41,6 +44,8 @@
   --selected-foreground: #0d0907;
   --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
   --shadow-2: 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 24px -8px rgb(0 0 0 / 0.7);
+  --notification-unread: #2a2522;
+  --notification-read: #1a1a1b;
 }
 
 @theme inline {
@@ -62,6 +67,8 @@
   --color-cat-5: var(--cat-5);
   --color-cat-foreground: var(--cat-foreground);
   --color-cat-surface: var(--cat-surface);
+  --color-notification-unread: var(--notification-unread);
+  --color-notification-read: var(--notification-read);
   --color-selected: var(--selected);
   --color-selected-foreground: var(--selected-foreground);
   --shadow-1: var(--shadow-1);
