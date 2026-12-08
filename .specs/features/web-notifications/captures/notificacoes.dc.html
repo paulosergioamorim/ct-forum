@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Notificações</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer;padding:0;transition:none}
+button:active,a.press:active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible{outline:3px solid #B83200;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;font-family:'Space Grotesk',system-ui,sans-serif;background:{{t.bg}};color:{{t.ink}}">
+  <header style="display:flex;align-items:center;gap:10px;padding:14px 16px 12px;background:{{t.surface}};border-bottom:1px solid {{t.line}}">
+    <a class="press" href="Main.dc.html" aria-label="Voltar ao feed" style="width:44px;height:44px;box-sizing:border-box;background:{{t.surface}};color:{{t.ink}};border:2px solid {{t.ink}};box-shadow:{{t.sh1}};display:flex;align-items:center;justify-content:center;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></a>
+    <div style="flex:1;font-weight:600;font-size:22px;letter-spacing:-0.0165em;">Avisos</div>
+    <button aria-label="Alternar tema claro e escuro" onClick="{{toggleTheme}}" style="width:44px;height:44px;box-sizing:border-box;background:{{t.surface}};color:{{t.ink}};border:2px solid {{t.ink}};box-shadow:{{t.sh1}};display:flex;align-items:center;justify-content:center">
+      <sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></sc-if>
+      <sc-if value="{{light}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></sc-if>
+    </button>
+  </header>
+
+  <div style="display:flex;align-items:center;gap:10px;padding:14px 18px 6px 16px">
+    <div style="display:flex;border:1px solid {{t.line}};background:{{t.surface}};box-shadow:{{t.sh1}};flex:1">
+      <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="2">
+        <button onClick="{{tab.pick}}" aria-pressed="{{tab.on}}" style="flex:1;height:44px;border-left:{{tab.divider}};font-size:13px;font-weight:600;background:{{tab.bg}};color:{{tab.fg}}">{{tab.label}}</button>
+      </sc-for>
+    </div>
+    <button onClick="{{readAll}}" style="height:50px;box-sizing:border-box;padding:0 12px;border:2px solid {{t.ink}};background:{{t.surface}};color:{{t.ink}};font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;line-height:1.1;text-align:left">Marcar<br>todas</button>
+  </div>
+
+  <div style="flex:1;overflow-y:auto;padding:12px 18px 20px 16px;display:flex;flex-direction:column;gap:14px">
+    <sc-for list="{{items}}" as="n" hint-placeholder-count="5">
+      <button onClick="{{n.open}}" style="display:flex;text-align:left;width:100%;box-sizing:border-box;border:2px solid {{t.ink}};box-shadow:{{n.shadow}};background:{{n.bg}};color:{{t.ink}};padding:0">
+        <div aria-hidden="true" style="width:52px;flex:none;border-right:1px solid {{t.line}};background:{{n.iconBg}};color:#1A1A1B;display:flex;align-items:flex-start;justify-content:center;padding-top:14px">
+          <sc-if value="{{n.isReply}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v13H10l-5 4v-4H3z"/></svg></sc-if>
+          <sc-if value="{{n.isMention}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></sc-if>
+          <sc-if value="{{n.isRemoved}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></sc-if>
+        </div>
+        <div style="flex:1;min-width:0;padding:12px 12px 10px;display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="flex:1;font-size:15px;line-height:1.3;font-weight:600">{{n.headline}}</span>
+            <sc-if value="{{n.unread}}" hint-placeholder-val="{{ false }}"><span style="flex:none;font-family:'Space Mono',monospace;font-size:11px;font-weight:700;padding:2px 6px;border:1px solid {{t.ink}};background:{{t.primary}};color:{{t.onPrimary}};text-transform:uppercase;letter-spacing:.04em">nova</span></sc-if>
+          </div>
+          <sc-if value="{{n.hasPreview}}" hint-placeholder-val="{{ true }}"><span style="font-size:14px;line-height:1.4;font-weight:500;color:{{t.muted}}">{{n.preview}}</span></sc-if>
+          <sc-if value="{{n.isRemoved}}" hint-placeholder-val="{{ false }}"><span style="font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:{{t.muted}};text-decoration:line-through">[conteúdo removido]</span></sc-if>
+          <span style="font-family:'Space Mono',monospace;font-size:12px;color:{{t.muted}}">{{n.when}}</span>
+        </div>
+      </button>
+    </sc-for>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+      <div style="border:1px dashed {{t.ink}};padding:36px 16px;text-align:center;background:{{t.surface}};display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:22px;font-weight:600;letter-spacing:-0.0165em;">Tudo em dia</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:{{t.muted}}">Nenhuma notificação não lida.</div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, filter: 'all', read: {} };
+  }
+  renderVals() {
+    const dark = this.state.dark === null ? !!this.props.dark : this.state.dark;
+    const t = dark
+      ? { bg: '#0D0907', surface: '#1A1A1B', ink: '#F0E6DC', muted: '#B8A99C', line:'rgba(240,230,220,.26)', sh1:'0 1px 2px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.35)', sh2:'0 1px 2px rgba(0,0,0,.45), 0 10px 24px -8px rgba(0,0,0,.7)', shSheet:'0 -10px 28px rgba(0,0,0,.6)', primary: '#FF9A6E', onPrimary: '#0D0907', unreadBg: '#2A2522', readBg: '#1A1A1B', tabOn: '#F0E6DC', tabOnFg: '#0D0907' }
+      : { bg: '#F0E6DC', surface: '#FFFFFF', ink: '#1A1A1B', muted: '#6E5A4E', line:'rgba(26,26,27,.28)', sh1:'0 1px 2px rgba(26,26,27,.16), 0 2px 8px rgba(26,26,27,.08)', sh2:'0 1px 2px rgba(26,26,27,.10), 0 10px 24px -8px rgba(26,26,27,.22)', shSheet:'0 -10px 28px rgba(26,26,27,.20)', primary: '#FF8F66', onPrimary: '#1A1A1B', unreadBg: '#FFFFFF', readBg: '#F7F0E8', tabOn: '#1A1A1B', tabOnFg: '#FFFFFF' };
+    const data = [
+      { id: 1, kind: 'reply', who: 'rafa_lima', text: 'respondeu ao seu post', preview: 'Tenho as da turma da manhã, em PDF. Só não sei se cobrem a lista 4 inteira.', when: 'há 9 min', unread: true },
+      { id: 2, kind: 'reply', who: 'marina_s', text: 'respondeu ao seu comentário', preview: 'Cobre sim, basta ter o início da lista 4! Te mando por aqui?', when: 'há 7 min', unread: true },
+      { id: 3, kind: 'mention', who: 'prof_helena', text: 'mencionou você em um comentário', preview: '@bia_rocha vale conferir a monitoria de quarta, às 14h, na sala B12.', when: 'há 4 min', unread: true },
+      { id: 4, kind: 'reply', who: 'joao.dev', text: 'respondeu ao seu post', preview: 'Boa pergunta! Eu fiz a prova ano passado e a lista 3 caiu quase inteira.', when: 'há 2 h', unread: false },
+      { id: 5, kind: 'removed', who: null, text: 'Um comentário que mencionava você foi removido', preview: null, when: 'ontem', unread: false },
+      { id: 6, kind: 'mention', who: 'coord_lab', text: 'mencionou você em um post', preview: 'Reservas do laboratório 3 remanejadas: @bia_rocha confira o novo horário.', when: 'há 3 dias', unread: false }
+    ];
+    const isRead = (n) => !n.unread || this.state.read[n.id];
+    const unreadCount = data.filter((n) => !isRead(n)).length;
+    const list = data.filter((n) => this.state.filter === 'all' || !isRead(n));
+    const items = list.map((n) => {
+      const unread = !isRead(n);
+      return {
+        headline: n.who ? '@' + n.who + ' ' + n.text : n.text, preview: n.preview, hasPreview: !!n.preview, when: n.when,
+        unread, isReply: n.kind === 'reply', isMention: n.kind === 'mention', isRemoved: n.kind === 'removed',
+        iconBg: n.kind === 'removed' ? '#FF9C8F' : n.kind === 'mention' ? '#FFD635' : '#FFE58F',
+        bg: unread ? t.unreadBg : t.readBg, shadow: unread ? t.sh2 : 'none',
+        open: () => this.setState({ read: { ...this.state.read, [n.id]: true } })
+      };
+    });
+    const tabs = [['all', 'Todas'], ['unread', 'Não lidas (' + unreadCount + ')']].map(([k, label], i) => ({
+      label, on: this.state.filter === k, divider: i === 0 ? 'none' : '1px solid ' + t.line,
+      bg: this.state.filter === k ? t.tabOn : 'transparent', fg: this.state.filter === k ? t.tabOnFg : t.ink,
+      pick: () => this.setState({ filter: k })
+    }));
+    return {
+      t, dark, light: !dark, tabs, items, empty: items.length === 0,
+      readAll: () => this.setState({ read: Object.fromEntries(data.map((n) => [n.id, true])) }),
+      toggleTheme: () => this.setState({ dark: !dark })
+    };
+  }
+}
+</script>
+</body>
+</html>
