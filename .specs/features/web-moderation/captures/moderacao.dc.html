@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Moderação</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer;padding:0;transition:none}
+button:active,a.press:active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #B83200;outline-offset:2px}
+textarea,input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;font-family:'Space Grotesk',system-ui,sans-serif;background:{{t.bg}};color:{{t.ink}}">
+  <header style="display:flex;align-items:center;gap:10px;padding:14px 16px 12px;background:{{t.surface}};border-bottom:1px solid {{t.line}}">
+    <a class="press" href="Perfil.dc.html" aria-label="Voltar ao perfil" style="flex:none;width:44px;height:44px;box-sizing:border-box;background:{{t.surface}};color:{{t.ink}};border:2px solid {{t.ink}};box-shadow:{{t.sh1}};display:flex;align-items:center;justify-content:center;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></a>
+    <div style="flex:1;font-weight:600;font-size:22px;letter-spacing:-0.0165em;">Moderação</div>
+    <button aria-label="Alternar tema claro e escuro" onClick="{{toggleTheme}}" style="width:44px;height:44px;box-sizing:border-box;background:{{t.surface}};color:{{t.ink}};border:2px solid {{t.ink}};box-shadow:{{t.sh1}};display:flex;align-items:center;justify-content:center">
+      <sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></sc-if>
+      <sc-if value="{{light}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></sc-if>
+    </button>
+  </header>
+
+  <div style="padding:14px 18px 6px 16px">
+    <div style="display:flex;border:1px solid {{t.line}};background:{{t.surface}};box-shadow:{{t.sh1}}">
+      <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="2">
+        <button onClick="{{tab.pick}}" aria-pressed="{{tab.on}}" style="flex:1;height:44px;border-left:{{tab.divider}};font-size:13px;font-weight:600;background:{{tab.bg}};color:{{tab.fg}}">{{tab.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="flex:1;overflow-y:auto;padding:12px 18px 24px 16px;display:flex;flex-direction:column;gap:20px">
+    <sc-for list="{{cases}}" as="c" hint-placeholder-count="3">
+      <article style="background:{{t.surface}};border:1px solid {{t.line}};box-shadow:{{t.sh2}};display:flex;flex-direction:column">
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid {{t.line}};background:{{c.tone}};color:#1A1A1B;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">
+          <span style="flex:1">{{c.kind}} · {{c.count}} denúncia(s)</span>
+          <sc-if value="{{c.alreadyRemoved}}" hint-placeholder-val="{{ false }}"><span style="padding:1px 6px;border:1px solid #1A1A1B;background:#FFFFFF">já removido</span></sc-if>
+          <sc-if value="{{c.resolved}}" hint-placeholder-val="{{ false }}"><span style="padding:1px 6px;border:1px solid #1A1A1B;background:#FFFFFF">{{c.outcome}}</span></sc-if>
+        </div>
+        <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+          <p style="margin:0;font-size:16px;line-height:1.4;font-weight:500">{{c.preview}}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{c.reasons}}" as="r"><span style="font-family:'Space Mono',monospace;font-size:12px;font-weight:700;padding:2px 8px;border:1px solid {{t.ink}};background:{{t.bg}}">{{r.label}} ×{{r.n}}</span></sc-for>
+          </div>
+          <span style="font-family:'Space Mono',monospace;font-size:12px;color:{{t.muted}}">{{c.when}}</span>
+          <sc-if value="{{c.hasFile}}" hint-placeholder-val="{{ false }}"><span style="font-family:'Space Mono',monospace;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7L9.2 17a1.7 1.7 0 0 1-2.4-2.4L14 7.5"/></svg>1 anexo (visível só para a moderação)</span></sc-if>
+
+          <sc-if value="{{c.open}}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <a class="press" href="Post.dc.html" style="display:flex;align-items:center;height:44px;box-sizing:border-box;padding:0 12px;border:2px solid {{t.ink}};background:{{t.surface}};color:{{t.ink}};text-decoration:none;font-size:13px;font-weight:600;">Ver</a>
+              <button onClick="{{c.dismiss}}" style="height:44px;box-sizing:border-box;padding:0 12px;border:2px solid {{t.ink}};background:{{t.surface}};color:{{t.ink}};font-size:13px;font-weight:600;">Dispensar</button>
+              <sc-if value="{{c.canAct}}" hint-placeholder-val="{{ true }}"><button onClick="{{c.startAct}}" style="flex:1;height:44px;box-sizing:border-box;padding:0 12px;border:2px solid {{t.ink}};background:{{t.primary}};color:{{t.onPrimary}};box-shadow:{{t.sh1}};font-size:13px;font-weight:600;">Remover conteúdo</button></sc-if>
+            </div>
+            <sc-if value="{{c.acting}}" hint-placeholder-val="{{ false }}">
+              <div style="border:1px solid {{t.line}};background:{{t.bg}};padding:12px;display:flex;flex-direction:column;gap:8px">
+                <label for="motivo" style="font-size:13px;font-weight:600;">Motivo da remoção</label>
+                <textarea id="motivo" rows="2" value="{{reason}}" onChange="{{onReason}}" placeholder="3 a 300 caracteres. Fica no registro da moderação." style="box-sizing:border-box;border:2px solid {{t.ink}};background:{{t.surface}};color:{{t.ink}};padding:10px 12px;font-size:15px;font-weight:500;resize:none"></textarea>
+                <sc-if value="{{reasonError}}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin:0;font-family:'Space Mono',monospace;font-size:13px;font-weight:700;padding:6px 10px;border:1px solid {{t.line}};background:#FF9C8F;color:#1A1A1B">Informe um motivo com 3 a 300 caracteres.</p></sc-if>
+                <div style="display:flex;gap:10px">
+                  <button onClick="{{cancelAct}}" style="height:48px;box-sizing:border-box;padding:0 14px;border:2px solid {{t.ink}};background:{{t.surface}};color:{{t.ink}};font-size:13px;font-weight:600;">Cancelar</button>
+                  <button onClick="{{c.confirmAct}}" style="flex:1;height:48px;box-sizing:border-box;border:2px solid {{t.ink}};background:#FF9C8F;color:#1A1A1B;box-shadow:{{t.sh1}};font-size:13px;font-weight:600;">Remover e resolver</button>
+                </div>
+              </div>
+            </sc-if>
+          </sc-if>
+        </div>
+      </article>
+    </sc-for>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+      <div style="border:1px dashed {{t.ink}};padding:36px 16px;text-align:center;background:{{t.surface}};display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:22px;font-weight:600;letter-spacing:-0.0165em;">{{emptyTitle}}</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;color:{{t.muted}}">{{emptyText}}</div>
+      </div>
+    </sc-if>
+    <p style="margin:0;font-family:'Space Mono',monospace;font-size:12px;line-height:1.4;color:{{t.muted}}">Ordem: mais denunciados primeiro nas abertas; resolvidos mais recentes primeiro.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, tab: 'open', done: {}, acting: null, reason: '', reasonError: false };
+  }
+  renderVals() {
+    const dark = this.state.dark === null ? !!this.props.dark : this.state.dark;
+    const t = dark
+      ? { bg: '#0D0907', surface: '#1A1A1B', surface2: '#2A2522', ink: '#F0E6DC', muted: '#B8A99C', line:'rgba(240,230,220,.26)', sh1:'0 1px 2px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.35)', sh2:'0 1px 2px rgba(0,0,0,.45), 0 10px 24px -8px rgba(0,0,0,.7)', shSheet:'0 -10px 28px rgba(0,0,0,.6)', primary: '#FF9A6E', onPrimary: '#0D0907', tabOn: '#F0E6DC', tabOnFg: '#0D0907' }
+      : { bg: '#F0E6DC', surface: '#FFFFFF', surface2: '#F7F0E8', ink: '#1A1A1B', muted: '#6E5A4E', line:'rgba(26,26,27,.28)', sh1:'0 1px 2px rgba(26,26,27,.16), 0 2px 8px rgba(26,26,27,.08)', sh2:'0 1px 2px rgba(26,26,27,.10), 0 10px 24px -8px rgba(26,26,27,.22)', shSheet:'0 -10px 28px rgba(26,26,27,.20)', primary: '#FF8F66', onPrimary: '#1A1A1B', tabOn: '#1A1A1B', tabOnFg: '#FFFFFF' };
+    const s = this.state;
+
+    const cases = [
+      { id: 1, kind: 'Comentário', tone: '#FF9C8F', count: 3, reasons: [['Ofensivo', 2], ['Spam', 1]], preview: '“Esse pessoal do 3º período não entende nada de integral, melhor nem postar aqui.”', when: 'última denúncia há 12 min', status: 'ACTIVE', file: false },
+      { id: 2, kind: 'Post', tone: '#FFD635', count: 2, reasons: [['Spam', 2]], preview: 'COMPRE SEU TCC PRONTO!! Entrega em 24h, chame no WhatsApp.', when: 'última denúncia há 1 h', status: 'ACTIVE', file: true },
+      { id: 3, kind: 'Comentário', tone: '#FFE58F', count: 1, reasons: [['Fora do assunto', 1]], preview: 'Alguém sabe se o RU abre no feriado de quinta?', when: 'última denúncia há 5 h', status: 'DELETED_BY_AUTHOR', file: false },
+      { id: 4, kind: 'Post', tone: '#FFC785', count: 2, reasons: [['Outro', 1], ['Ofensivo', 1]], preview: 'Discussão sobre o novo calendário acadêmico ficou agressiva, vale olhar.', when: 'resolvida ontem', status: 'REMOVED_BY_MODERATOR', file: false, resolved: 'ACTIONED' },
+      { id: 5, kind: 'Comentário', tone: '#FFD2B8', count: 1, reasons: [['Spam', 1]], preview: 'Ótimo material, obrigado por compartilhar!', when: 'resolvida há 2 dias', status: 'ACTIVE', file: false, resolved: 'DISMISSED' }
+    ];
+    const state = (c) => s.done[c.id] || (c.resolved ? { outcome: c.resolved } : null);
+    const isResolved = (c) => !!state(c);
+    const shown = cases.filter((c) => (s.tab === 'open' ? !isResolved(c) : isResolved(c)));
+    const outcomeText = { ACTIONED: 'conteúdo removido', DISMISSED: 'dispensada' };
+    const mapped = shown.map((c) => ({
+      kind: c.kind, tone: c.tone, count: c.count, preview: c.preview, when: c.when, hasFile: c.file,
+      reasons: c.reasons.map(([label, n]) => ({ label, n })),
+      alreadyRemoved: c.status !== 'ACTIVE' && !isResolved(c),
+      resolved: isResolved(c), outcome: isResolved(c) ? outcomeText[state(c).outcome] : '',
+      open: !isResolved(c), canAct: c.status === 'ACTIVE', acting: s.acting === c.id,
+      dismiss: () => this.setState({ done: { ...s.done, [c.id]: { outcome: 'DISMISSED' } }, acting: null }),
+      startAct: () => this.setState({ acting: c.id, reason: '', reasonError: false }),
+      confirmAct: () => {
+        const r = s.reason.trim();
+        if (r.length < 3 || r.length > 300) { this.setState({ reasonError: true }); return; }
+        this.setState({ done: { ...s.done, [c.id]: { outcome: 'ACTIONED' } }, acting: null });
+      }
+    }));
+    const openCount = cases.filter((c) => !isResolved(c)).length;
+    const tabs = [['open', 'Abertas (' + openCount + ')'], ['resolved', 'Resolvidas']].map(([k, label], i) => ({
+      label, on: s.tab === k, divider: i === 0 ? 'none' : '1px solid ' + t.line,
+      bg: s.tab === k ? t.tabOn : 'transparent', fg: s.tab === k ? t.tabOnFg : t.ink, pick: () => this.setState({ tab: k, acting: null })
+    }));
+    return {
+      t, dark, light: !dark, tabs, cases: mapped, empty: mapped.length === 0,
+      emptyTitle: s.tab === 'open' ? 'Fila vazia' : 'Nada resolvido ainda',
+      emptyText: s.tab === 'open' ? 'Nenhuma denúncia aberta. Bom trabalho.' : 'As denúncias resolvidas aparecem aqui.',
+      reason: s.reason, reasonError: s.reasonError,
+      onReason: (e) => this.setState({ reason: e.target.value, reasonError: false }),
+      cancelAct: () => this.setState({ acting: null }),
+      toggleTheme: () => this.setState({ dark: !dark })
+    };
+  }
+}
+</script>
+</body>
+</html>
