@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-08 - user: "Ok"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
-**Fix pass:** <written when the fix pass is made>
+**Review:** sent at 6737c15
+**Fix pass:** done - the API now exposes `Retry-After` to browsers (CorsConfig, CorsTest, AD-080), so the 429 sentences of the queue, the resolution and the direct removal carry the seconds; tests added for criteria 16 and 18 (one form open). Not changed: criterion 22 (a case another moderator already resolved is only marked stale, so its card keeps the sentence until the tab is changed) is left as built and put to the user, since refreshing at once would remove the card with its message; criterion 33 is covered by the existing ReportQueueServiceTest case of a removed post that stays OPEN; the curly quotes and the "Ver" of the Resolvidas capture follow the plan, not the sample data.
 
 ## Problem
 

@@ -210,3 +210,22 @@ test('criterion 15 - a later page that answers 429 keeps the cases and says in h
   expect(screen.getByText('Texto 1')).toBeTruthy()
   expect(screen.getByRole('alert').textContent).toContain('Muitas consultas. Tente de novo em 30 segundos.')
 })
+
+test('criterion 16 - changing the tab closes the open reason form', async () => {
+  ready([reportCase(1)])
+  renderPage()
+  await userEvent.click(screen.getByRole('button', { name: 'Remover conteúdo' }))
+  expect(screen.getByRole('textbox', { name: 'Motivo da remoção' })).toBeTruthy()
+  await userEvent.click(screen.getByRole('button', { name: 'Resolvidas' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Abertas' }))
+  expect(screen.queryByRole('textbox')).toBeNull()
+})
+
+test('criterion 18 - only one card has the reason form open', async () => {
+  ready([reportCase(1), reportCase(2)])
+  renderPage()
+  const [first, second] = screen.getAllByRole('button', { name: 'Remover conteúdo' })
+  await userEvent.click(first as HTMLElement)
+  await userEvent.click(second as HTMLElement)
+  expect(screen.getAllByRole('textbox', { name: 'Motivo da remoção' })).toHaveLength(1)
+})

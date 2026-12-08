@@ -55,6 +55,17 @@ class CorsTest {
     }
 
     @Test
+    fun `web-moderation criteria 15, 25 and 32 - a call from a configured origin may read Retry-After`() {
+        mvc
+            .get("/api/v1/me") {
+                header("Origin", "http://localhost:5173")
+                header("Authorization", "Bearer ${TestTokens.token()}")
+            }.andExpect {
+                header { string("Access-Control-Expose-Headers", "Retry-After") }
+            }
+    }
+
+    @Test
     fun `criterion 3 - an origin that is not configured is refused, near misses included`() {
         listOf(
             "http://forum.uni.edu.br",

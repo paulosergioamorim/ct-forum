@@ -23,6 +23,8 @@ class CorsConfig(
                 allowedOrigins = properties.allowedOrigins
                 allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE")
                 allowedHeaders = listOf("Authorization", "Content-Type")
+                // A cross-origin page reads no other header; without this it cannot tell how long a 429 asks to wait.
+                exposedHeaders = listOf("Retry-After")
                 allowCredentials = false
                 maxAge = Duration.ofHours(1).seconds
             }
