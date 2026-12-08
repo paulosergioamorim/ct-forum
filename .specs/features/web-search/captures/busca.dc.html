@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Busca</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer;padding:0;transition:none}
+button:active,a.press:active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #B83200;outline-offset:2px}
+textarea,input{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;font-family:'Space Grotesk',system-ui,sans-serif;background:{{t.bg}};color:{{t.ink}}">
+  <header style="display:flex;align-items:center;gap:10px;padding:14px 16px 12px;background:{{t.surface}};border-bottom:1px solid {{t.line}}">
+    <a class="press" href="Main.dc.html" aria-label="Voltar ao feed" style="flex:none;width:44px;height:44px;box-sizing:border-box;background:{{t.surface}};color:{{t.ink}};border:2px solid {{t.ink}};box-shadow:{{t.sh1}};display:flex;align-items:center;justify-content:center;text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></a>
+    <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar posts</label>
+    <input id="q" type="search" value="{{q}}" onChange="{{onQ}}" placeholder="Buscar posts…" maxlength="100" style="flex:1;min-width:0;height:44px;box-sizing:border-box;border:2px solid {{t.ink}};background:{{t.bg}};color:{{t.ink}};padding:0 12px;font-size:17px;font-weight:600">
+    <button aria-label="Alternar tema claro e escuro" onClick="{{toggleTheme}}" style="width:44px;height:44px;box-sizing:border-box;background:{{t.surface}};color:{{t.ink}};border:2px solid {{t.ink}};box-shadow:{{t.sh1}};display:flex;align-items:center;justify-content:center">
+      <sc-if value="{{dark}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></sc-if>
+      <sc-if value="{{light}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg></sc-if>
+    </button>
+  </header>
+
+  <div style="display:flex;gap:10px;overflow-x:auto;padding:14px 18px 8px 16px">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="6">
+      <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="flex:none;height:44px;box-sizing:border-box;padding:0 14px;border:2px solid {{t.ink}};box-shadow:{{c.shadow}};background:{{c.bg}};color:{{c.fg}};font-size:13px;font-weight:600;">{{c.label}}</button>
+    </sc-for>
+  </div>
+
+  <div style="flex:1;overflow-y:auto;padding:8px 18px 20px 16px;display:flex;flex-direction:column;gap:16px">
+    <sc-if value="{{hint.show}}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="border:1px dashed {{t.ink}};background:{{t.surface}};padding:20px 16px;display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:20px;font-weight:600;letter-spacing:-0.0165em;">{{hint.title}}</div>
+        <div style="font-family:'Space Mono',monospace;font-size:13px;line-height:1.4;color:{{t.muted}}">{{hint.text}}</div>
+        <sc-if value="{{hint.suggest}}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <sc-for list="{{suggestions}}" as="g" hint-placeholder-count="3">
+              <button onClick="{{g.pick}}" style="height:44px;box-sizing:border-box;padding:0 12px;border:2px solid {{t.ink}};background:{{t.surface}};color:{{t.ink}};font-size:13px;font-weight:600">{{g.label}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{hasResults}}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+        <span style="font-family:'Space Mono',monospace;font-size:13px;font-weight:700;">{{total}} resultado(s)</span>
+        <span style="font-family:'Space Mono',monospace;font-size:12px;color:{{t.muted}}">mais relevantes primeiro</span>
+      </div>
+      <sc-for list="{{results}}" as="r" hint-placeholder-count="3">
+        <a href="Post.dc.html" style="text-decoration:none;color:inherit;background:{{t.surface}};border:2px solid {{t.ink}};box-shadow:{{t.sh2}};display:flex;flex-direction:column">
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid {{t.line}};background:{{r.catBg}};color:#1A1A1B;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">
+            <span style="flex:1">{{r.cat}}</span><span style="font-weight:400;text-transform:none">@{{r.nick}} · {{r.when}}</span>
+          </div>
+          <div style="padding:12px 14px;display:flex;flex-direction:column;gap:6px">
+            <h2 style="margin:0;font-size:19px;line-height:1.2;font-weight:600;letter-spacing:-0.011em"><sc-for list="{{r.titleSegs}}" as="g"><span style="background:{{g.bg}};color:{{g.fg}}">{{g.s}}</span></sc-for></h2>
+            <p style="margin:0;font-size:14px;line-height:1.4;font-weight:500;color:{{t.muted}}"><sc-for list="{{r.bodySegs}}" as="g"><span style="background:{{g.bg}};color:{{g.fg}}">{{g.s}}</span></sc-for></p>
+            <div style="font-family:'Space Mono',monospace;font-size:12px;font-weight:700;display:flex;gap:14px"><span>▲ {{r.score}}</span><span>{{r.comments}} comentários</span></div>
+          </div>
+        </a>
+      </sc-for>
+      <sc-if value="{{canMore}}" hint-placeholder-val="{{ false }}"><button onClick="{{more}}" style="height:52px;box-sizing:border-box;border:2px solid {{t.ink}};background:{{t.surface}};color:{{t.ink}};box-shadow:{{t.sh1}};font-size:14px;font-weight:600;">Carregar mais</button></sc-if>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dark: null, q: '', cat: 'Todas', limit: 3 };
+  }
+  renderVals() {
+    const dark = this.state.dark === null ? !!this.props.dark : this.state.dark;
+    const t = dark
+      ? { bg: '#0D0907', surface: '#1A1A1B', surface2: '#2A2522', ink: '#F0E6DC', muted: '#B8A99C', line:'rgba(240,230,220,.26)', sh1:'0 1px 2px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.35)', sh2:'0 1px 2px rgba(0,0,0,.45), 0 10px 24px -8px rgba(0,0,0,.7)', shSheet:'0 -10px 28px rgba(0,0,0,.6)', primary: '#FF9A6E', onPrimary: '#0D0907', tabOn: '#F0E6DC', tabOnFg: '#0D0907' }
+      : { bg: '#F0E6DC', surface: '#FFFFFF', surface2: '#F7F0E8', ink: '#1A1A1B', muted: '#6E5A4E', line:'rgba(26,26,27,.28)', sh1:'0 1px 2px rgba(26,26,27,.16), 0 2px 8px rgba(26,26,27,.08)', sh2:'0 1px 2px rgba(26,26,27,.10), 0 10px 24px -8px rgba(26,26,27,.22)', shSheet:'0 -10px 28px rgba(26,26,27,.20)', primary: '#FF8F66', onPrimary: '#1A1A1B', tabOn: '#1A1A1B', tabOnFg: '#FFFFFF' };
+    const s = this.state;
+
+    const data = [
+      { cat: 'Cálculo', nick: 'marina_s', when: 'há 12 min', score: 23, comments: 6, title: 'Alguém tem as notas de aula de Cálculo II?', body: 'Perdi as duas últimas aulas de integrais múltiplas e a prova é na quinta.' },
+      { cat: 'Cálculo', nick: 'rafa_lima', when: 'há 2 dias', score: 18, comments: 9, title: 'Lista 4 de Cálculo: dúvida na questão das integrais', body: 'Alguém conseguiu fazer a mudança de variáveis da questão 7 sem usar o jacobiano?' },
+      { cat: 'Avisos', nick: 'coord_lab', when: 'há 95 min', score: 41, comments: 3, title: 'Laboratório 3 fechado no sábado para manutenção', body: 'As máquinas ficam indisponíveis das 8h às 14h. As reservas serão remanejadas.' },
+      { cat: 'Carreira', nick: 'joao.dev', when: 'há 4 h', score: 57, comments: 21, title: 'Dicas para o primeiro estágio em desenvolvimento?', body: 'Comecei a procurar vagas no 5º período. O que vocês gostariam de ter sabido antes?' },
+      { cat: 'Carreira', nick: 'tiago_n', when: 'há 5 dias', score: 12, comments: 4, title: 'Como montar um currículo de estágio sem experiência', body: 'Projetos de disciplina contam? Como vocês descrevem trabalhos em grupo?' },
+      { cat: 'Cantina', nick: 'bia_rocha', when: 'há 1 dia', score: 6, comments: 2, title: 'O cardápio do RU desta semana está melhor', body: 'Voltou a opção vegetariana no almoço e a fila está andando mais rápido.' },
+      { cat: 'Computação', nick: 'dev_lu', when: 'há 3 dias', score: 33, comments: 14, title: 'Grupo de estudos de estruturas de dados às terças', body: 'Vamos resolver listas e discutir implementações em Kotlin e Java. Todo mundo é bem-vindo.' }
+    ];
+    const catBg = { 'Cálculo': '#FFE58F', 'Computação': '#FFC785', 'Cantina': '#FFB27A', 'Avisos': '#FF9C8F', 'Carreira': '#FFD2B8' };
+    const q = s.q.trim();
+    const norm = (x) => x.toLowerCase();
+    const segs = (text) => {
+      if (q.length < 2) return [{ s: text, bg: 'transparent', fg: t.ink0 || 'inherit' }];
+      const out = []; let i = 0; const low = norm(text), needle = norm(q);
+      while (i < text.length) {
+        const j = low.indexOf(needle, i);
+        if (j < 0) { out.push({ s: text.slice(i), bg: 'transparent', fg: 'inherit' }); break; }
+        if (j > i) out.push({ s: text.slice(i, j), bg: 'transparent', fg: 'inherit' });
+        out.push({ s: text.slice(j, j + needle.length), bg: '#FFD635', fg: '#1A1A1B' });
+        i = j + needle.length;
+      }
+      return out;
+    };
+    const found = q.length < 2 ? [] : data
+      .filter((p) => (s.cat === 'Todas' || p.cat === s.cat) && (norm(p.title).includes(norm(q)) || norm(p.body).includes(norm(q))))
+      .sort((a, b) => (norm(b.title).includes(norm(q)) ? 1 : 0) - (norm(a.title).includes(norm(q)) ? 1 : 0));
+    const shown = found.slice(0, s.limit);
+    const results = shown.map((p) => ({ cat: p.cat, catBg: catBg[p.cat], nick: p.nick, when: p.when, score: p.score, comments: p.comments, titleSegs: segs(p.title), bodySegs: segs(p.body) }));
+    let hint = { show: false, title: '', text: '', suggest: false };
+    if (q.length === 0) hint = { show: true, suggest: true, title: 'O que você procura?', text: 'Busque em títulos e textos de posts publicados. Posts apagados ou removidos não aparecem.' };
+    else if (q.length === 1) hint = { show: true, suggest: false, title: 'Mais uma letra', text: 'A busca precisa de 2 a 100 caracteres (validation_failed).' };
+    else if (found.length === 0) hint = { show: true, suggest: false, title: 'Nada encontrado', text: 'Nenhum post para “' + q + '”' + (s.cat === 'Todas' ? '.' : ' em ' + s.cat + '. Tente outra categoria.') };
+    const chips = ['Todas', 'Cálculo', 'Computação', 'Cantina', 'Avisos', 'Carreira'].map((c) => ({
+      label: c, on: s.cat === c, bg: s.cat === c ? t.primary : t.surface, fg: s.cat === c ? t.onPrimary : t.ink,
+      shadow: s.cat === c ? 'none' : t.sh1, pick: () => this.setState({ cat: c, limit: 3 })
+    }));
+    return {
+      t, dark, light: !dark, q: s.q, chips, hint, results, total: found.length, hasResults: results.length > 0, canMore: found.length > shown.length,
+      suggestions: ['integrais', 'estágio', 'laboratório'].map((x) => ({ label: x, pick: () => this.setState({ q: x, limit: 3 }) })),
+      onQ: (e) => this.setState({ q: e.target.value, limit: 3 }),
+      more: () => this.setState({ limit: s.limit + 3 }),
+      toggleTheme: () => this.setState({ dark: !dark })
+    };
+  }
+}
+</script>
+</body>
+</html>
