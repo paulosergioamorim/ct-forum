@@ -93,6 +93,21 @@ test('post screen (F3) - a route with handle.ownChrome hides the shell header an
   expect(other.querySelector('nav')?.className).not.toContain('max-lg:hidden')
 })
 
+test('search screen - a route with handle.ownHeader hides only the shell header on a phone, the tab bar stays', () => {
+  const router = createMemoryRouter(
+    [
+      {
+        element: <AppShell />,
+        children: [{ path: '/own', handle: { ownHeader: true }, element: <h1>busca</h1> }],
+      },
+    ],
+    { initialEntries: ['/own'] },
+  )
+  const { container } = render(<RouterProvider router={router} />)
+  expect(container.querySelector('header')?.className).toContain('max-lg:hidden')
+  expect(container.querySelector('nav')?.className).not.toContain('max-lg:hidden')
+})
+
 test('the scroll root is positioned, so a sr-only (absolute) child cannot make the document scroll', () => {
   const { container } = renderAt('/')
   expect(container.querySelector('main')?.className.split(' ')).toContain('relative')

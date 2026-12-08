@@ -91,20 +91,25 @@ function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
 /**
  * A route with `handle: { ownChrome: true }` draws its own top bar and bottom bar on a phone (the Post
  * screen: back, title, theme, menu on top, the comment composer below), so the shell hides its header and
- * tab bar there. From `lg` the shell is the same on every route.
+ * tab bar there. A route with `handle: { ownHeader: true }` (Search) draws only its own top bar and keeps
+ * the tab bar. From `lg` the shell is the same on every route.
  */
 export function AppShell() {
-  const ownChrome = useMatches().some(
-    (match) => (match.handle as { ownChrome?: boolean } | undefined)?.ownChrome,
+  const handles = useMatches().map(
+    (match) => match.handle as { ownChrome?: boolean; ownHeader?: boolean } | undefined,
   )
+  const ownChrome = handles.some((handle) => handle?.ownChrome)
+  const ownHeader = ownChrome || handles.some((handle) => handle?.ownHeader)
   return (
     <div
       className={cn(
         'grid h-dvh overflow-hidden lg:grid-cols-[15rem_1fr] lg:grid-rows-[auto_1fr]',
-        ownChrome ? 'grid-rows-[1fr] lg:grid-rows-[auto_1fr]' : 'grid-rows-[auto_1fr_auto]',
+        ownChrome && 'grid-rows-[1fr] lg:grid-rows-[auto_1fr]',
+        !ownChrome && ownHeader && 'grid-rows-[1fr_auto] lg:grid-rows-[auto_1fr]',
+        !ownHeader && 'grid-rows-[auto_1fr_auto]',
       )}
     >
-      <Header hiddenOnPhone={ownChrome} />
+      <Header hiddenOnPhone={ownHeader} />
       <main data-scroll-root className="relative min-h-0 overflow-y-auto lg:col-start-2 lg:row-start-2">
         <div className="flex min-h-full w-full max-w-[72ch] flex-col p-4 lg:p-6">
           <Outlet />

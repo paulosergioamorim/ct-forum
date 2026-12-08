@@ -36,7 +36,7 @@ export const routes: RouteObject[] = [
           { path: '/', lazy: async () => ({ Component: (await import('@/pages/Feed')).Feed }) },
           {
             path: '/search',
-            handle: { ownChrome: true },
+            handle: { ownHeader: true },
             lazy: async () => ({ Component: (await import('@/pages/SearchPage')).SearchPage }),
           },
           {
