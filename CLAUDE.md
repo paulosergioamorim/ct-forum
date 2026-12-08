@@ -20,15 +20,20 @@ Feature work follows the `tlc-spec-lean` skill (Plan â†’ Build slice by slice â†
 - Each slice is committed before the next. `git push` and deploys need an explicit go-ahead.
 - Layout: projects live under `packages/` (AD-001).
 
-## Layout and local stack
+## Packages
 
-- `packages/api` - the API. Commands, conventions and gotchas are in `packages/api/CLAUDE.md`.
-- `packages/web` - the SPA. Commands, conventions (no `useEffect` without approval) and gotchas are in `packages/web/CLAUDE.md`.
-- `packages/infra` - `docker-compose.yml` (Postgres 18-alpine with databases `forum` and `keycloak`, Keycloak 26.8, Mailpit, RustFS 1.0.7 with the private bucket `forum-attachments`, created with its CORS rule by `rustfs/init-bucket.sh`) and `keycloak/forum-realm.json` (realm `forum`) and `keycloak/theme/forum` (the login theme, mounted at `/opt/keycloak/themes/forum`).
-- `README.md` has the user-facing quick start; this file and `packages/api/CLAUDE.md` are what you need to work in the repo.
+- `packages/api`: the API. Commands, conventions and gotchas in `packages/api/CLAUDE.md`.
+- `packages/web`: the SPA. Commands, conventions and gotchas in `packages/web/CLAUDE.md`.
+- `packages/infra`: local stack, Keycloak realm and login theme. How to start it and how authentication fits together in `packages/infra/CLAUDE.md`.
 
-Local stack: `docker compose -f packages/infra/docker-compose.yml up -d`. Keycloak is at http://localhost:8180 (admin/admin), realm `forum` is imported from `packages/infra/keycloak/forum-realm.json` only when it does not exist yet. Keycloak stores its data in the `keycloak` database of the same Postgres instance (created by `packages/infra/postgres/init-keycloak.sql`, which only runs on an empty data volume), so it survives container recreation; to re-import after editing the realm file run `docker compose -f packages/infra/docker-compose.yml down -v` (wipes the Postgres volume, API data included) or change the realm in the admin console. Clients: `forum-web` (public, PKCE S256, used by the SPA and the Scalar page), `forum-api` (bearer-only), `forum-e2e` (dev-only, direct access grants for tests; absent from `forum-realm.prod.json`, which is the realm production imports, AD-065). The API accepts only tokens whose `aud` has `forum-api`, which a mapper on `forum-web` and `forum-e2e` adds. The API holds no Keycloak credential: the user of a deleted account is removed by hand in the console and confirmed to the API (AD-062). Dev users `student`, `moderator`, `admin` (password = username). Registration requires an `@uni.edu.br` email (declarative user profile `pattern` validator).
+`README.md` has the user-facing quick start.
 
-## Architecture notes (intended)
+## Code conventions
 
-- The SPA is a public client (Authorization Code + PKCE); never embed client secrets in it.
+- Prefer the simplest code that works. Write plainly, with no abstraction, option or layer the task does not need.
+- Avoid long chains of calls. Past two or three links, name the intermediate step with a variable or extract a small function; each line should say one thing.
+- Name things for what they mean, not for how they are built. A good name removes the need for a comment; a comment explains *why*, never *what*.
+- Keep functions short and with one job. Use early returns instead of deep nesting, and no boolean flags that switch behaviour.
+- Do not repeat yourself once it is the third time, and not before. Two similar pieces of code are cheaper than the wrong abstraction.
+- Make the smallest change the request needs: no drive-by refactors or reformatting of code you were not asked to touch.
+- Handle only the errors that can happen and that you can act on. Never swallow an exception silently.

@@ -1,6 +1,6 @@
 # CLAUDE.md (packages/web)
 
-Web-only guidance: React 19 + Vite SPA (stack and its limits in AD-067, design source in AD-068). The monorepo context and the local stack are in the root `CLAUDE.md`.
+Web-only guidance: React 19 + Vite SPA (stack and its limits in AD-067, design source in AD-068). The monorepo context is in the root `CLAUDE.md` and the local stack in `packages/infra/CLAUDE.md`.
 
 ## Commands
 
