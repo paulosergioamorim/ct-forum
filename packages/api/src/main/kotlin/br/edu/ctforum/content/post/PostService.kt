@@ -4,9 +4,11 @@ import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.PostExportDto
 import br.edu.ctforum.content.VoteExportDto
+import org.springframework.modulith.NamedInterface
 import java.util.UUID
 
 /** What the other units may ask about posts and do to them. */
+@NamedInterface("post")
 interface PostService {
     /** Whether there is a post with this [id], in any state. */
     fun exists(id: UUID): Boolean

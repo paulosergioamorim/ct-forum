@@ -1,8 +1,9 @@
 package br.edu.ctforum.moderation.internal
 
-import br.edu.ctforum.content.ContentModerationService
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentTargetDto
+import br.edu.ctforum.content.comment.CommentService
+import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -11,7 +12,8 @@ import java.util.UUID
 
 @Service
 class ReportService(
-    private val content: ContentModerationService,
+    private val posts: PostService,
+    private val comments: CommentService,
     private val cases: ReportCaseRepository,
     private val policy: ContentPolicy,
 ) {
@@ -23,7 +25,7 @@ class ReportService(
         details: String?,
     ) {
         val target =
-            content.postTargets(listOf(postId))[postId] ?: throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
+            posts.targets(listOf(postId))[postId] ?: throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
         report(reporterSub, TargetType.POST, target, reason, details)
     }
 
@@ -35,7 +37,7 @@ class ReportService(
         details: String?,
     ) {
         val target =
-            content.commentTargets(listOf(commentId))[commentId]
+            comments.targets(listOf(commentId))[commentId]
                 ?: throw ApiException(HttpStatus.NOT_FOUND, "comment_not_found", "Comment not found.")
         report(reporterSub, TargetType.COMMENT, target, reason, details)
     }

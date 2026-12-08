@@ -3,9 +3,11 @@ package br.edu.ctforum.content.comment
 import br.edu.ctforum.content.CommentExportDto
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.VoteExportDto
+import org.springframework.modulith.NamedInterface
 import java.util.UUID
 
 /** What the other units may ask about comments and do to them. */
+@NamedInterface("comment")
 interface CommentService {
     /**
      * Author, state and preview of many comments with one query; ids that do not exist are absent from the map. The

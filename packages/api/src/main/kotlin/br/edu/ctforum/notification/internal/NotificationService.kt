@@ -1,10 +1,11 @@
 package br.edu.ctforum.notification.internal
 
 import br.edu.ctforum.content.AuthorResponse
-import br.edu.ctforum.content.ContentModerationService
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.Markdown
+import br.edu.ctforum.content.comment.CommentService
+import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.IdCursor
@@ -28,7 +29,8 @@ data class NotificationSource(
 @Service
 class NotificationService(
     private val notifications: NotificationRepository,
-    private val content: ContentModerationService,
+    private val posts: PostService,
+    private val comments: CommentService,
     private val profiles: ProfileService,
     private val clock: Clock,
     private val cursors: IdCursor,
@@ -118,8 +120,8 @@ class NotificationService(
         val ids = items.groupBy({ it.sourceType }, { it.sourceId })
         val targets: Map<SourceType, Map<UUID, ContentTargetDto>> =
             mapOf(
-                SourceType.POST to content.postTargets(ids[SourceType.POST].orEmpty()),
-                SourceType.COMMENT to content.commentTargets(ids[SourceType.COMMENT].orEmpty()),
+                SourceType.POST to posts.targets(ids[SourceType.POST].orEmpty()),
+                SourceType.COMMENT to comments.targets(ids[SourceType.COMMENT].orEmpty()),
             )
         val actors = profiles.findDtos(items.map { it.actorSub }.toSet())
         return items.map {

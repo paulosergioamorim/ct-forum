@@ -15,8 +15,4 @@ class ContentModerationServiceImpl(
     override fun removePost(id: UUID) = posts.removeByModerator(id)
 
     override fun removeComment(id: UUID) = comments.removeByModerator(id)
-
-    override fun postTargets(ids: Collection<UUID>) = posts.targets(ids)
-
-    override fun commentTargets(ids: Collection<UUID>) = comments.targets(ids)
 }

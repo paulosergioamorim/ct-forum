@@ -5,5 +5,5 @@ import org.springframework.modulith.PackageInfo
 
 /** The modules `moderation` may use (AD-050); `ModularityTest` fails on any other. */
 @PackageInfo
-@ApplicationModule(allowedDependencies = ["content", "profile", "shared"])
+@ApplicationModule(allowedDependencies = ["content", "content::post", "content::comment", "profile", "shared"])
 interface ModuleMetadata

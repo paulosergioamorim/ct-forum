@@ -2,6 +2,8 @@ package br.edu.ctforum.moderation.internal
 
 import br.edu.ctforum.content.ContentModerationService
 import br.edu.ctforum.content.ContentStatus
+import br.edu.ctforum.content.comment.CommentService
+import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -13,6 +15,8 @@ import java.util.UUID
 class ReportQueueService(
     private val cases: ReportCaseRepository,
     private val content: ContentModerationService,
+    private val postService: PostService,
+    private val commentService: CommentService,
     private val actions: ModerationActionRepository,
 ) {
     /**
@@ -69,8 +73,8 @@ class ReportQueueService(
                 .reasonCounts(rows.map { it.id })
                 .groupBy { it.caseId }
                 .mapValues { (_, counts) -> counts.associate { ReportReason.valueOf(it.reason) to it.total.toInt() }.toSortedMap() }
-        val posts = content.postTargets(rows.filter { it.targetType == TargetType.POST.name }.map { it.targetId })
-        val comments = content.commentTargets(rows.filter { it.targetType == TargetType.COMMENT.name }.map { it.targetId })
+        val posts = postService.targets(rows.filter { it.targetType == TargetType.POST.name }.map { it.targetId })
+        val comments = commentService.targets(rows.filter { it.targetType == TargetType.COMMENT.name }.map { it.targetId })
         return rows.map {
             val isPost = it.targetType == TargetType.POST.name
             val target = requireNotNull((if (isPost) posts else comments)[it.targetId]) { "case ${it.id} points at a missing target" }
