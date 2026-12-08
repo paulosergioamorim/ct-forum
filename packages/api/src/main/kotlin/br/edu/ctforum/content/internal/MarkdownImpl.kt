@@ -149,8 +149,10 @@ class MarkdownImpl : Markdown {
         detail: String,
     ) = ApiException(HttpStatus.BAD_REQUEST, code, detail)
 
-    override fun plainText(body: String): String =
-        displayedText(body, mentionsOnly = false).split(WHITESPACE).filter { it.isNotEmpty() }.joinToString(" ")
+    override fun plainText(body: String): String {
+        val displayed = displayedText(standard.read(body), replacement = ::codeLiteral)
+        return displayed.split(WHITESPACE).filter { it.isNotEmpty() }.joinToString(" ")
+    }
 
     override fun preview(text: String): String =
         text.take(ContentTargetDto.PREVIEW_LENGTH).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
@@ -159,67 +161,48 @@ class MarkdownImpl : Markdown {
      * The displayed text of a body where a mention can be written: code, automatic links, the address of a link, HTML,
      * images and an escaped `\@` are left out, each replaced by a space where it would join two pieces of text.
      */
-    fun mentionableText(body: String): String = displayedText(body, mentionsOnly = true)
+    fun mentionableText(body: String): String =
+        displayedText(forMentions.read(body)) { node ->
+            if (isHiddenFromMentions(node, body)) " " else null
+        }
 
+    /**
+     * The text a tree displays. [replacement] may answer, for a node, the text to show in its place (its children are
+     * then skipped); `null` leaves the node to the general rule: text is shown, a line break is a line break, and
+     * images and HTML show nothing.
+     */
     private fun displayedText(
-        body: String,
-        mentionsOnly: Boolean,
+        root: Node,
+        replacement: (Node) -> String?,
     ): String {
         val text = StringBuilder()
-
-        fun shown(
-            value: String,
-            mentionable: Boolean = false,
-        ) {
-            text.append(if (mentionsOnly && !mentionable) " " else value)
-        }
-        walk((if (mentionsOnly) forMentions else standard).read(body), leave = {
-            if (it is Block ||
-                it is TableCell
-            ) {
-                text.append('\n')
+        walk(root, leave = { if (it is Block || it is TableCell) text.append('\n') }) { node ->
+            val replaced = replacement(node)
+            when {
+                replaced != null -> text.append(replaced)
+                node is Text -> text.append(node.literal)
+                node is SoftLineBreak || node is HardLineBreak -> text.append('\n')
             }
-        }) { node ->
-            when (node) {
-                is Text -> {
-                    text.append(node.literal)
-                }
-
-                is SoftLineBreak, is HardLineBreak -> {
-                    text.append('\n')
-                }
-
-                is Code -> {
-                    shown(node.literal)
-                }
-
-                is FencedCodeBlock -> {
-                    shown(node.literal)
-                }
-
-                is IndentedCodeBlock -> {
-                    shown(node.literal)
-                }
-
-                is EscapedAt -> {
-                    shown("@")
-                }
-
-                is Link -> {
-                    if (mentionsOnly && isAutomatic(node, body)) {
-                        text.append(' ')
-                        return@walk false
-                    }
-                }
-
-                is Image, is HtmlInline, is HtmlBlock -> {
-                    return@walk false
-                }
-            }
-            true
+            replaced == null && !isSkipped(node)
         }
         return text.toString()
     }
+
+    private fun isSkipped(node: Node): Boolean = node is Image || node is HtmlInline || node is HtmlBlock
+
+    private fun codeLiteral(node: Node): String? =
+        when (node) {
+            is Code -> node.literal
+            is FencedCodeBlock -> node.literal
+            is IndentedCodeBlock -> node.literal
+            else -> null
+        }
+
+    /** What a mention cannot be written in: code, an escaped `\@` and an address nobody wrote as a link text. */
+    private fun isHiddenFromMentions(
+        node: Node,
+        body: String,
+    ): Boolean = codeLiteral(node) != null || node is EscapedAt || (node is Link && isAutomatic(node, body))
 
     /** `<address>`, or an address the autolink extension found in the text. */
     private fun isAutomatic(
