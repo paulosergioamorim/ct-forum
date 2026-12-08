@@ -4,6 +4,7 @@ import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useGetUnreadNotificationCount } from '@/api/generated/hooks/useGetUnreadNotificationCount'
 import { buttonVariants } from '@/components/ui/button'
 import { BellIcon, HomeIcon, PlusIcon, SearchIcon, UserIcon } from '@/components/ui/icons'
+import { Toaster } from '@/components/ui/Toaster'
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
 
@@ -116,6 +117,7 @@ export function AppShell() {
         </div>
       </main>
       <Navigation hiddenOnPhone={ownChrome} />
+      <Toaster />
     </div>
   )
 }

@@ -31,6 +31,8 @@ Typed and validated in `src/lib/env.ts` (zod/mini); read variables only through 
   - Redirects and data checks that belong to a route go in the router (`loader`, `redirect`), not an effect.
   - Reset state with a `key`, not an effect.
   - Subscribing to an external store uses `useSyncExternalStore`.
+- **A form uses React Hook Form with `zodResolver`, over a schema Kubb generated** (AD-081). Take the schema from `src/api/generated/zod` (`createPostRequestSchema`, ...) and derive the form's with `z.extend` or `z.pick` (`zod/mini`); never write a bound (`minLength`, `maxLength`, `uuid`, an enum) in a form or in a rule module, and never keep field values in `useState`. When the API has no schema for a field, change the OpenAPI spec and run `pnpm generate`, not the form. The sentence a user reads for a refused field is pt-BR, given per field to `sentencesOf` (`src/lib/formMessages.ts`), and takes its numbers from the issue (`issue.maximum`), not from a copy.
+- **A screen tells the user an outcome only through `notify` of `src/lib/notify.ts`** (AD-082): `notify.success(sentence)` or `notify.error(sentence)`, shown by the one `Toaster` in `AppShell`. Never import `sonner` or call `toast` elsewhere (a test fails on it). Every refusal of the server and every action that finishes is a toast; only a sentence about one input stays under that input, and the load error of a screen stays in place (`QueryState`).
 - Rules that change an outcome (access by role, token renewal, what Markdown may link) live in plain modules (in the feature that owns the domain, or `src/lib` when shared), tested without a browser; components only call them.
 - No colour literals in `.tsx`; use the theme tokens.
 - Read roles only from `getMe`, never from token claims.

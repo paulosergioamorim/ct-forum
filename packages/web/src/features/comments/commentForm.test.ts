@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ResponseError } from '@/api/client'
-import { canSend, commentRefusal, validateComment } from './commentForm'
+import { canSend, commentRefusal } from './commentForm'
 
 function refused(status: number, code: string, extra: Record<string, unknown> = {}) {
   return new ResponseError({
@@ -18,11 +18,6 @@ test('criterion 18 - empty or blank text cannot be sent', () => {
   expect(canSend('')).toBe(false)
   expect(canSend('  \n\t ')).toBe(false)
   expect(canSend(' oi ')).toBe(true)
-})
-
-test('criterion 18 - 5000 characters pass, 5001 are stopped', () => {
-  expect(validateComment('a'.repeat(5000))).toBeNull()
-  expect(validateComment('a'.repeat(5001))).toBe('No máximo 5000 caracteres.')
 })
 
 test('criterion 20 - each refusal has its sentence', () => {

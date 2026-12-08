@@ -5,8 +5,9 @@ import { ResponseError } from '@/api/client'
 import { CommentComposer } from './CommentComposer'
 
 type Callbacks = { onSuccess: () => void; onError: (error: unknown) => void }
-const mocks = vi.hoisted(() => ({ send: vi.fn() }))
+const mocks = vi.hoisted(() => ({ send: vi.fn(), success: vi.fn(), error: vi.fn() }))
 vi.mock('./sendComment', () => ({ useSendComment: () => ({ pending: false, send: mocks.send }) }))
+vi.mock('@/lib/notify', () => ({ notify: { success: mocks.success, error: mocks.error } }))
 
 function refused(status: number, code: string) {
   return new ResponseError({
@@ -32,6 +33,8 @@ const sendButton = () => screen.getByRole('button', { name: 'Enviar comentário'
 
 beforeEach(() => {
   mocks.send.mockReset()
+  mocks.success.mockReset()
+  mocks.error.mockReset()
   onCancel.mockReset()
   onSent.mockReset()
 })
@@ -44,6 +47,7 @@ test('criterion 18 - a root comment sends the text with no parent and clears the
   expect(mocks.send).toHaveBeenCalledWith('Olá turma', null, expect.any(Object))
   expect((field() as HTMLTextAreaElement).value).toBe('')
   expect(onSent).toHaveBeenCalled()
+  expect(mocks.success).toHaveBeenCalledWith('Comentário enviado')
 })
 
 test('criterion 18 - empty or blank text leaves the button disabled and sends nothing', async () => {
@@ -95,7 +99,8 @@ test.each([
   renderComposer()
   await userEvent.type(field(), 'meu texto')
   await userEvent.click(sendButton())
-  expect(screen.getByRole('alert').textContent).toBe(text)
+  expect(mocks.error).toHaveBeenCalledWith(text)
+  expect(screen.queryByRole('alert')).toBeNull()
   expect((field() as HTMLTextAreaElement).value).toBe('meu texto')
   expect(onSent).not.toHaveBeenCalled()
 })

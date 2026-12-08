@@ -1,7 +1,13 @@
-import { type Ref, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import type { Ref } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
+import * as z from 'zod/mini'
+import { createCommentRequestSchema } from '@/api/generated/zod/createCommentRequestSchema'
 import { Button } from '@/components/ui/button'
 import { SendIcon } from '@/components/ui/icons'
-import { canSend, commentRefusal, validateComment } from './commentForm'
+import { sentencesOf } from '@/lib/formMessages'
+import { notify } from '@/lib/notify'
+import { canSend, commentRefusal } from './commentForm'
 import { useSendComment } from './sendComment'
 
 export type ReplyTarget = { id: string; nickname: string }
@@ -15,35 +21,37 @@ type Props = {
   inputRef: Ref<HTMLTextAreaElement>
 }
 
+const commentForm = z.pick(createCommentRequestSchema, { body: true })
+type CommentValues = z.infer<typeof commentForm>
+
+const sentences = sentencesOf({ body: { too_big: (issue) => `No máximo ${issue.maximum} caracteres.` } })
+
 /** The composer of the Post screen: a root comment, or a reply while there is a target. */
 export function CommentComposer({ postId, target, onCancel, onSent, inputRef }: Props) {
-  const [text, setText] = useState('')
-  const [message, setMessage] = useState<string | null>(null)
+  const { register, handleSubmit, reset, control, formState } = useForm<CommentValues>({
+    resolver: zodResolver(commentForm, { error: sentences }),
+    defaultValues: { body: '' },
+  })
+  const text = useWatch({ control, name: 'body' })
   const comment = useSendComment(postId)
+  const { ref: fieldRef, ...field } = register('body')
 
-  function send() {
-    const invalid = validateComment(text)
-    if (invalid) {
-      setMessage(invalid)
-      return
-    }
-    setMessage(null)
-    comment.send(text.trim(), target?.id ?? null, {
+  function send({ body }: CommentValues) {
+    if (!canSend(body) || comment.pending) return
+    comment.send(body.trim(), target?.id ?? null, {
       onSuccess: () => {
-        setText('')
+        reset()
+        notify.success('Comentário enviado')
         onSent()
       },
-      onError: (error) => setMessage(commentRefusal(error)),
+      onError: (error) => notify.error(commentRefusal(error)),
     })
   }
 
   return (
     <form
       className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 lg:-mx-6 lg:-mb-6"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (canSend(text) && !comment.pending) send()
-      }}
+      onSubmit={handleSubmit(send)}
     >
       {target && (
         <div className="flex items-center gap-2.5">
@@ -53,9 +61,9 @@ export function CommentComposer({ postId, target, onCancel, onSent, inputRef }: 
           <Button onClick={onCancel}>Cancelar</Button>
         </div>
       )}
-      {message && (
+      {formState.errors.body && (
         <p role="alert" className="font-mono text-xs font-bold text-destructive">
-          {message}
+          {formState.errors.body.message}
         </p>
       )}
       <div className="flex items-center gap-2.5">
@@ -64,11 +72,14 @@ export function CommentComposer({ postId, target, onCancel, onSent, inputRef }: 
         </label>
         <textarea
           id="comment-field"
-          ref={inputRef}
+          {...field}
+          ref={(element) => {
+            fieldRef(element)
+            if (typeof inputRef === 'function') inputRef(element)
+            else if (inputRef) inputRef.current = element
+          }}
           rows={1}
-          value={text}
           placeholder="Escreva um comentário…"
-          onChange={(event) => setText(event.target.value)}
           className="h-12 min-w-0 flex-1 resize-none border-2 border-foreground bg-background px-3.5 py-2.5 text-[15px] font-medium"
         />
         <Button

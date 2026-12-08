@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import axe from 'axe-core'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { expect, test, vi } from 'vitest'
+import { notify } from '@/lib/notify'
 import { AppShell } from './AppShell'
 
 vi.mock('@/api/generated/hooks/useGetMe', () => ({
@@ -106,6 +107,16 @@ test('search screen - a route with handle.ownHeader hides only the shell header 
   const { container } = render(<RouterProvider router={router} />)
   expect(container.querySelector('header')?.className).toContain('max-lg:hidden')
   expect(container.querySelector('nav')?.className).not.toContain('max-lg:hidden')
+})
+
+test('criterion 6 - notify.success and notify.error show a toast with the sentence on any route', async () => {
+  renderAt('/')
+  act(() => {
+    notify.success('Feito')
+    notify.error('Falhou')
+  })
+  expect(await screen.findByText('Feito')).toBeTruthy()
+  expect(await screen.findByText('Falhou')).toBeTruthy()
 })
 
 test('the scroll root is positioned, so a sr-only (absolute) child cannot make the document scroll', () => {
