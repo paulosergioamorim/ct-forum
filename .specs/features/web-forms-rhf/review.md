@@ -3,7 +3,23 @@
 Scope: commits 9a3cb7c..dad557b after 25d3b14, plus the uncommitted edit to plan.md (header notes only).
 Method: read request, plan and diff; `pnpm check` (exit 0, 53 files, 415 tests, build ok); drove the running app with Playwright at 390 px and 1280 px as student and as moderator. Server answers that the data does not have (429, 403, 409, 201, edit window closed) were stubbed with Playwright route interception; nothing was written to the real data. For "own post" the GET of a post was rewritten in the browser to show the student as author. Throwaway state only: browser storage/cookies were cleared to switch to moderator. The `.playwright-mcp/` folder (tool output) now exists untracked in the repo root; it is not part of the work.
 
-## Verdict: FAIL (two real defects, otherwise the request is met)
+## Re-check after the fixes (df80f8a, 596ef5f, cc4419e, a7102d7)
+
+`pnpm check` exit 0 (55 files, 421 tests, build ok). A fresh subagent drove the app with Playwright at 390 px and 1280 px (report sheet with a stubbed 409, owner delete dialog with a stubbed 403, vote with a stubbed 429, three open/close cycles). The e2e specs in `packages/web/e2e/toasts.spec.ts` (`pnpm e2e`, by hand against the local stack) repeat the checks and fail with the fix turned off.
+
+| Problem | Now |
+| ------- | --- |
+| P1 toasts invisible in a modal | Fixed in two steps. df80f8a put the toasts in a popover above the dialog (visible, but not clickable). 596ef5f moves the layer inside the open dialog (`carryToastsInto`) and back when it closes: readable, hit-testable, X closes it, the dialog stays open, no `removeChild` error. |
+| P2 X covers the text | Fixed (`pr-12`): at 390 px the longest line ends 31 px before the X. |
+| P3 literal `2` in the search rule | Fixed: read from the schema (`limits.min`). |
+| P4 narrow guard | Fixed: `formBounds.test.ts` also looks for `.length < 2/3` and `300` in moderation and reports. |
+| P5 toast behaviour not proven | Covered by the e2e: announced (`aria-live="polite"`), goes away by itself, closes with the X. |
+| P6 test titles with old criterion numbers | Open, by decision: names only, no behaviour change. |
+| Vote 429 without seconds (noted at criterion 33) | Fixed (cc4419e): "Tente de novo em N segundos", shared with search and the moderation queue in `lib/rateLimit.ts`. |
+
+New verdict: PASS, with P6 open.
+
+## Verdict (first review): FAIL (two real defects, otherwise the request is met)
 
 What the request asked is built: react-hook-form + zodResolver on every form (new post, comment composer, both editors, report sheet, removal reason in two places, search), forms derive from Kubb schemas with `z.pick`/`z.extend`, no hand-written validators left, the convention is in `packages/web/CLAUDE.md` (and AD-081/082), Sonner is the general notifier through `notify`. Problems are in how toasts behave on screen.
 
