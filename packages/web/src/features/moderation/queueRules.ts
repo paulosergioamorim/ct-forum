@@ -1,7 +1,7 @@
-import { ResponseError } from '@/api/client'
 import type { ReportCaseResponse } from '@/api/generated/types/ReportCaseResponse'
 import { REASONS } from '@/features/reports'
 import { toProblem } from '@/lib/problem'
+import { rateLimitMessage } from '@/lib/rateLimit'
 import { relativeTime } from '@/lib/relativeTime'
 
 const KIND_LABELS = { POST: 'Post', COMMENT: 'Comentário', USER: 'Usuário' } as const
@@ -51,14 +51,6 @@ export function outcomeText(report: ReportCaseResponse): string | null {
 export function emptyText(status: 'OPEN' | 'RESOLVED'): { title: string; sentence: string } {
   if (status === 'OPEN') return { title: 'Fila vazia', sentence: 'Nenhuma denúncia aberta. Bom trabalho.' }
   return { title: 'Nada resolvido ainda', sentence: 'As denúncias resolvidas aparecem aqui.' }
-}
-
-/** "<lead> Tente de novo em N segundos." for a 429, N read from `Retry-After`; undefined for any other error. */
-export function rateLimitMessage(error: unknown, lead: string): string | undefined {
-  if (!ResponseError.is(error) || error.status !== 429) return undefined
-  const seconds = Number(error.headers.get('Retry-After'))
-  if (!Number.isInteger(seconds) || seconds < 1) return `${lead} Tente de novo em instantes.`
-  return `${lead} Tente de novo em ${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}.`
 }
 
 const QUEUE_RATE_LIMIT_LEAD = 'Muitas consultas.'

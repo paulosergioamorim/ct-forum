@@ -1,12 +1,6 @@
 import { expect, test } from 'vitest'
 import { ResponseError } from '@/api/client'
-import {
-  nextPageErrorMessage,
-  queryOfSubmit,
-  rateLimitMessage,
-  searchErrorMessage,
-  searchStateOf,
-} from './searchRules'
+import { nextPageErrorMessage, queryOfSubmit, searchErrorMessage, searchStateOf } from './searchRules'
 
 test('criterion 1 - no q, or only spaces, is the empty state', () => {
   expect(searchStateOf(null)).toEqual({ kind: 'initial' })
@@ -48,21 +42,6 @@ function rateLimited(retryAfter: string | null) {
     response: new Response(),
   } as never)
 }
-
-test('criterion 17 - a 429 says in how many seconds to try again, in the singular for one', () => {
-  expect(rateLimitMessage(rateLimited('12'))).toBe('Muitas buscas. Tente de novo em 12 segundos.')
-  expect(rateLimitMessage(rateLimited('1'))).toBe('Muitas buscas. Tente de novo em 1 segundo.')
-})
-
-test('criterion 17 - a 429 with no usable Retry-After says "em instantes"', () => {
-  expect(rateLimitMessage(rateLimited(null))).toBe('Muitas buscas. Tente de novo em instantes.')
-  expect(rateLimitMessage(rateLimited('0'))).toBe('Muitas buscas. Tente de novo em instantes.')
-  expect(rateLimitMessage(rateLimited('soon'))).toBe('Muitas buscas. Tente de novo em instantes.')
-})
-
-test('criteria 16 and 17 - an error that is not a 429 has no rate limit sentence', () => {
-  expect(rateLimitMessage(new Error('boom'))).toBeUndefined()
-})
 
 test('criteria 16-18 - the first page shows the detail, or the 429 sentence', () => {
   expect(searchErrorMessage(rateLimited('5'))).toBe('Muitas buscas. Tente de novo em 5 segundos.')

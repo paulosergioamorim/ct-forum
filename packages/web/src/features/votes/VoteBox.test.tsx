@@ -120,13 +120,13 @@ const upOf = (section: string) =>
 const downOf = (section: string) =>
   within(screen.getByRole('region', { name: section })).getByRole('button', { name: 'Voto negativo' })
 
-function problem(status: number, code: string) {
+function problem(status: number, code: string, headers = new Headers()) {
   return new ResponseError({
     data: { status, title: 'x', code, detail: 'd' },
     status,
     statusText: 'x',
     contentType: 'application/problem+json',
-    headers: new Headers(),
+    headers,
     request: new Request('http://localhost/x'),
     response: new Response(),
   } as never)
@@ -242,6 +242,15 @@ test.each([
     expect((upOf('card') as HTMLButtonElement).disabled).toBe(false)
   },
 )
+
+test('a 429 with Retry-After says in how many seconds to vote again', async () => {
+  calls.votePost.mockRejectedValue(problem(429, 'rate_limited', new Headers({ 'Retry-After': '9' })))
+  renderCards(23, 0)
+  await userEvent.click(upOf('card'))
+  await waitFor(() =>
+    expect(toasts.error).toHaveBeenCalledWith('Muitos votos em pouco tempo. Tente de novo em 9 segundos.'),
+  )
+})
 
 test('criterion 17 - 409 content_removed reloads the item and shows no vote message', async () => {
   calls.votePost.mockRejectedValue(problem(409, 'content_removed'))

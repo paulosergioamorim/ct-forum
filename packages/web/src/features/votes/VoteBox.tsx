@@ -2,7 +2,8 @@ import { VoteDownIcon, VoteUpIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/cn'
 import { notify } from '@/lib/notify'
 import { toProblem } from '@/lib/problem'
-import { type VoteValue, voteAction, voteRefusal } from './voteAction'
+import { rateLimitMessage } from '@/lib/rateLimit'
+import { VOTE_RATE_LIMIT_LEAD, type VoteValue, voteAction, voteRefusal } from './voteAction'
 import { useVote, type VoteKind } from './votes'
 
 type Props = { kind: VoteKind; id: string; score: number; myVote: number }
@@ -16,8 +17,7 @@ export function VoteBox({ kind, id, score, myVote }: Props) {
     kind,
     id,
     (error) => {
-      const problem = toProblem(error)
-      const sentence = voteRefusal(problem)
+      const sentence = rateLimitMessage(error, VOTE_RATE_LIMIT_LEAD) ?? voteRefusal(toProblem(error))
       if (sentence === null) vote.reload()
       else notify.error(sentence)
     },

@@ -16,10 +16,7 @@ test('criterion 16 - clicking the other value switches the vote with PUT', () =>
   expect(voteAction(-1, 1)).toEqual({ method: 'PUT', value: 1 })
 })
 
-test('criterion 17 - 429 and 403 have their sentences', () => {
-  expect(voteRefusal({ status: 429, code: 'rate_limited' })).toBe(
-    'Muitos votos em pouco tempo. Tente de novo em instantes.',
-  )
+test('criterion 17 - 403 has its sentence', () => {
   expect(voteRefusal({ status: 403, code: 'forbidden' })).toBe('Você não pode votar agora.')
 })
 
