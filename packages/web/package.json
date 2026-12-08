@@ -32,6 +32,7 @@
     "@kubb/plugin-react-query": "^5.14.8",
     "@kubb/plugin-ts": "^6.0.10",
     "@kubb/plugin-zod": "^5.13.10",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -53,6 +54,7 @@
     "generate": "node scripts/checkSpec.ts && kubb generate",
     "dev": "pnpm generate && vite",
     "build": "pnpm generate && vite build",
+    "e2e": "playwright test",
     "test": "pnpm generate && vitest run",
     "check": "pnpm generate && biome ci . && tsc --noEmit && fallow architecture && vitest run && vite build"
   }

@@ -2,3 +2,5 @@ node_modules
 dist
 src/api/generated
 kubb-lock.json
+test-results
+playwright-report
