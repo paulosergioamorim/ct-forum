@@ -90,7 +90,7 @@ test('criterion 3 - the URL fills the field and asks for the trimmed q, with "ma
 test('criterion 4 - a card shows category, author, age, title and score, and nothing else', () => {
   ready([hit(1)])
   renderSearch('?q=cálculo')
-  expect(screen.getByText('Cálculo')).toBeTruthy()
+  expect(screen.getAllByText('Cálculo').length).toBe(2) // the chip and the card's tag
   expect(screen.getByText(/@marina_s · há 12 min/)).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Título 1' })).toBeTruthy()
   expect(screen.getByText('23')).toBeTruthy()
@@ -102,7 +102,7 @@ test('criterion 4 - an erased author reads @usuário removido and an unknown cat
   ready([hit(1, { author: null, categoryId: 'unknown' })])
   renderSearch('?q=cálculo')
   expect(screen.getByText(/@usuário removido/)).toBeTruthy()
-  expect(screen.queryByText('Cálculo')).toBeNull()
+  expect(screen.getAllByText('Cálculo').length).toBe(1) // the chip only
 })
 
 test('criterion 5 - a card links to the post', () => {
@@ -143,4 +143,49 @@ test('criterion 8 - no items shows "Nada encontrado" and the text searched', () 
 test('criterion 22 - the back arrow leads to the feed', () => {
   renderSearch()
   expect(screen.getByRole('link', { name: 'Voltar ao feed' }).getAttribute('href')).toBe('/')
+})
+
+test('criterion 11 - "Todas" and one chip per category are there, "Todas" pressed with no cat', () => {
+  ready([hit(1)])
+  renderSearch('?q=cálculo')
+  expect(screen.getByRole('button', { name: 'Todas' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('button', { name: 'Cálculo' }).getAttribute('aria-pressed')).toBe('false')
+  expect(screen.getByRole('button', { name: 'Cantina' })).toBeTruthy()
+})
+
+test('criterion 12 - a chip writes its slug to ?cat and keeps q, "Todas" removes it', async () => {
+  ready([hit(1)])
+  const updates = renderSearch('?q=cálculo')
+  await userEvent.click(screen.getByRole('button', { name: 'Cantina' }))
+  expect(updates.at(-1)?.queryString).toBe('?q=cálculo&cat=cantina')
+  await userEvent.click(screen.getByRole('button', { name: 'Todas' }))
+  expect(updates.at(-1)?.queryString).toBe('?q=cálculo')
+})
+
+test('criterion 12 - the URL presses the chip and the search asks for that category id', () => {
+  ready([hit(1)])
+  renderSearch('?q=cálculo&cat=calculo')
+  expect(screen.getByRole('button', { name: 'Cálculo' }).getAttribute('aria-pressed')).toBe('true')
+  expect(search.calls.at(-1)).toEqual({ q: 'cálculo', categoryId: 'c1' })
+})
+
+test('criterion 13 - a slug no category has is "Todas", with no error', () => {
+  ready([hit(1)])
+  renderSearch('?q=cálculo&cat=nao-existe')
+  expect(screen.getByRole('button', { name: 'Todas' }).getAttribute('aria-pressed')).toBe('true')
+  expect(search.calls.at(-1)).toEqual({ q: 'cálculo', categoryId: undefined })
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+test('criterion 14 - a chip with no q or one character keeps the sentence and is pressed', async () => {
+  renderSearch('?q=a&cat=cantina')
+  expect(screen.getByText('A busca precisa de 2 a 100 caracteres.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Cantina' }).getAttribute('aria-pressed')).toBe('true')
+  expect(search.calls).toEqual([])
+})
+
+test('criterion 8 - with a category chosen the empty state names it and suggests another', () => {
+  ready([])
+  renderSearch('?q=xyzzy&cat=cantina')
+  expect(screen.getByText(/Nenhum post para “xyzzy” em Cantina\. Tente outra categoria\./)).toBeTruthy()
 })

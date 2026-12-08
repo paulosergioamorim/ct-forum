@@ -2,9 +2,10 @@ import { parseAsString, useQueryStates } from 'nuqs'
 import type { SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { ArrowLeftIcon } from '@/components/ui/icons'
 import { QueryState } from '@/components/ui/QueryState'
+import { categoryOfSlug } from '@/features/feed'
 import {
   INVALID_LENGTH_SENTENCE,
   queryOfSubmit,
@@ -15,13 +16,15 @@ import {
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
 
-const params = { q: parseAsString }
+const params = { q: parseAsString, cat: parseAsString }
 const fieldClass =
   'h-11 min-w-0 flex-1 border-2 border-foreground bg-background px-3 text-[17px] font-semibold text-foreground placeholder:text-muted-foreground'
 const hintClass = 'flex flex-col gap-3 border border-dashed border-foreground bg-card px-4 py-5'
 
 export function SearchPage() {
-  const [{ q }, setParams] = useQueryStates(params)
+  const [{ q, cat }, setParams] = useQueryStates(params)
+  const categories = useListCategories().data ?? []
+  const category = categoryOfSlug(categories, cat)
   const state = searchStateOf(q)
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -61,13 +64,32 @@ export function SearchPage() {
             </div>
           </form>
         </search>
-        <SearchBody state={state} />
+        <fieldset className="m-0 -mx-4 flex min-w-0 gap-2.5 overflow-x-auto border-0 px-4 pt-0 pb-1.5 lg:mx-0 lg:px-0">
+          <legend className="sr-only">Categorias</legend>
+          {[{ slug: null, name: 'Todas' }, ...categories].map((item) => {
+            const on = (item.slug ?? null) === (category?.slug ?? null)
+            return (
+              <Button
+                key={item.slug ?? 'todas'}
+                aria-pressed={on}
+                variant={on ? 'primary' : 'default'}
+                className={cn('shrink-0', on && 'shadow-none')}
+                onClick={() => void setParams({ cat: item.slug })}
+              >
+                {item.name}
+              </Button>
+            )
+          })}
+        </fieldset>
+        <SearchBody state={state} category={category} />
       </div>
     </>
   )
 }
 
-function SearchBody({ state }: { state: ReturnType<typeof searchStateOf> }) {
+type Category = { id: string; name: string }
+
+function SearchBody({ state, category }: { state: ReturnType<typeof searchStateOf>; category?: Category }) {
   if (state.kind === 'initial') {
     return (
       <div role="status" className={hintClass}>
@@ -86,12 +108,12 @@ function SearchBody({ state }: { state: ReturnType<typeof searchStateOf> }) {
       </div>
     )
   }
-  return <Results q={state.q} />
+  return <Results q={state.q} category={category} />
 }
 
-function Results({ q }: { q: string }) {
+function Results({ q, category }: { q: string; category?: Category }) {
   const categories = useListCategories().data ?? []
-  const search = useSearch({ q })
+  const search = useSearch({ q, categoryId: category?.id })
 
   return (
     <QueryState
@@ -101,7 +123,9 @@ function Results({ q }: { q: string }) {
         <>
           Nada encontrado
           <br />
-          Nenhum post para “{q}”.
+          {category
+            ? `Nenhum post para “${q}” em ${category.name}. Tente outra categoria.`
+            : `Nenhum post para “${q}”.`}
         </>
       }
     >
