@@ -17,6 +17,7 @@ import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.Cursor
 import br.edu.ctforum.shared.DomainEvents
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
@@ -41,6 +42,7 @@ class PostServiceImpl(
     private val markdown: Markdown,
     private val policy: ContentPolicy,
     private val attachments: AttachmentService,
+    private val cursors: Cursor,
 ) : PostService {
     @Transactional
     fun create(
@@ -212,7 +214,7 @@ class PostServiceImpl(
         cursor: String?,
         page: Pageable,
     ): List<Post> {
-        val before = cursor?.let { FeedCursor.decode(it) }
+        val before = cursor?.let { cursors.decode(it, FeedSort.NEW, values = 0).id }
         return when {
             categoryId == null && before == null -> posts.findByStatusOrderByIdDesc(ContentStatus.ACTIVE, page)
             categoryId == null -> posts.findByStatusAndIdLessThanOrderByIdDesc(ContentStatus.ACTIVE, requireNotNull(before), page)
@@ -229,7 +231,7 @@ class PostServiceImpl(
         page: Pageable,
     ): List<Post> {
         val since = PERIOD_DAYS[period]?.let { clock.instant().minus(it, ChronoUnit.DAYS) } ?: Instant.EPOCH
-        val after = cursor?.let { FeedCursor.decodeTop(it) }
+        val after = cursor?.let(::decodeTop)
         return when {
             categoryId == null && after == null -> posts.findTopOfAll(ContentStatus.ACTIVE, since, page)
             categoryId == null -> posts.findTopOfAllAfter(ContentStatus.ACTIVE, since, requireNotNull(after).first, after.second, page)
@@ -244,7 +246,7 @@ class PostServiceImpl(
         cursor: String?,
         page: Pageable,
     ): List<Post> {
-        val after = cursor?.let { FeedCursor.decodeHot(it) }
+        val after = cursor?.let { decodeRank(it, FeedSort.HOT) }
         return when {
             categoryId == null && after == null -> posts.findHotOfAll(ContentStatus.ACTIVE, page)
             categoryId == null -> posts.findHotOfAllAfter(ContentStatus.ACTIVE, requireNotNull(after).first, after.second, page)
@@ -253,14 +255,29 @@ class PostServiceImpl(
         }
     }
 
+    private fun decodeTop(cursor: String): Pair<Int, UUID> {
+        val (values, id) = cursors.decode(cursor, FeedSort.TOP, values = 1)
+        return (values.single().toIntOrNull() ?: throw cursors.invalid()) to id
+    }
+
+    /** The keyset of `hot` and of the search: a finite rank, then the id. */
+    private fun decodeRank(
+        cursor: String,
+        kind: Enum<*>,
+    ): Pair<Double, UUID> {
+        val (values, id) = cursors.decode(cursor, kind, values = 1)
+        val rank = values.single().toDoubleOrNull()?.takeIf { it.isFinite() } ?: throw cursors.invalid()
+        return rank to id
+    }
+
     private fun nextCursor(
         sort: FeedSort,
         last: Post,
     ): String =
         when (sort) {
-            FeedSort.NEW -> FeedCursor.encode(last.getId())
-            FeedSort.TOP -> FeedCursor.encodeTop(last.score, last.getId())
-            FeedSort.HOT -> FeedCursor.encodeHot(last.hotRank, last.getId())
+            FeedSort.NEW -> cursors.encode(FeedSort.NEW, last.getId())
+            FeedSort.TOP -> cursors.encode(FeedSort.TOP, last.score, last.getId())
+            FeedSort.HOT -> cursors.encode(FeedSort.HOT, last.hotRank, last.getId())
         }
 
     /**
@@ -278,7 +295,7 @@ class PostServiceImpl(
         if (text.length !in MIN_QUERY..MAX_QUERY) throw validation("q must have $MIN_QUERY to $MAX_QUERY characters.")
         val size = limit ?: DEFAULT_LIMIT
         if (size !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
-        val after = cursor?.let { FeedCursor.decodeSearch(it) }
+        val after = cursor?.let { decodeRank(it, SearchCursor.SEARCH) }
         categoryId?.let(categories::requireExists)
         val found = posts.search(text, categoryId, after?.first ?: Double.MAX_VALUE, after?.second ?: UUID(0, 0), size + 1)
         val items = found.take(size)
@@ -297,7 +314,7 @@ class PostServiceImpl(
                         it.createdAt,
                     )
                 },
-            nextCursor = if (found.size > size) FeedCursor.encodeSearch(items.last().rank, items.last().id) else null,
+            nextCursor = if (found.size > size) cursors.encode(SearchCursor.SEARCH, items.last().rank, items.last().id) else null,
         )
     }
 
@@ -388,3 +405,6 @@ private fun PostResponse.toSummary(
     attachmentCount: Int,
     preview: String,
 ) = PostSummary(id, categoryId, title, author, score, myVote, status, createdAt, editedAt, commentCount, attachmentCount, preview)
+
+/** The kind of the cursor of the search, whose keyset is a rank and not a [FeedSort]. */
+enum class SearchCursor { SEARCH, }

@@ -140,13 +140,16 @@ class PostServiceFeedNewTest {
         publish("Um post")
         val url = { value: String -> Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray()) }
         val real = newest(limit = 1)
-        val genuine = url(UUID.randomUUID().toString())
+        val genuine = url("new:${UUID.randomUUID()}")
         for (bad in listOf(
             "abc!!",
             "%%%",
             "not-a-cursor",
             "",
             url("garbage"),
+            url(UUID.randomUUID().toString()),
+            url("top:3:${UUID.randomUUID()}"),
+            url("new:3:${UUID.randomUUID()}"),
             url("score:${UUID.randomUUID()}"),
             url(UUID.randomUUID().toString().uppercase() + "x"),
             genuine.dropLast(3) + "!!!",

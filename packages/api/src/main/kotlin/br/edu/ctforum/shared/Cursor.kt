@@ -22,6 +22,9 @@ interface Cursor {
         kind: Enum<*>,
         values: Int,
     ): DecodedCursor
+
+    /** The 400 `invalid_cursor` to throw when a keyset value of a decoded cursor is not a valid number. */
+    fun invalid(): ApiException
 }
 
 /** [values] are the keyset values as written, in order; [id] is the id of the last row sent. */

@@ -156,8 +156,22 @@ class PostServiceFeedTopTest {
 
         assertRefused(400, "invalid_cursor") { top(cursor = newCursor) }
         assertRefused(400, "invalid_cursor") { feed(FeedSort.NEW, cursor = topCursor) }
-        val tampered = Base64.getUrlEncoder().withoutPadding().encodeToString("abc:not-a-uuid".toByteArray())
-        assertRefused(400, "invalid_cursor") { top(cursor = tampered) }
+        val url = { text: String -> Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray()) }
+        assertRefused(400, "invalid_cursor") { top(cursor = url("abc:not-a-uuid")) }
+        for (sort in FeedSort.entries) {
+            assertRefused(400, "invalid_cursor") { feed(sort, cursor = url("search:1.5:${UUID.randomUUID()}")) }
+        }
+    }
+
+    @Test
+    fun `criterion 6 - a score that is not an Int is invalid_cursor, a negative one is accepted`() {
+        post("post a")
+        val url = { text: String -> Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray()) }
+        for (score in listOf("abc", "99999999999", "1.5", "")) {
+            assertRefused(400, "invalid_cursor") { top(cursor = url("top:$score:${UUID.randomUUID()}")) }
+        }
+        assertEquals(0, top(cursor = url("top:-3:${UUID.randomUUID()}")).items.size)
+        assertEquals(1, top(cursor = url("top:3:${UUID.randomUUID()}")).items.size)
     }
 
     @Test

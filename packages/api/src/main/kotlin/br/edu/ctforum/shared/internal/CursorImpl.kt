@@ -33,7 +33,7 @@ class CursorImpl : Cursor {
         return DecodedCursor(fields.subList(1, fields.size - 1), UUID.fromString(id))
     }
 
-    private fun invalid() = ApiException(HttpStatus.BAD_REQUEST, "invalid_cursor", "The cursor is not valid.")
+    override fun invalid() = ApiException(HttpStatus.BAD_REQUEST, "invalid_cursor", "The cursor is not valid.")
 
     private fun tag(kind: Enum<*>) = kind.name.lowercase()
 

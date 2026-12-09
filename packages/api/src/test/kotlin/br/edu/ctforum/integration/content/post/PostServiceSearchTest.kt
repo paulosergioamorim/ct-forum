@@ -193,9 +193,11 @@ class PostServiceSearchTest {
 
         for (bad in listOf(0, 51)) assertRefused(400, "validation_failed") { search(word, limit = bad) }
         val url = { value: String -> Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray()) }
-        for (bad in listOf("%%%", url("x:${UUID.randomUUID()}"), url(UUID.randomUUID().toString()))) {
-            assertRefused(400, "invalid_cursor") { search(word, cursor = bad) }
-        }
+        val id = UUID.randomUUID()
+        val bad =
+            listOf("%%%", url("x:$id"), url("$id"), url("top:3:$id"), url("hot:1.0:$id"), url("search:Infinity:$id"), url("search:NaN:$id"))
+        for (cursor in bad) assertRefused(400, "invalid_cursor") { search(word, cursor = cursor) }
+        search(word, cursor = url("search:1.5E-7:$id"))
     }
 
     @Test
