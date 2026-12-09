@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-08 - user: "aprovado, implementa"
 **Settled mid-build:** none
-**Review:** <not yet sent>
+**Review:** sent at c8ff807
 **Fix pass:** <not yet made>
 
 ## Problem
