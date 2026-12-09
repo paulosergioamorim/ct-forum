@@ -13,13 +13,10 @@ import java.time.Instant
 import java.util.UUID
 
 interface PostRepository : JpaRepository<Post, UUID> {
-    /** Feed `new`, first page: ids are UUID v7, so `id DESC` is newest first (plan door 2). Backed by `post_category_new_idx`. */
-    fun findByCategoryIdAndStatusOrderByIdDesc(
-        categoryId: UUID,
-        status: ContentStatus,
-        page: Pageable,
-    ): Slice<Post>
-
+    /**
+     * Feed `new` after the id of the last item sent; the first page passes an id larger than any post's. Ids are UUID v7, so
+     * `id DESC` is newest first (plan door 2). Backed by `post_category_new_idx`.
+     */
     fun findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(
         categoryId: UUID,
         status: ContentStatus,
@@ -101,12 +98,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("postIds") postIds: Collection<UUID>,
     ): List<Array<Any>>
 
-    /** The feed over every category, `new`, first page. */
-    fun findByStatusOrderByIdDesc(
-        status: ContentStatus,
-        page: Pageable,
-    ): Slice<Post>
-
+    /** The feed over every category, `new`, after the id of the last item sent. */
     fun findByStatusAndIdLessThanOrderByIdDesc(
         status: ContentStatus,
         before: UUID,

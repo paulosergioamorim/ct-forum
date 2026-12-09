@@ -216,13 +216,9 @@ class PostServiceImpl(
         cursor: String?,
         page: Pageable,
     ): Slice<Post> {
-        val before = cursor?.let { cursors.decode(it, FeedSort.NEW, values = 0).id }
-        return when {
-            categoryId == null && before == null -> posts.findByStatusOrderByIdDesc(ContentStatus.ACTIVE, page)
-            categoryId == null -> posts.findByStatusAndIdLessThanOrderByIdDesc(ContentStatus.ACTIVE, requireNotNull(before), page)
-            before == null -> posts.findByCategoryIdAndStatusOrderByIdDesc(categoryId, ContentStatus.ACTIVE, page)
-            else -> posts.findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(categoryId, ContentStatus.ACTIVE, before, page)
-        }
+        val before = cursor?.let { cursors.decode(it, FeedSort.NEW, values = 0).id } ?: FIRST_PAGE_ID
+        if (categoryId == null) return posts.findByStatusAndIdLessThanOrderByIdDesc(ContentStatus.ACTIVE, before, page)
+        return posts.findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(categoryId, ContentStatus.ACTIVE, before, page)
     }
 
     /** Score descending, then newest first, inside the period (criterion 21); `month` is 30 days. */
@@ -392,6 +388,8 @@ class PostServiceImpl(
     private fun AttachmentDto.toResponse() = PostAttachmentResponse(id, fileName, contentType, size, url, urlExpiresAt)
 }
 
+/** The keyset of a first page: larger than the id of any post, as in the notifications and the report queue. */
+private val FIRST_PAGE_ID = UUID(-1L, -1L)
 private const val MIN_QUERY = 2
 private const val MAX_QUERY = 100
 private val PERIODS = setOf("day", "week", "month", "all")
