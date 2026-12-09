@@ -46,4 +46,19 @@ class PostFeedPlanTest {
         assertContains(plan, "post_category_new_idx")
         assertFalse(plan.contains("Sort"), plan)
     }
+
+    @Test
+    fun `criterion 8 - the first page of the top feed of a category reads post_category_top_idx without a sort`() {
+        val plan =
+            planOf(
+                """
+                SELECT * FROM post
+                WHERE category_id = '$category' AND status = 'ACTIVE' AND created_at >= now()
+                    AND (score < ${Int.MAX_VALUE} OR (score = ${Int.MAX_VALUE} AND id < '${UUID(-1L, -1L)}'))
+                ORDER BY score DESC, id DESC LIMIT 21
+                """,
+            )
+        assertContains(plan, "post_category_top_idx")
+        assertFalse(plan.contains("Sort"), plan)
+    }
 }

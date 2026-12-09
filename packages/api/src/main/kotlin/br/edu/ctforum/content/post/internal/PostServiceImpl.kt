@@ -229,13 +229,9 @@ class PostServiceImpl(
         page: Pageable,
     ): Slice<Post> {
         val since = PERIOD_DAYS[period]?.let { clock.instant().minus(it, ChronoUnit.DAYS) } ?: Instant.EPOCH
-        val after = cursor?.let(::decodeTop)
-        return when {
-            categoryId == null && after == null -> posts.findTopOfAll(ContentStatus.ACTIVE, since, page)
-            categoryId == null -> posts.findTopOfAllAfter(ContentStatus.ACTIVE, since, requireNotNull(after).first, after.second, page)
-            after == null -> posts.findTop(categoryId, ContentStatus.ACTIVE, since, page)
-            else -> posts.findTopAfter(categoryId, ContentStatus.ACTIVE, since, after.first, after.second, page)
-        }
+        val (score, id) = cursor?.let(::decodeTop) ?: (Int.MAX_VALUE to FIRST_PAGE_ID)
+        if (categoryId == null) return posts.findTopOfAllAfter(ContentStatus.ACTIVE, since, score, id, page)
+        return posts.findTopAfter(categoryId, ContentStatus.ACTIVE, since, score, id, page)
     }
 
     /** `hot_rank` descending, then newest first (AD-045); `period` does not apply. */

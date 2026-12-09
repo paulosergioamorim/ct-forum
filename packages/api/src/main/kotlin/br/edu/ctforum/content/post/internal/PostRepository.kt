@@ -24,22 +24,10 @@ interface PostRepository : JpaRepository<Post, UUID> {
         page: Pageable,
     ): Slice<Post>
 
-    /** Feed `top`, first page: score then id, only posts created at or after [since] (criterion 21). Backed by `post_category_top_idx`. */
-    @Query(
-        """
-            SELECT p FROM Post p
-            WHERE p.categoryId = :category AND p.status = :status AND p.createdAt >= :since
-            ORDER BY p.score DESC, p.id DESC
-        """,
-    )
-    fun findTop(
-        @Param("category") categoryId: UUID,
-        @Param("status") status: ContentStatus,
-        @Param("since") since: Instant,
-        page: Pageable,
-    ): Slice<Post>
-
-    /** Feed `top` after the keyset `(score, id)` of the last item sent. */
+    /**
+     * Feed `top` after the keyset `(score, id)` of the last item sent; the first page passes a keyset larger than any
+     * post's. Backed by `post_category_top_idx`.
+     */
     @Query(
         """
             SELECT p FROM Post p
@@ -105,20 +93,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
         page: Pageable,
     ): Slice<Post>
 
-    /** The feed over every category, `top`, first page. */
-    @Query(
-        """
-            SELECT p FROM Post p
-            WHERE p.status = :status AND p.createdAt >= :since
-            ORDER BY p.score DESC, p.id DESC
-        """,
-    )
-    fun findTopOfAll(
-        @Param("status") status: ContentStatus,
-        @Param("since") since: Instant,
-        page: Pageable,
-    ): Slice<Post>
-
+    /** The feed over every category, `top`, after the keyset `(score, id)` of the last item sent. */
     @Query(
         """
             SELECT p FROM Post p
