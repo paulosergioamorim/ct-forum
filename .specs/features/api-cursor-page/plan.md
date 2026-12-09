@@ -3,7 +3,7 @@
 **Approved**: 2026-12-08 - user: "aprovado, implementa"
 **Settled mid-build:** none
 **Review:** sent at 2b12e7e
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - added the missing exact-fit tests: the search (6 hits, limit 3, no cursor on the second page) and the report queue, OPEN and RESOLVED (an even total ends on a full page of two and the walk stops). Kept as is, with reason: the default 20 is asserted on `limitOf` alone, because every service passes `limit` straight to it and a 21-row fixture per list costs more than the line it guards; `nextCursor` is `<R : Any>` because `Slice<T : Any>` requires it, so the plan's `<R>` does not compile
 
 ## Problem
 

@@ -211,6 +211,19 @@ class PostServiceSearchTest {
     }
 
     @Test
+    fun `criterion 12 - a page that ends exactly on the last hit has no next cursor`() {
+        val cat = content.category()
+        val word = token()
+        repeat(6) { publish(cat, "Texto $word") }
+        val first = search(word, cat, limit = 3)
+        assertEquals(3, first.items.size)
+        val second = search(word, cat, first.nextCursor, 3)
+        assertEquals(3, second.items.size)
+        assertNull(second.nextCursor)
+        assertNull(search(word, cat, limit = 6).nextCursor)
+    }
+
+    @Test
     fun `criterion 13 - no match is 200 with an empty page`() {
         val page = search(token())
         assertEquals(emptyList(), page.items)

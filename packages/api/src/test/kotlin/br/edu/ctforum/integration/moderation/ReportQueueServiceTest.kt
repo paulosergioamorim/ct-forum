@@ -263,6 +263,34 @@ class ReportQueueServiceTest {
         assertEquals(paged.size, paged.toSet().size)
     }
 
+    /** Every page of a queue read two cases at a time, in order. */
+    private fun pagesOfTwo(status: String): List<List<UUID>> {
+        val pages = mutableListOf<List<UUID>>()
+        var cursor: String? = null
+        do {
+            val page = queue.list(CaseStatus.parse(status), cursor, 2)
+            pages += page.items.map { it.id }
+            cursor = page.nextCursor
+        } while (cursor != null)
+        return pages
+    }
+
+    @Test
+    fun `criterion 47 - a page that ends exactly on the last open case has no next cursor`() {
+        if (walk("OPEN").size % 2 == 1) reportedPost("SPAM")
+        val pages = pagesOfTwo("OPEN")
+        assertTrue(pages.dropLast(1).all { it.size == 2 }, "every page but the last is full")
+        assertEquals(2, pages.last().size, "an even total ends on a full page, and the walk still stops there")
+    }
+
+    @Test
+    fun `criterion 47 - a page that ends exactly on the last resolved case has no next cursor`() {
+        if (walk("RESOLVED").size % 2 == 1) resolve(caseOf(reportedPost("SPAM")), ReportOutcome.DISMISSED)
+        val pages = pagesOfTwo("RESOLVED")
+        assertTrue(pages.dropLast(1).all { it.size == 2 }, "every page but the last is full")
+        assertEquals(2, pages.last().size, "an even total ends on a full page, and the walk still stops there")
+    }
+
     @Test
     fun `criterion 47 - the service refuses a limit outside 1 to 50 and a malformed cursor`() {
         for (bad in listOf(0, 51)) assertRefused(400, "validation_failed") { queue.list(CaseStatus.OPEN, null, bad) }
