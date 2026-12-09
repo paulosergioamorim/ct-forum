@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-09 - user: "aprovado, implementa"
 **Settled mid-build:** none
-**Review:** <written when the review is sent>
+**Review:** sent at 33ebad0
 **Fix pass:** <written when the fix pass is made>
 
 ## Problem
