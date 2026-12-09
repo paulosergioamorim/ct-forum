@@ -240,13 +240,9 @@ class PostServiceImpl(
         cursor: String?,
         page: Pageable,
     ): Slice<Post> {
-        val after = cursor?.let { decodeRank(it, FeedSort.HOT) }
-        return when {
-            categoryId == null && after == null -> posts.findHotOfAll(ContentStatus.ACTIVE, page)
-            categoryId == null -> posts.findHotOfAllAfter(ContentStatus.ACTIVE, requireNotNull(after).first, after.second, page)
-            after == null -> posts.findHot(categoryId, ContentStatus.ACTIVE, page)
-            else -> posts.findHotAfter(categoryId, ContentStatus.ACTIVE, after.first, after.second, page)
-        }
+        val (rank, id) = cursor?.let { decodeRank(it, FeedSort.HOT) } ?: (Double.MAX_VALUE to FIRST_PAGE_ID)
+        if (categoryId == null) return posts.findHotOfAllAfter(ContentStatus.ACTIVE, rank, id, page)
+        return posts.findHotAfter(categoryId, ContentStatus.ACTIVE, rank, id, page)
     }
 
     private fun decodeTop(cursor: String): Pair<Int, UUID> {

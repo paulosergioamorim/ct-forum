@@ -45,21 +45,10 @@ interface PostRepository : JpaRepository<Post, UUID> {
         page: Pageable,
     ): Slice<Post>
 
-    /** Feed `hot`, first page: `hot_rank` then id (AD-045). Backed by `post_category_hot_idx`. */
-    @Query(
-        """
-            SELECT p FROM Post p
-            WHERE p.categoryId = :category AND p.status = :status
-            ORDER BY p.hotRank DESC, p.id DESC
-        """,
-    )
-    fun findHot(
-        @Param("category") categoryId: UUID,
-        @Param("status") status: ContentStatus,
-        page: Pageable,
-    ): Slice<Post>
-
-    /** Feed `hot` after the keyset `(hot_rank, id)` of the last item sent. */
+    /**
+     * Feed `hot` after the keyset `(hot_rank, id)` of the last item sent; the first page passes a keyset larger than
+     * any post's (AD-045). Backed by `post_category_hot_idx`.
+     */
     @Query(
         """
             SELECT p FROM Post p
@@ -110,13 +99,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
         page: Pageable,
     ): Slice<Post>
 
-    /** The feed over every category, `hot`, first page. */
-    @Query("SELECT p FROM Post p WHERE p.status = :status ORDER BY p.hotRank DESC, p.id DESC")
-    fun findHotOfAll(
-        @Param("status") status: ContentStatus,
-        page: Pageable,
-    ): Slice<Post>
-
+    /** The feed over every category, `hot`, after the keyset `(hot_rank, id)` of the last item sent. */
     @Query(
         """
             SELECT p FROM Post p
