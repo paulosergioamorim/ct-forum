@@ -3,7 +3,7 @@
 **Approved**: 2026-12-09 - user: "aprovado, implementa"
 **Settled mid-build:** none
 **Review:** sent at 33ebad0
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - added tests that page the all-categories top (ties, negative score, day period) and hot feeds (review point 2); kept the hand-written EXPLAIN SQL of PostFeedPlanTest (point 1): Hibernate's generated text is not reachable from a test without coupling to it, and the keyset predicate is the same as every later page; the 5-post and 4-post paging examples stay covered by the 45/20 and 20/20 tests (point 3)
 
 ## Problem
 

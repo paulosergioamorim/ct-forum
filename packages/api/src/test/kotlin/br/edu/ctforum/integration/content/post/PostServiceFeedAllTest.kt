@@ -91,6 +91,57 @@ class PostServiceFeedAllTest {
         assertRefused(400, "invalid_cursor") { all(cursor = "not-a-cursor") }
     }
 
+    private fun every(
+        sort: FeedSort,
+        period: String = "all",
+    ): List<UUID> {
+        val ids = mutableListOf<UUID>()
+        var cursor: String? = null
+        do {
+            val page = all(sort, period, cursor, limit = 3)
+            ids += page.items.map { it.id }
+            cursor = page.nextCursor
+        } while (cursor != null)
+        return ids
+    }
+
+    @Test
+    fun `criteria 5 and 6 - top without a category pages by score then newest first and day keeps 24 hours`() {
+        val first = content.category()
+        val second = content.category()
+        val high = content.publish(first, "alto")
+        val tieOld = content.publish(second, "empate velho")
+        val tieNew = content.publish(first, "empate novo")
+        val zero = content.publish(second, "zero")
+        val negative = content.publish(first, "negativo")
+        val old = content.publish(second, "velho")
+        jdbc.update("UPDATE post SET score = 9 WHERE id = ?", high)
+        jdbc.update("UPDATE post SET score = 5 WHERE id IN (?, ?)", tieOld, tieNew)
+        jdbc.update("UPDATE post SET score = -2 WHERE id = ?", negative)
+        jdbc.update("UPDATE post SET score = 7, created_at = now() - interval '2 days' WHERE id = ?", old)
+        val mine = setOf(high, tieOld, tieNew, zero, negative, old)
+
+        assertEquals(listOf(high, old, tieNew, tieOld, zero, negative), every(FeedSort.TOP).filter { it in mine })
+        assertEquals(listOf(high, tieNew, tieOld, zero, negative), every(FeedSort.TOP, "day").filter { it in mine })
+    }
+
+    @Test
+    fun `criteria 9 and 10 - hot without a category pages by hot_rank then newest first`() {
+        val first = content.category()
+        val second = content.category()
+        val low = content.publish(first, "baixo")
+        val tieOld = content.publish(second, "empate velho")
+        val tieNew = content.publish(first, "empate novo")
+        val high = content.publish(second, "alto")
+        // hot_rank is generated from score and created_at (AD-045): the same score, so the age orders them.
+        jdbc.update("UPDATE post SET created_at = TIMESTAMPTZ '2026-06-01 00:00:00+00' WHERE id = ?", high)
+        jdbc.update("UPDATE post SET created_at = TIMESTAMPTZ '2026-03-01 00:00:00+00' WHERE id IN (?, ?)", tieOld, tieNew)
+        jdbc.update("UPDATE post SET created_at = TIMESTAMPTZ '2026-02-01 00:00:00+00' WHERE id = ?", low)
+        val mine = setOf(low, tieOld, tieNew, high)
+
+        assertEquals(listOf(high, tieNew, tieOld, low), every(FeedSort.HOT).filter { it in mine })
+    }
+
     @Test
     fun `criterion 2 - with a category the answer is that of the category feed and an unknown one is category_not_found`() {
         val category = content.category()
