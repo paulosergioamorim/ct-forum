@@ -18,9 +18,13 @@ import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.Cursor
+import br.edu.ctforum.shared.CursorPage
 import br.edu.ctforum.shared.DomainEvents
+import br.edu.ctforum.shared.limitOf
+import br.edu.ctforum.shared.nextCursor
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
@@ -178,42 +182,40 @@ class PostServiceImpl(
         sort: FeedSort,
         period: String,
         cursor: String?,
-        limit: Int,
-    ): FeedPage {
-        if (limit !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
+        limit: Int?,
+    ): CursorPage<PostSummary> {
+        val size = limitOf(limit)
         if (period !in PERIODS) throw validation("period must be one of ${PERIODS.joinToString()}.")
         categoryId?.let { categories.requireExists(it) }
-        val page = PageRequest.ofSize(limit + 1)
+        val page = PageRequest.ofSize(size)
         val found =
             when (sort) {
                 FeedSort.NEW -> findNew(categoryId, cursor, page)
                 FeedSort.TOP -> findTop(categoryId, period, cursor, page)
                 FeedSort.HOT -> findHot(categoryId, cursor, page)
             }
-        val items = found.take(limit)
+        val items = found.content
         val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
         val mine = myVotes(viewerSub, items)
         val ids = items.map { it.getId() }
         val commentCounts = posts.countCommentsOf(ids).associate { (post, count) -> post as UUID to (count as Long).toInt() }
         val attachmentCounts = attachments.countsOfPosts(ids)
-        return FeedPage(
-            items =
-                items.map {
-                    it.toResponse(authors, mine[it.id] ?: 0).toSummary(
-                        commentCount = commentCounts[it.getId()] ?: 0,
-                        attachmentCount = attachmentCounts[it.getId()] ?: 0,
-                        preview = if (policy.isVisible(it.status)) markdown.preview(markdown.plainText(it.body)) else "",
-                    )
-                },
-            nextCursor = if (found.size > limit) nextCursor(sort, items.last()) else null,
-        )
+        val summaries =
+            items.map {
+                it.toResponse(authors, mine[it.id] ?: 0).toSummary(
+                    commentCount = commentCounts[it.getId()] ?: 0,
+                    attachmentCount = attachmentCounts[it.getId()] ?: 0,
+                    preview = if (policy.isVisible(it.status)) markdown.preview(markdown.plainText(it.body)) else "",
+                )
+            }
+        return CursorPage(summaries, found.nextCursor { cursorOf(sort, it) })
     }
 
     private fun findNew(
         categoryId: UUID?,
         cursor: String?,
         page: Pageable,
-    ): List<Post> {
+    ): Slice<Post> {
         val before = cursor?.let { cursors.decode(it, FeedSort.NEW, values = 0).id }
         return when {
             categoryId == null && before == null -> posts.findByStatusOrderByIdDesc(ContentStatus.ACTIVE, page)
@@ -229,7 +231,7 @@ class PostServiceImpl(
         period: String,
         cursor: String?,
         page: Pageable,
-    ): List<Post> {
+    ): Slice<Post> {
         val since = PERIOD_DAYS[period]?.let { clock.instant().minus(it, ChronoUnit.DAYS) } ?: Instant.EPOCH
         val after = cursor?.let(::decodeTop)
         return when {
@@ -245,7 +247,7 @@ class PostServiceImpl(
         categoryId: UUID?,
         cursor: String?,
         page: Pageable,
-    ): List<Post> {
+    ): Slice<Post> {
         val after = cursor?.let { decodeRank(it, FeedSort.HOT) }
         return when {
             categoryId == null && after == null -> posts.findHotOfAll(ContentStatus.ACTIVE, page)
@@ -270,7 +272,7 @@ class PostServiceImpl(
         return rank to id
     }
 
-    private fun nextCursor(
+    private fun cursorOf(
         sort: FeedSort,
         last: Post,
     ): String =
@@ -290,32 +292,29 @@ class PostServiceImpl(
         categoryId: UUID?,
         cursor: String?,
         limit: Int?,
-    ): SearchPage {
+    ): CursorPage<SearchResult> {
         val text = q?.trim().orEmpty()
         if (text.length !in MIN_QUERY..MAX_QUERY) throw validation("q must have $MIN_QUERY to $MAX_QUERY characters.")
-        val size = limit ?: DEFAULT_LIMIT
-        if (size !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
+        val size = limitOf(limit)
         val after = cursor?.let { decodeRank(it, SearchCursor.SEARCH) }
         categoryId?.let(categories::requireExists)
-        val found = posts.search(text, categoryId, after?.first ?: Double.MAX_VALUE, after?.second ?: UUID(0, 0), size + 1)
-        val items = found.take(size)
+        val found = posts.search(text, categoryId, after?.first ?: Double.MAX_VALUE, after?.second ?: UUID(0, 0), PageRequest.ofSize(size))
+        val items = found.content
         val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
-        return SearchPage(
-            items =
-                items.map {
-                    SearchResult(
-                        it.id,
-                        it.title,
-                        it.categoryId,
-                        authors[it.authorSub]?.let { a ->
-                            AuthorResponse(a.sub, a.nickname)
-                        },
-                        it.score,
-                        it.createdAt,
-                    )
-                },
-            nextCursor = if (found.size > size) cursors.encode(SearchCursor.SEARCH, items.last().rank, items.last().id) else null,
-        )
+        val results =
+            items.map {
+                SearchResult(
+                    it.id,
+                    it.title,
+                    it.categoryId,
+                    authors[it.authorSub]?.let { a ->
+                        AuthorResponse(a.sub, a.nickname)
+                    },
+                    it.score,
+                    it.createdAt,
+                )
+            }
+        return CursorPage(results, found.nextCursor { cursors.encode(SearchCursor.SEARCH, it.rank, it.id) })
     }
 
     @Transactional
@@ -393,8 +392,6 @@ class PostServiceImpl(
     private fun AttachmentDto.toResponse() = PostAttachmentResponse(id, fileName, contentType, size, url, urlExpiresAt)
 }
 
-private const val MAX_LIMIT = 50
-private const val DEFAULT_LIMIT = 20
 private const val MIN_QUERY = 2
 private const val MAX_QUERY = 100
 private val PERIODS = setOf("day", "week", "month", "all")

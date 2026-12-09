@@ -4,6 +4,7 @@ import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.BODY_FORMAT
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.MarkdownSource
+import br.edu.ctforum.shared.CursorPage
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
@@ -78,12 +79,6 @@ data class PostSummary(
     val preview: String,
 )
 
-/** [nextCursor] is null on the last page. */
-data class FeedPage(
-    val items: List<PostSummary>,
-    val nextCursor: String?,
-)
-
 /** A search hit; only `ACTIVE` posts are searched, so `author` is always present. */
 data class SearchResult(
     val id: UUID,
@@ -92,12 +87,6 @@ data class SearchResult(
     val author: AuthorResponse?,
     val score: Int,
     val createdAt: Instant,
-)
-
-/** [nextCursor] is null on the last page. */
-data class SearchPage(
-    val items: List<SearchResult>,
-    val nextCursor: String?,
 )
 
 /** Text is trimmed before the length rules apply; the body keeps the indentation of its first line ([MarkdownSource]). */
@@ -193,7 +182,7 @@ class PostController(
         @RequestParam(required = false) cursor: String?,
         @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
-    ): FeedPage = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), period ?: "week", cursor, limit ?: 20)
+    ): CursorPage<PostSummary> = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), period ?: "week", cursor, limit)
 
     @GetMapping("/posts/search", produces = ["application/json"])
     @Operation(operationId = "searchPosts", tags = ["posts"])
@@ -207,7 +196,7 @@ class PostController(
         @RequestParam(required = false) cursor: String?,
         @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
-    ): SearchPage = posts.search(q, categoryId, cursor, limit)
+    ): CursorPage<SearchResult> = posts.search(q, categoryId, cursor, limit)
 
     @GetMapping("/posts/{id}", produces = ["application/json"])
     @Operation(operationId = "getPost", tags = ["posts"])

@@ -3,6 +3,7 @@ package br.edu.ctforum.content.post.internal
 import br.edu.ctforum.content.ContentStatus
 import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
@@ -17,14 +18,14 @@ interface PostRepository : JpaRepository<Post, UUID> {
         categoryId: UUID,
         status: ContentStatus,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     fun findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(
         categoryId: UUID,
         status: ContentStatus,
         before: UUID,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     /** Feed `top`, first page: score then id, only posts created at or after [since] (criterion 21). Backed by `post_category_top_idx`. */
     @Query(
@@ -39,7 +40,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("status") status: ContentStatus,
         @Param("since") since: Instant,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     /** Feed `top` after the keyset `(score, id)` of the last item sent. */
     @Query(
@@ -57,7 +58,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("score") score: Int,
         @Param("id") id: UUID,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     /** Feed `hot`, first page: `hot_rank` then id (AD-045). Backed by `post_category_hot_idx`. */
     @Query(
@@ -71,7 +72,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("category") categoryId: UUID,
         @Param("status") status: ContentStatus,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     /** Feed `hot` after the keyset `(hot_rank, id)` of the last item sent. */
     @Query(
@@ -88,7 +89,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("rank") rank: Double,
         @Param("id") id: UUID,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     /**
      * `[post id, count]` of the comments of each post in [postIds], in any state: the ones its tree shows. A read only
@@ -104,13 +105,13 @@ interface PostRepository : JpaRepository<Post, UUID> {
     fun findByStatusOrderByIdDesc(
         status: ContentStatus,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     fun findByStatusAndIdLessThanOrderByIdDesc(
         status: ContentStatus,
         before: UUID,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     /** The feed over every category, `top`, first page. */
     @Query(
@@ -124,7 +125,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("status") status: ContentStatus,
         @Param("since") since: Instant,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     @Query(
         """
@@ -140,14 +141,14 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("score") score: Int,
         @Param("id") id: UUID,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     /** The feed over every category, `hot`, first page. */
     @Query("SELECT p FROM Post p WHERE p.status = :status ORDER BY p.hotRank DESC, p.id DESC")
     fun findHotOfAll(
         @Param("status") status: ContentStatus,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     @Query(
         """
@@ -161,7 +162,7 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("rank") rank: Double,
         @Param("id") id: UUID,
         page: Pageable,
-    ): List<Post>
+    ): Slice<Post>
 
     /** Every post of this author, in any state, oldest first. */
     fun findByAuthorSubOrderById(authorSub: UUID): List<Post>
@@ -231,7 +232,6 @@ interface PostRepository : JpaRepository<Post, UUID> {
             ) s
             WHERE s.rank < :rank OR (s.rank = :rank AND s.id < :id)
             ORDER BY s.rank DESC, s.id DESC
-            LIMIT :limit
         """,
         nativeQuery = true,
     )
@@ -240,8 +240,8 @@ interface PostRepository : JpaRepository<Post, UUID> {
         @Param("category") categoryId: UUID?,
         @Param("rank") rank: Double,
         @Param("id") id: UUID,
-        @Param("limit") limit: Int,
-    ): List<SearchHit>
+        page: Pageable,
+    ): Slice<SearchHit>
 
     /** The `ACTIVE` posts of these authors become deleted by them. */
     @Modifying

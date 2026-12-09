@@ -2,8 +2,9 @@ package br.edu.ctforum.integration.content.post
 
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
-import br.edu.ctforum.content.post.internal.SearchPage
+import br.edu.ctforum.content.post.internal.SearchResult
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.shared.CursorPage
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -66,7 +67,7 @@ class PostServiceSearchTest {
         limit: Int? = null,
     ) = posts.search(q, category, cursor, limit)
 
-    private fun SearchPage.ids() = items.map { it.id }
+    private fun CursorPage<SearchResult>.ids() = items.map { it.id }
 
     @Test
     fun `criterion 7 - stems match, other words do not, and the hit has the documented shape`() {

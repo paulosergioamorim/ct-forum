@@ -3162,7 +3162,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/FeedPage"
+                  "$ref" : "#/components/schemas/CursorPagePostSummary"
                 }
               }
             }
@@ -3278,7 +3278,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SearchPage"
+                  "$ref" : "#/components/schemas/CursorPageSearchResult"
                 }
               }
             }
@@ -4350,7 +4350,7 @@
           }
         }
       },
-      "FeedPage" : {
+      "CursorPagePostSummary" : {
         "type" : "object",
         "properties" : {
           "items" : {
@@ -4435,7 +4435,7 @@
         },
         "required" : [ "items", "nextCursor" ]
       },
-      "SearchPage" : {
+      "CursorPageSearchResult" : {
         "type" : "object",
         "properties" : {
           "items" : {

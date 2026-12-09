@@ -339,7 +339,7 @@ class OpenApiContractTest {
             property: String,
         ) = schemas[schema]["properties"][property].admitsNull()
         assertTrue(nullable("PostResponse", "title") && nullable("PostResponse", "author"))
-        assertTrue(nullable("FeedPage", "nextCursor"))
+        assertTrue(nullable("CursorPagePostSummary", "nextCursor"))
         assertTrue(!nullable("CommentResponse", "replies"))
         assertTrue(!nullable("PostResponse", "id"))
         val resolution = schemas["ReportCaseResponse"]["properties"]["resolution"]

@@ -1,11 +1,12 @@
 package br.edu.ctforum.integration.content.post
 
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
-import br.edu.ctforum.content.post.internal.FeedPage
 import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
+import br.edu.ctforum.content.post.internal.PostSummary
 import br.edu.ctforum.content.post.internal.PostVoteService
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.shared.CursorPage
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -56,7 +57,7 @@ class PostServiceFeedTopTest {
         viewer: UUID = reader,
     ) = posts.feed(categoryId, viewer, sort, period, cursor, limit)
 
-    private fun FeedPage.ids() = items.map { it.id }
+    private fun CursorPage<PostSummary>.ids() = items.map { it.id }
 
     private fun top(
         period: String = "week",
