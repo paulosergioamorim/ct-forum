@@ -8,7 +8,7 @@ import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.shared.ApiException
-import br.edu.ctforum.shared.IdCursor
+import br.edu.ctforum.shared.Cursor
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -33,7 +33,7 @@ class NotificationService(
     private val comments: CommentService,
     private val profiles: ProfileService,
     private val clock: Clock,
-    private val cursors: IdCursor,
+    private val cursors: Cursor,
     private val markdown: Markdown,
 ) {
     /**
@@ -89,7 +89,7 @@ class NotificationService(
         if (size !in 1..MAX_LIMIT) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
         }
-        val before = cursor?.let(cursors::decode) ?: START
+        val before = cursor?.let { cursors.decode(it, NotificationCursor.NOTIFICATIONS, values = 0).id } ?: START
         val page = PageRequest.ofSize(size + 1)
         val found =
             if (unread) {
@@ -98,7 +98,16 @@ class NotificationService(
                 notifications.findByRecipientSubAndIdLessThanOrderByIdDesc(recipientSub, before, page)
             }
         val items = found.take(size)
-        return NotificationPage(toResponses(items), if (found.size > size) cursors.encode(items.last().id) else null)
+        return NotificationPage(
+            toResponses(items),
+            if (found.size >
+                size
+            ) {
+                cursors.encode(NotificationCursor.NOTIFICATIONS, items.last().id)
+            } else {
+                null
+            },
+        )
     }
 
     /** Every unread one counts, whatever the state of its source (criterion 28). */
@@ -169,6 +178,9 @@ class NotificationService(
         val START: UUID = UUID(-1L, -1L)
     }
 }
+
+/** The kind of the cursor of the notifications of a user. */
+enum class NotificationCursor { NOTIFICATIONS, }
 
 /** What a `REPLY` answers. */
 enum class ReplyTarget { POST, COMMENT }

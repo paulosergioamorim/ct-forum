@@ -116,8 +116,10 @@ class NotificationControllerTest : NotificationFixture() {
         val me = user()
         for (bad in listOf("0", "51", "-1", "abc")) list(me, "?limit=$bad").isProblem(400, "validation_failed")
         list(me, "?limit=50").andExpect { status { isOk() } }
-        val notAnId = Base64.getUrlEncoder().withoutPadding().encodeToString("garbage".toByteArray())
-        for (bad in listOf("abc!!", "", notAnId)) list(me, "?cursor=$bad").isProblem(400, "invalid_cursor")
+        val url = { text: String -> Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray()) }
+        val id = UUID.randomUUID()
+        val bad = listOf("abc!!", "", url("garbage"), url("$id"), url("comments:$id"), url("top:3:$id"))
+        for (cursor in bad) list(me, "?cursor=$cursor").isProblem(400, "invalid_cursor")
     }
 
     @Test

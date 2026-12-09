@@ -16,8 +16,8 @@ import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.Cursor
 import br.edu.ctforum.shared.DomainEvents
-import br.edu.ctforum.shared.IdCursor
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -36,7 +36,7 @@ class CommentServiceImpl(
     private val profiles: ProfileService,
     private val votes: CommentVoteRepository,
     private val clock: Clock,
-    private val cursors: IdCursor,
+    private val cursors: Cursor,
     private val events: DomainEvents,
     private val mentions: Mentions,
     private val markdown: Markdown,
@@ -86,7 +86,7 @@ class CommentServiceImpl(
         if (size !in 1..MAX_LIMIT) {
             throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
         }
-        val after = cursor?.let(cursors::decode) ?: START
+        val after = cursor?.let { cursors.decode(it, CommentCursor.COMMENTS, values = 0).id } ?: START
         if (!posts.exists(postId)) throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
 
         val fetched = comments.findByPostIdAndParentIdIsNullAndIdGreaterThanOrderById(postId, after, PageRequest.ofSize(size + 1))
@@ -100,7 +100,16 @@ class CommentServiceImpl(
         fun build(comment: Comment): CommentResponse =
             comment.toResponse(authors, mine[comment.getId()] ?: 0, childrenOf[comment.getId()].orEmpty().map(::build))
 
-        return CommentPageResponse(roots.map(::build), if (fetched.size > size) cursors.encode(roots.last().getId()) else null)
+        return CommentPageResponse(
+            roots.map(::build),
+            if (fetched.size >
+                size
+            ) {
+                cursors.encode(CommentCursor.COMMENTS, roots.last().getId())
+            } else {
+                null
+            },
+        )
     }
 
     /** The post of a comment, for the course restriction on votes (404 `comment_not_found` when absent). */
@@ -267,3 +276,6 @@ class CommentServiceImpl(
         val START: UUID = UUID(0, 0)
     }
 }
+
+/** The kind of the cursor of the roots of a post. */
+enum class CommentCursor { COMMENTS, }

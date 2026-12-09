@@ -225,8 +225,10 @@ class CommentServiceTest {
     @Test
     fun `criterion 28 - a tampered cursor is 400 invalid_cursor`() {
         val postId = newPost()
-        val notUuid = Base64.getUrlEncoder().withoutPadding().encodeToString("hello".toByteArray())
-        for (cursor in listOf("%%%", "abc", notUuid, "")) {
+        val url = { text: String -> Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray()) }
+        val id = UUID.randomUUID()
+        val bad = listOf("%%%", "abc", url("hello"), "", url("$id"), url("notifications:$id"), url("top:3:$id"), url("comments:3:$id"))
+        for (cursor in bad) {
             assertRefused(400, "invalid_cursor") { page(postId, cursor) }
         }
     }
