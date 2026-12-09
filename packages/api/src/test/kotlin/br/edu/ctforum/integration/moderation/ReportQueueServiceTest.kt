@@ -277,6 +277,7 @@ class ReportQueueServiceTest {
 
     @Test
     fun `criterion 47 - a page that ends exactly on the last open case has no next cursor`() {
+        repeat(2) { reportedPost("SPAM") }
         if (walk("OPEN").size % 2 == 1) reportedPost("SPAM")
         val pages = pagesOfTwo("OPEN")
         assertTrue(pages.dropLast(1).all { it.size == 2 }, "every page but the last is full")
@@ -285,6 +286,7 @@ class ReportQueueServiceTest {
 
     @Test
     fun `criterion 47 - a page that ends exactly on the last resolved case has no next cursor`() {
+        repeat(2) { resolve(caseOf(reportedPost("SPAM")), ReportOutcome.DISMISSED) }
         if (walk("RESOLVED").size % 2 == 1) resolve(caseOf(reportedPost("SPAM")), ReportOutcome.DISMISSED)
         val pages = pagesOfTwo("RESOLVED")
         assertTrue(pages.dropLast(1).all { it.size == 2 }, "every page but the last is full")
