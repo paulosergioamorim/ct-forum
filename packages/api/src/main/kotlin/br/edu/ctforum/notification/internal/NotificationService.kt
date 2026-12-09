@@ -98,16 +98,8 @@ class NotificationService(
                 notifications.findByRecipientSubAndIdLessThanOrderByIdDesc(recipientSub, before, page)
             }
         val items = found.take(size)
-        return NotificationPage(
-            toResponses(items),
-            if (found.size >
-                size
-            ) {
-                cursors.encode(NotificationCursor.NOTIFICATIONS, items.last().id)
-            } else {
-                null
-            },
-        )
+        val nextCursor = if (found.size > size) cursors.encode(NotificationCursor.NOTIFICATIONS, items.last().id) else null
+        return NotificationPage(toResponses(items), nextCursor)
     }
 
     /** Every unread one counts, whatever the state of its source (criterion 28). */

@@ -100,16 +100,8 @@ class CommentServiceImpl(
         fun build(comment: Comment): CommentResponse =
             comment.toResponse(authors, mine[comment.getId()] ?: 0, childrenOf[comment.getId()].orEmpty().map(::build))
 
-        return CommentPageResponse(
-            roots.map(::build),
-            if (fetched.size >
-                size
-            ) {
-                cursors.encode(CommentCursor.COMMENTS, roots.last().getId())
-            } else {
-                null
-            },
-        )
+        val nextCursor = if (fetched.size > size) cursors.encode(CommentCursor.COMMENTS, roots.last().getId()) else null
+        return CommentPageResponse(roots.map(::build), nextCursor)
     }
 
     /** The post of a comment, for the course restriction on votes (404 `comment_not_found` when absent). */

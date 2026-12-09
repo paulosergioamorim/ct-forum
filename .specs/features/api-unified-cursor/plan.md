@@ -3,7 +3,7 @@
 **Approved**: 2026-12-08 - user: "aprovado, implementa"
 **Settled mid-build:** none
 **Review:** sent at c8ff807
-**Fix pass:** <not yet made>
+**Fix pass:** done - the cursor of the next page is a local `val` in `CommentServiceImpl` and `NotificationService` (the formatter had wrapped the inline `if`); the search test also refuses a `new:` cursor (criterion 5). Kept as is, with reason: `toIntOrNull`/`toDoubleOrNull` accept `+3` or `1.0f`, which decode to valid numbers and give a correct page, never a 500
 
 ## Problem
 
