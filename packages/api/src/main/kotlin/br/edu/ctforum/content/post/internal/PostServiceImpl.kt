@@ -228,7 +228,7 @@ class PostServiceImpl(
         cursor: String?,
         page: Pageable,
     ): List<Post> {
-        val since = PERIOD_DAYS[period]?.let { Instant.now().minus(it, ChronoUnit.DAYS) } ?: Instant.EPOCH
+        val since = PERIOD_DAYS[period]?.let { clock.instant().minus(it, ChronoUnit.DAYS) } ?: Instant.EPOCH
         val after = cursor?.let { FeedCursor.decodeTop(it) }
         return when {
             categoryId == null && after == null -> posts.findTopOfAll(ContentStatus.ACTIVE, since, page)

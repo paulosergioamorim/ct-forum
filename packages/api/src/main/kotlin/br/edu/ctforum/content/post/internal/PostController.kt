@@ -174,27 +174,6 @@ class PostController(
             request.attachmentIds.orEmpty(),
         )
 
-    @GetMapping("/categories/{categoryId}/posts", produces = ["application/json"])
-    @Operation(operationId = "listCategoryPosts", tags = ["posts"])
-    @ResponseStatus(HttpStatus.OK)
-    @ApiResponse(
-        responseCode = "400",
-        description = "Bad `limit`, `sort` or `period` (`validation_failed`) or a bad cursor (`invalid_cursor`)",
-    )
-    @ApiResponse(responseCode = "404", description = "Unknown category (code `category_not_found`)")
-    fun feed(
-        @PathVariable categoryId: UUID,
-        @AuthenticationPrincipal jwt: Jwt,
-        @Parameter(schema = Schema(allowableValues = ["new", "top", "hot"], defaultValue = "new"))
-        @RequestParam(required = false)
-        sort: String?,
-        @Parameter(schema = Schema(allowableValues = ["day", "week", "month", "all"], defaultValue = "week"))
-        @RequestParam(required = false) period: String?,
-        @RequestParam(required = false) cursor: String?,
-        @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
-        @RequestParam(required = false) limit: Int?,
-    ): FeedPage = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), period ?: "week", cursor, limit ?: 20)
-
     @GetMapping("/posts", produces = ["application/json"])
     @Operation(operationId = "listPosts", tags = ["posts"])
     @ResponseStatus(HttpStatus.OK)

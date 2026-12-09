@@ -105,7 +105,9 @@ class PostControllerTest {
             jsonPath("$.code") { value("validation_failed") }
         }
 
-    private fun feed(query: String = "") = mvc.get("/api/v1/categories/$categoryId/posts$query") { header("Authorization", reader) }
+    /** The feed of the test category; [query] starts with `?`, as for [listAll]. */
+    private fun feed(query: String = "") =
+        mvc.get("/api/v1/posts?categoryId=$categoryId${query.replaceFirst('?', '&')}") { header("Authorization", reader) }
 
     private fun ResultActionsDsl.isProblem(
         status: Int,
@@ -280,9 +282,9 @@ class PostControllerTest {
     @Test
     fun `criterion 18 - an unknown category is 404 category_not_found and no token is 401`() {
         mvc
-            .get("/api/v1/categories/${UUID.randomUUID()}/posts") { header("Authorization", reader) }
+            .get("/api/v1/posts?categoryId=${UUID.randomUUID()}") { header("Authorization", reader) }
             .isProblem(404, "category_not_found")
-        mvc.get("/api/v1/categories/$categoryId/posts").andExpect { status { isUnauthorized() } }
+        mvc.get("/api/v1/posts?categoryId=$categoryId").andExpect { status { isUnauthorized() } }
     }
 
     private fun listAll(query: String = "") = mvc.get("/api/v1/posts$query") { header("Authorization", reader) }

@@ -8,6 +8,7 @@ import br.edu.ctforum.shared.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
@@ -18,6 +19,7 @@ class ReportQueueService(
     private val postService: PostService,
     private val commentService: CommentService,
     private val actions: ModerationActionRepository,
+    private val clock: Clock,
 ) {
     /**
      * One page of cases (criteria 44-47, 56): the page query, one query of reasons per page and one batch of targets
@@ -117,10 +119,10 @@ class ReportQueueService(
         val removal = requireNotNull(reason)
         if (case.targetType == TargetType.POST) {
             content.removePost(case.targetId)
-            actions.save(ModerationAction(actorSub, ActionType.REMOVE_POST, TargetType.POST, case.targetId, removal))
+            actions.save(ModerationAction(actorSub, ActionType.REMOVE_POST, TargetType.POST, case.targetId, removal, clock.instant()))
         } else {
             content.removeComment(case.targetId)
-            actions.save(ModerationAction(actorSub, ActionType.REMOVE_COMMENT, TargetType.COMMENT, case.targetId, removal))
+            actions.save(ModerationAction(actorSub, ActionType.REMOVE_COMMENT, TargetType.COMMENT, case.targetId, removal, clock.instant()))
         }
     }
 

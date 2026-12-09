@@ -30,5 +30,5 @@ class ModerationAction(
     @Column(name = "reason")
     val reason: String?,
     @Column(name = "created_at", nullable = false)
-    val createdAt: Instant = Instant.now(),
+    val createdAt: Instant,
 ) : UuidEntity()

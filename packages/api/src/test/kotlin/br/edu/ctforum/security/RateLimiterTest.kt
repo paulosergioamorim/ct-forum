@@ -79,7 +79,7 @@ class RateLimiterTest {
     @Test
     fun `criterion 13 - only the counted writes, and every GET under the api prefix, map to an action`() {
         assertEquals(RateLimitAction.POST, routes.actionFor("POST", "/api/v1/categories/${UUID.randomUUID()}/posts"))
-        assertEquals(RateLimitAction.READ, routes.actionFor("GET", "/api/v1/categories/${UUID.randomUUID()}/posts"))
+        assertEquals(RateLimitAction.READ, routes.actionFor("GET", "/api/v1/posts"))
         assertNull(routes.actionFor("POST", "/api/v1/categories"))
         assertNull(routes.actionFor("PATCH", "/api/v1/posts/${UUID.randomUUID()}"))
     }

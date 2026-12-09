@@ -279,7 +279,7 @@ class ModerationControllerTest {
         val paths =
             listOf(
                 "/api/v1/posts/$postId",
-                "/api/v1/categories/$categoryId/posts?limit=50",
+                "/api/v1/posts?categoryId=$categoryId&limit=50",
                 "/api/v1/posts/$postId/comments",
                 "/api/v1/me",
             )

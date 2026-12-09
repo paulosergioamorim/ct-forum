@@ -118,7 +118,7 @@ class OpenApiContractTest {
     fun `openapi-codegen criterion 1 - every operation declares its success status and the body it sends`() {
         val spec = spec()
         val operations = operations(spec)
-        assertEquals(45, operations.size)
+        assertEquals(44, operations.size)
         operations.forEach { (name, op) ->
             val success = op["responses"].properties().filter { it.key.startsWith("2") }
             assertEquals(1, success.size, "$name declares one success status")
@@ -214,7 +214,6 @@ class OpenApiContractTest {
         val expected =
             mapOf(
                 "post /api/v1/categories/{categoryId}/posts" to ("createPost" to "posts"),
-                "get /api/v1/categories/{categoryId}/posts" to ("listCategoryPosts" to "posts"),
                 "get /api/v1/posts" to ("listPosts" to "posts"),
                 "get /api/v1/posts/search" to ("searchPosts" to "posts"),
                 "get /api/v1/posts/{id}" to ("getPost" to "posts"),
@@ -359,7 +358,7 @@ class OpenApiContractTest {
         val value = spec["components"]["schemas"]["VoteRequest"]["properties"]["value"]
         assertEquals(listOf(1, -1), value["enum"].values().map { it.asInt() })
         assertTrue(value["enum"].values().all { it.isNumber })
-        val period = parameter(spec, "/api/v1/categories/{categoryId}/posts", "period")["schema"]
+        val period = parameter(spec, "/api/v1/posts", "period")["schema"]
         assertEquals(listOf("day", "week", "month", "all"), period["enum"].texts())
         assertEquals("week", period["default"].asString())
         val status = parameter(spec, "/api/v1/moderation/reports", "status")["schema"]
@@ -371,7 +370,7 @@ class OpenApiContractTest {
     fun `openapi-codegen criterion 12 - limit and q declare their bounds`() {
         val spec = spec()
         listOf(
-            "/api/v1/categories/{categoryId}/posts",
+            "/api/v1/posts",
             "/api/v1/posts/search",
             "/api/v1/posts/{postId}/comments",
             "/api/v1/notifications",
