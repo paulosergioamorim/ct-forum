@@ -1,5 +1,6 @@
 package br.edu.ctforum.moderation.internal
 
+import br.edu.ctforum.shared.CursorPage
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.Operation
@@ -49,7 +50,7 @@ class ReportQueueController(
         @RequestParam(required = false) cursor: String?,
         @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
-    ): ReportQueuePage = queue.list(CaseStatus.parse(status), cursor, limit)
+    ): CursorPage<ReportCaseResponse> = queue.list(CaseStatus.parse(status), cursor, limit)
 
     @PostMapping("/moderation/reports/{id}/resolution", consumes = ["application/json"])
     @Operation(operationId = "resolveReportCase")

@@ -3534,7 +3534,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ReportQueuePage"
+                  "$ref" : "#/components/schemas/CursorPageReportCaseResponse"
                 }
               }
             }
@@ -4558,6 +4558,21 @@
         },
         "required" : [ "count" ]
       },
+      "CursorPageReportCaseResponse" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReportCaseResponse"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items", "nextCursor" ]
+      },
       "ReportCaseResponse" : {
         "type" : "object",
         "properties" : {
@@ -4617,21 +4632,6 @@
           }
         },
         "required" : [ "firstReportedAt", "id", "lastReportedAt", "postId", "preview", "reasons", "reportCount", "resolution", "resolvedAt", "status", "targetId", "targetStatus", "targetType" ]
-      },
-      "ReportQueuePage" : {
-        "type" : "object",
-        "properties" : {
-          "items" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/ReportCaseResponse"
-            }
-          },
-          "nextCursor" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "items", "nextCursor" ]
       },
       "AccountExportResponse" : {
         "type" : "object",

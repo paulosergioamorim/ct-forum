@@ -1,5 +1,7 @@
 package br.edu.ctforum.moderation.internal
 
+import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
@@ -89,15 +91,14 @@ interface ReportCaseRepository : JpaRepository<ReportCase, UUID> {
             GROUP BY c.id
             HAVING count(r.id) < :count OR (count(r.id) = :count AND c.id < :id)
             ORDER BY count(r.id) DESC, c.id DESC
-            LIMIT :limit
         """,
         nativeQuery = true,
     )
     fun pageOpen(
         @Param("count") count: Long,
         @Param("id") id: UUID,
-        @Param("limit") limit: Int,
-    ): List<CaseRow>
+        page: Pageable,
+    ): Slice<CaseRow>
 
     /** RESOLVED cases, newest resolution first, after the keyset `(resolved_at, id)` (criterion 46). One statement. */
     @Query(
@@ -110,15 +111,14 @@ interface ReportCaseRepository : JpaRepository<ReportCase, UUID> {
             WHERE c.status = 'RESOLVED' AND (c.resolved_at < :at OR (c.resolved_at = :at AND c.id < :id))
             GROUP BY c.id
             ORDER BY c.resolved_at DESC, c.id DESC
-            LIMIT :limit
         """,
         nativeQuery = true,
     )
     fun pageResolved(
         @Param("at") at: Instant,
         @Param("id") id: UUID,
-        @Param("limit") limit: Int,
-    ): List<CaseRow>
+        page: Pageable,
+    ): Slice<CaseRow>
 
     /** Reports per case and reason for a whole page, one statement. */
     @Query(

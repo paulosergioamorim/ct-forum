@@ -4,9 +4,11 @@ import br.edu.ctforum.content.ContentModerationService
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
-import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.Cursor
-import org.springframework.http.HttpStatus
+import br.edu.ctforum.shared.CursorPage
+import br.edu.ctforum.shared.limitOf
+import br.edu.ctforum.shared.nextCursor
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -33,9 +35,8 @@ class ReportQueueService(
         status: CaseStatus,
         cursor: String?,
         limit: Int?,
-    ): ReportQueuePage {
-        val size = limit ?: DEFAULT_LIMIT
-        if (size !in 1..MAX_LIMIT) throw validation("limit must be between 1 and $MAX_LIMIT.")
+    ): CursorPage<ReportCaseResponse> {
+        val size = limitOf(limit)
         return when (status) {
             CaseStatus.OPEN -> pageOfOpen(cursor, size)
             CaseStatus.RESOLVED -> pageOfResolved(cursor, size)
@@ -45,19 +46,21 @@ class ReportQueueService(
     private fun pageOfOpen(
         cursor: String?,
         size: Int,
-    ): ReportQueuePage {
+    ): CursorPage<ReportCaseResponse> {
         val (count, id) = cursor?.let(::decodeOpen) ?: OPEN_START
-        val found = cases.pageOpen(count, id, size + 1)
-        return pageOf(found, size) { cursors.encode(CaseStatus.OPEN, it.reportCount, it.id) }
+        val found = cases.pageOpen(count, id, PageRequest.ofSize(size))
+        val next = found.nextCursor { cursors.encode(CaseStatus.OPEN, it.reportCount, it.id) }
+        return CursorPage(toResponses(found.content), next)
     }
 
     private fun pageOfResolved(
         cursor: String?,
         size: Int,
-    ): ReportQueuePage {
+    ): CursorPage<ReportCaseResponse> {
         val (at, id) = cursor?.let(::decodeResolved) ?: RESOLVED_START
-        val found = cases.pageResolved(at, id, size + 1)
-        return pageOf(found, size) { cursors.encode(CaseStatus.RESOLVED, microsOf(requireNotNull(it.resolvedAt)), it.id) }
+        val found = cases.pageResolved(at, id, PageRequest.ofSize(size))
+        val next = found.nextCursor { cursors.encode(CaseStatus.RESOLVED, microsOf(requireNotNull(it.resolvedAt)), it.id) }
+        return CursorPage(toResponses(found.content), next)
     }
 
     private fun decodeOpen(cursor: String): Pair<Long, UUID> {
@@ -73,17 +76,6 @@ class ReportQueueService(
     private fun nonNegative(text: String): Long = text.toLongOrNull()?.takeIf { it >= 0 } ?: throw cursors.invalid()
 
     private fun microsOf(instant: Instant): Long = ChronoUnit.MICROS.between(Instant.EPOCH, instant)
-
-    /** The first [size] of [found] (one more was read), and the cursor of the last one when something is left. */
-    private fun pageOf(
-        found: List<CaseRow>,
-        size: Int,
-        cursorOf: (CaseRow) -> String,
-    ): ReportQueuePage {
-        val rows = found.take(size)
-        val next = if (found.size > size) cursorOf(rows.last()) else null
-        return ReportQueuePage(toResponses(rows), next)
-    }
 
     private fun toResponses(rows: List<CaseRow>): List<ReportCaseResponse> {
         if (rows.isEmpty()) return emptyList()
@@ -143,12 +135,7 @@ class ReportQueueService(
         }
     }
 
-    private fun validation(detail: String) = ApiException(HttpStatus.BAD_REQUEST, "validation_failed", detail)
-
     private companion object {
-        const val DEFAULT_LIMIT = 20
-        const val MAX_LIMIT = 50
-
         /** Before the first page: larger than any count and any id, so the keyset admits every row. */
         val OPEN_START: Pair<Long, UUID> = Long.MAX_VALUE to UUID(-1L, -1L)
         val RESOLVED_START: Pair<Instant, UUID> = Instant.parse("9999-12-31T00:00:00Z") to UUID(-1L, -1L)
@@ -171,10 +158,4 @@ data class ReportCaseResponse(
     val status: CaseStatus,
     val resolution: ReportOutcome?,
     val resolvedAt: Instant?,
-)
-
-/** [nextCursor] is null on the last page. */
-data class ReportQueuePage(
-    val items: List<ReportCaseResponse>,
-    val nextCursor: String?,
 )
