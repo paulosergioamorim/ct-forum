@@ -5,11 +5,13 @@ import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.Cursor
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @Service
@@ -20,6 +22,7 @@ class ReportQueueService(
     private val commentService: CommentService,
     private val actions: ModerationActionRepository,
     private val clock: Clock,
+    private val cursors: Cursor,
 ) {
     /**
      * One page of cases (criteria 44-47, 56): the page query, one query of reasons per page and one batch of targets
@@ -43,19 +46,33 @@ class ReportQueueService(
         cursor: String?,
         size: Int,
     ): ReportQueuePage {
-        val (count, id) = cursor?.let(ReportCursor::decodeOpen) ?: ReportCursor.OPEN_START
+        val (count, id) = cursor?.let(::decodeOpen) ?: OPEN_START
         val found = cases.pageOpen(count, id, size + 1)
-        return pageOf(found, size) { ReportCursor.encodeOpen(it.reportCount, it.id) }
+        return pageOf(found, size) { cursors.encode(CaseStatus.OPEN, it.reportCount, it.id) }
     }
 
     private fun pageOfResolved(
         cursor: String?,
         size: Int,
     ): ReportQueuePage {
-        val (at, id) = cursor?.let(ReportCursor::decodeResolved) ?: ReportCursor.RESOLVED_START
+        val (at, id) = cursor?.let(::decodeResolved) ?: RESOLVED_START
         val found = cases.pageResolved(at, id, size + 1)
-        return pageOf(found, size) { ReportCursor.encodeResolved(requireNotNull(it.resolvedAt), it.id) }
+        return pageOf(found, size) { cursors.encode(CaseStatus.RESOLVED, microsOf(requireNotNull(it.resolvedAt)), it.id) }
     }
+
+    private fun decodeOpen(cursor: String): Pair<Long, UUID> {
+        val (values, id) = cursors.decode(cursor, CaseStatus.OPEN, values = 1)
+        return nonNegative(values.single()) to id
+    }
+
+    private fun decodeResolved(cursor: String): Pair<Instant, UUID> {
+        val (values, id) = cursors.decode(cursor, CaseStatus.RESOLVED, values = 1)
+        return Instant.EPOCH.plus(nonNegative(values.single()), ChronoUnit.MICROS) to id
+    }
+
+    private fun nonNegative(text: String): Long = text.toLongOrNull()?.takeIf { it >= 0 } ?: throw cursors.invalid()
+
+    private fun microsOf(instant: Instant): Long = ChronoUnit.MICROS.between(Instant.EPOCH, instant)
 
     /** The first [size] of [found] (one more was read), and the cursor of the last one when something is left. */
     private fun pageOf(
@@ -131,6 +148,10 @@ class ReportQueueService(
     private companion object {
         const val DEFAULT_LIMIT = 20
         const val MAX_LIMIT = 50
+
+        /** Before the first page: larger than any count and any id, so the keyset admits every row. */
+        val OPEN_START: Pair<Long, UUID> = Long.MAX_VALUE to UUID(-1L, -1L)
+        val RESOLVED_START: Pair<Instant, UUID> = Instant.parse("9999-12-31T00:00:00Z") to UUID(-1L, -1L)
     }
 }
 

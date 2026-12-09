@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
@@ -267,6 +268,23 @@ class ReportQueueServiceTest {
         for (bad in listOf(0, 51)) assertRefused(400, "validation_failed") { queue.list(CaseStatus.OPEN, null, bad) }
         assertRefused(400, "invalid_cursor") { queue.list(CaseStatus.OPEN, "not-a-cursor", null) }
         assertRefused(400, "invalid_cursor") { queue.list(CaseStatus.RESOLVED, "bm90LWEtY3Vyc29y", null) }
+    }
+
+    @Test
+    fun `criterion 9 - the cursor of the other status, a count or time that is not a number, and the old format are invalid_cursor`() {
+        repeat(2) { caseOf(reportedPost("SPAM")) }
+        val open = requireNotNull(queue.list(CaseStatus.OPEN, null, 1).nextCursor)
+        val url = { text: String -> Base64.getUrlEncoder().withoutPadding().encodeToString(text.toByteArray()) }
+        val id = UUID.randomUUID()
+
+        assertRefused(400, "invalid_cursor") { queue.list(CaseStatus.RESOLVED, open, null) }
+        for (bad in listOf("open:abc:$id", "open:99999999999999999999:$id", "open:-1:$id", "open:$id", "5:$id", "resolved:5:$id")) {
+            assertRefused(400, "invalid_cursor") { queue.list(CaseStatus.OPEN, url(bad), null) }
+        }
+        for (bad in listOf("resolved:abc:$id", "resolved:99999999999999999999:$id", "resolved:-1:$id", "open:5:$id", "5:$id")) {
+            assertRefused(400, "invalid_cursor") { queue.list(CaseStatus.RESOLVED, url(bad), null) }
+        }
+        queue.list(CaseStatus.OPEN, open, null)
     }
 
     @Test
