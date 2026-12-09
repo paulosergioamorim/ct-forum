@@ -1,6 +1,7 @@
 package br.edu.ctforum.notification.internal
 
 import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
@@ -13,13 +14,13 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         recipientSub: UUID,
         before: UUID,
         page: Pageable,
-    ): List<Notification>
+    ): Slice<Notification>
 
     fun findByRecipientSubAndReadAtIsNullAndIdLessThanOrderByIdDesc(
         recipientSub: UUID,
         before: UUID,
         page: Pageable,
-    ): List<Notification>
+    ): Slice<Notification>
 
     /** Every notification of this recipient, oldest first. */
     fun findByRecipientSubOrderById(recipientSub: UUID): List<Notification>

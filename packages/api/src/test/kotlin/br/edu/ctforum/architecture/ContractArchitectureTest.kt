@@ -236,7 +236,9 @@ class ContractArchitectureTest {
         val ALLOWED_FUNCTIONS =
             mapOf(
                 "br.edu.ctforum.ForumApiApplicationKt" to setOf("main"),
+                "br.edu.ctforum.shared.CursorPageKt" to setOf("nextCursor"),
                 "br.edu.ctforum.shared.JwtSubjectKt" to setOf("getSubjectId"),
+                "br.edu.ctforum.shared.PageLimitKt" to setOf("limitOf"),
                 "br.edu.ctforum.shared.StaffKt" to setOf("isStaff"),
             )
     }

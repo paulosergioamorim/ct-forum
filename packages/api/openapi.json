@@ -614,7 +614,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/CommentPageResponse"
+                  "$ref" : "#/components/schemas/CursorPageCommentResponse"
                 }
               }
             }
@@ -3376,7 +3376,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/NotificationPage"
+                  "$ref" : "#/components/schemas/CursorPageNotificationResponse"
                 }
               }
             }
@@ -4420,7 +4420,7 @@
         },
         "required" : [ "attachmentCount", "author", "categoryId", "commentCount", "createdAt", "editedAt", "id", "myVote", "preview", "score", "status", "title" ]
       },
-      "CommentPageResponse" : {
+      "CursorPageCommentResponse" : {
         "type" : "object",
         "properties" : {
           "items" : {
@@ -4482,7 +4482,7 @@
         },
         "required" : [ "author", "categoryId", "createdAt", "id", "score", "title" ]
       },
-      "NotificationPage" : {
+      "CursorPageNotificationResponse" : {
         "type" : "object",
         "properties" : {
           "items" : {

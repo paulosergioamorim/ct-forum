@@ -17,7 +17,10 @@ import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.Cursor
+import br.edu.ctforum.shared.CursorPage
 import br.edu.ctforum.shared.DomainEvents
+import br.edu.ctforum.shared.limitOf
+import br.edu.ctforum.shared.nextCursor
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -81,16 +84,13 @@ class CommentServiceImpl(
         viewerSub: UUID,
         cursor: String?,
         limit: Int?,
-    ): CommentPageResponse {
-        val size = limit ?: DEFAULT_LIMIT
-        if (size !in 1..MAX_LIMIT) {
-            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
-        }
+    ): CursorPage<CommentResponse> {
+        val size = limitOf(limit)
         val after = cursor?.let { cursors.decode(it, CommentCursor.COMMENTS, values = 0).id } ?: START
         if (!posts.exists(postId)) throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
 
-        val fetched = comments.findByPostIdAndParentIdIsNullAndIdGreaterThanOrderById(postId, after, PageRequest.ofSize(size + 1))
-        val roots = fetched.take(size)
+        val fetched = comments.findByPostIdAndParentIdIsNullAndIdGreaterThanOrderById(postId, after, PageRequest.ofSize(size))
+        val roots = fetched.content
         val descendants =
             if (roots.isEmpty()) emptyList() else comments.findByRootIdInAndParentIdIsNotNullOrderById(roots.map { it.getId() })
         val authors = profiles.findDtos((roots + descendants).map { it.authorSub }.toSet())
@@ -100,8 +100,8 @@ class CommentServiceImpl(
         fun build(comment: Comment): CommentResponse =
             comment.toResponse(authors, mine[comment.getId()] ?: 0, childrenOf[comment.getId()].orEmpty().map(::build))
 
-        val nextCursor = if (fetched.size > size) cursors.encode(CommentCursor.COMMENTS, roots.last().getId()) else null
-        return CommentPageResponse(roots.map(::build), nextCursor)
+        val nextCursor = fetched.nextCursor { cursors.encode(CommentCursor.COMMENTS, it.getId()) }
+        return CursorPage(roots.map(::build), nextCursor)
     }
 
     /** The post of a comment, for the course restriction on votes (404 `comment_not_found` when absent). */
@@ -261,9 +261,6 @@ class CommentServiceImpl(
     }
 
     private companion object {
-        const val DEFAULT_LIMIT = 20
-        const val MAX_LIMIT = 50
-
         /** Sorts before every UUID v7, so "after START" is "from the first". */
         val START: UUID = UUID(0, 0)
     }

@@ -9,6 +9,9 @@ import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.Cursor
+import br.edu.ctforum.shared.CursorPage
+import br.edu.ctforum.shared.limitOf
+import br.edu.ctforum.shared.nextCursor
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -84,22 +87,18 @@ class NotificationService(
         cursor: String?,
         limit: Int?,
         unread: Boolean = false,
-    ): NotificationPage {
-        val size = limit ?: DEFAULT_LIMIT
-        if (size !in 1..MAX_LIMIT) {
-            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "limit must be between 1 and $MAX_LIMIT.")
-        }
+    ): CursorPage<NotificationResponse> {
+        val size = limitOf(limit)
         val before = cursor?.let { cursors.decode(it, NotificationCursor.NOTIFICATIONS, values = 0).id } ?: START
-        val page = PageRequest.ofSize(size + 1)
+        val page = PageRequest.ofSize(size)
         val found =
             if (unread) {
                 notifications.findByRecipientSubAndReadAtIsNullAndIdLessThanOrderByIdDesc(recipientSub, before, page)
             } else {
                 notifications.findByRecipientSubAndIdLessThanOrderByIdDesc(recipientSub, before, page)
             }
-        val items = found.take(size)
-        val nextCursor = if (found.size > size) cursors.encode(NotificationCursor.NOTIFICATIONS, items.last().id) else null
-        return NotificationPage(toResponses(items), nextCursor)
+        val nextCursor = found.nextCursor { cursors.encode(NotificationCursor.NOTIFICATIONS, it.id) }
+        return CursorPage(toResponses(found.content), nextCursor)
     }
 
     /** Every unread one counts, whatever the state of its source (criterion 28). */
@@ -163,9 +162,6 @@ class NotificationService(
         }
 
     private companion object {
-        const val DEFAULT_LIMIT = 20
-        const val MAX_LIMIT = 50
-
         /** Sorts after every UUID, so "before START" is "from the newest". */
         val START: UUID = UUID(-1L, -1L)
     }
@@ -190,12 +186,6 @@ data class NotificationResponse(
     val status: ContentStatus,
     val createdAt: Instant,
     val read: Boolean,
-)
-
-/** [nextCursor] is null on the last page. */
-data class NotificationPage(
-    val items: List<NotificationResponse>,
-    val nextCursor: String?,
 )
 
 data class UnreadCountResponse(

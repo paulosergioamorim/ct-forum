@@ -4,6 +4,7 @@ import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.BODY_FORMAT
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.MarkdownSource
+import br.edu.ctforum.shared.CursorPage
 import br.edu.ctforum.shared.isStaff
 import br.edu.ctforum.shared.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
@@ -50,12 +51,6 @@ data class CommentResponse(
     val editedAt: Instant?,
     @field:JsonInclude(JsonInclude.Include.NON_NULL)
     val replies: List<CommentResponse>?,
-)
-
-/** A page of root comments; `nextCursor` is null on the last page. */
-data class CommentPageResponse(
-    val items: List<CommentResponse>,
-    val nextCursor: String?,
 )
 
 /** The body is trimmed before the length rule applies (AD-013), keeping the indentation of its first line. */
@@ -118,7 +113,7 @@ class CommentController(
         @RequestParam(required = false) cursor: String?,
         @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
-    ): CommentPageResponse = comments.list(postId, jwt.subjectId, cursor, limit)
+    ): CursorPage<CommentResponse> = comments.list(postId, jwt.subjectId, cursor, limit)
 
     @PatchMapping("/comments/{id}", produces = ["application/json"])
     @Operation(operationId = "updateComment")

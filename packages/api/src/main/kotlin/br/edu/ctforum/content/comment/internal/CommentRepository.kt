@@ -2,6 +2,7 @@ package br.edu.ctforum.content.comment.internal
 
 import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Slice
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
@@ -16,7 +17,7 @@ interface CommentRepository : JpaRepository<Comment, UUID> {
         postId: UUID,
         after: UUID,
         page: Pageable,
-    ): List<Comment>
+    ): Slice<Comment>
 
     /** Every descendant of the given roots, so the tree is assembled in memory without recursion. */
     fun findByRootIdInAndParentIdIsNotNullOrderById(rootIds: Collection<UUID>): List<Comment>

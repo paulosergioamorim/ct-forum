@@ -1,6 +1,7 @@
 package br.edu.ctforum.notification.internal
 
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.CursorPage
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
@@ -37,7 +38,7 @@ class NotificationController(
         @RequestParam(required = false) limit: Int?,
         @Parameter(schema = Schema(type = "boolean", defaultValue = "false"), description = "Only the notifications not read yet")
         @RequestParam(required = false) unread: String?,
-    ): NotificationPage = notifications.list(jwt.subjectId, cursor, limit, onlyUnread(unread))
+    ): CursorPage<NotificationResponse> = notifications.list(jwt.subjectId, cursor, limit, onlyUnread(unread))
 
     @GetMapping("/notifications/unread-count", produces = ["application/json"])
     @Operation(operationId = "getUnreadNotificationCount")
