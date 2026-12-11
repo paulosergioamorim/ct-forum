@@ -1,2 +1,3 @@
-export { courseNameOf } from './profileRules'
+export { ProfileEditor } from './ProfileEditor'
 export { PublicProfile } from './PublicProfile'
+export { courseNameOf } from './profileRules'

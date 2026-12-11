@@ -6,7 +6,16 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { routes } from './router'
 
-const me = vi.hoisted(() => ({ current: { nickname: 'bia', roles: ['STUDENT'] } }))
+const me = vi.hoisted(() => ({
+  current: {
+    id: 'u0',
+    nickname: 'bia',
+    roles: ['STUDENT'],
+    courseId: null,
+    about: null,
+    bio: null,
+  } as Record<string, unknown>,
+}))
 const auth = vi.hoisted(() => ({
   current: {} as Record<string, unknown>,
   signinRedirect: vi.fn(),
@@ -14,6 +23,9 @@ const auth = vi.hoisted(() => ({
 }))
 vi.mock('react-oidc-context', () => ({ useAuth: () => auth.current }))
 vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me.current }) }))
+vi.mock('@/api/generated/hooks/useListCourses', () => ({
+  useListCourses: () => ({ data: [], error: null, isPending: false, refetch: vi.fn() }),
+}))
 vi.mock('@/features/feed/feed', () => ({
   useFeed: () => ({
     data: { pages: [{ items: [], nextCursor: null }] },
@@ -84,7 +96,7 @@ vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({
 beforeEach(() => {
   auth.signinRedirect.mockReset()
   auth.signoutRedirect.mockReset()
-  me.current = { nickname: 'bia', roles: ['STUDENT'] }
+  me.current = { id: 'u0', nickname: 'bia', roles: ['STUDENT'], courseId: null, about: null, bio: null }
   auth.current = {
     isLoading: false,
     isAuthenticated: true,
@@ -183,9 +195,10 @@ test('an unknown path is the 404 page, still behind the login', async () => {
 })
 
 test('/profile shows the nickname and roles and "Sair" ends the session at the identity provider', async () => {
-  me.current = { nickname: 'bia', roles: ['STUDENT', 'MODERATOR'] }
+  me.current = { ...me.current, roles: ['STUDENT', 'MODERATOR'] }
   renderAt('/profile')
-  expect(await screen.findByText('STUDENT, MODERATOR')).toBeTruthy()
+  expect(await screen.findByText('MODERATOR')).toBeTruthy()
+  expect(screen.getByText('STUDENT')).toBeTruthy()
   expect(screen.getAllByText('@bia').length).toBeGreaterThan(0)
   await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
   expect(auth.signoutRedirect).toHaveBeenCalledOnce()
@@ -198,7 +211,7 @@ test.each([
 ])(
   'web-moderation criterion 2 - %s sees the link "Fila de moderação" in the profile: %s',
   async (role, sees) => {
-    me.current = { nickname: 'bia', roles: [role] }
+    me.current = { ...me.current, roles: [role] }
     renderAt('/profile')
     await screen.findByRole('button', { name: 'Sair' })
     const link = screen.queryByRole('link', { name: 'Fila de moderação' })
