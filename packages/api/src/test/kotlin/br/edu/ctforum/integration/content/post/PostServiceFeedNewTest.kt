@@ -1,6 +1,7 @@
 package br.edu.ctforum.integration.content.post
 
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
+import br.edu.ctforum.content.post.internal.FeedPeriod
 import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.content.post.internal.PostSummary
@@ -56,7 +57,7 @@ class PostServiceFeedNewTest {
         cursor: String? = null,
         limit: Int = 20,
         viewer: UUID = reader,
-    ) = posts.feed(categoryId, viewer, sort, period, cursor, limit)
+    ) = posts.feed(categoryId, viewer, sort, FeedPeriod.parse(period), cursor, limit)
 
     private fun CursorPage<PostSummary>.ids() = items.map { it.id }
 
@@ -80,7 +81,7 @@ class PostServiceFeedNewTest {
 
     @Test
     fun `criterion 18 - an unknown category is category_not_found`() {
-        assertRefused(404, "category_not_found") { posts.feed(UUID.randomUUID(), reader, FeedSort.NEW, "week", null, 20) }
+        assertRefused(404, "category_not_found") { posts.feed(UUID.randomUUID(), reader, FeedSort.NEW, FeedPeriod.WEEK, null, 20) }
     }
 
     @Test

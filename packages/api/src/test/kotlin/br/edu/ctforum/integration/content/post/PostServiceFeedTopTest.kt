@@ -1,6 +1,7 @@
 package br.edu.ctforum.integration.content.post
 
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
+import br.edu.ctforum.content.post.internal.FeedPeriod
 import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.content.post.internal.PostSummary
@@ -55,7 +56,7 @@ class PostServiceFeedTopTest {
         cursor: String? = null,
         limit: Int = 20,
         viewer: UUID = reader,
-    ) = posts.feed(categoryId, viewer, sort, period, cursor, limit)
+    ) = posts.feed(categoryId, viewer, sort, FeedPeriod.parse(period), cursor, limit)
 
     private fun CursorPage<PostSummary>.ids() = items.map { it.id }
 

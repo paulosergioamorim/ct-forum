@@ -180,12 +180,11 @@ class PostServiceImpl(
         categoryId: UUID?,
         viewerSub: UUID,
         sort: FeedSort,
-        period: String,
+        period: FeedPeriod,
         cursor: String?,
         limit: Int?,
     ): CursorPage<PostSummary> {
         val size = limitOf(limit)
-        if (period !in PERIODS) throw ApiException.validation("period must be one of ${PERIODS.joinToString()}.")
         categoryId?.let { categories.requireExists(it) }
         val page = PageRequest.ofSize(size)
         val found =
@@ -198,7 +197,7 @@ class PostServiceImpl(
         val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
         val mine = myVotes(viewerSub, items)
         val ids = items.map { it.getId() }
-        val commentCounts = posts.countCommentsOf(ids).associate { (post, count) -> post as UUID to (count as Long).toInt() }
+        val commentCounts = posts.countCommentsOf(ids).associate { it.postId to it.total.toInt() }
         val attachmentCounts = attachments.countsOfPosts(ids)
         val summaries =
             items.map {
@@ -221,14 +220,14 @@ class PostServiceImpl(
         return posts.findByCategoryIdAndStatusAndIdLessThanOrderByIdDesc(categoryId, ContentStatus.ACTIVE, before, page)
     }
 
-    /** Score descending, then newest first, inside the period (criterion 21); `month` is 30 days. */
+    /** Score descending, then newest first, inside the period (criterion 21). */
     private fun findTop(
         categoryId: UUID?,
-        period: String,
+        period: FeedPeriod,
         cursor: String?,
         page: Pageable,
     ): Slice<Post> {
-        val since = PERIOD_DAYS[period]?.let { clock.instant().minus(it, ChronoUnit.DAYS) } ?: Instant.EPOCH
+        val since = period.days?.let { clock.instant().minus(it, ChronoUnit.DAYS) } ?: Instant.EPOCH
         val (score, id) = cursor?.let(::decodeTop) ?: (Int.MAX_VALUE to FIRST_PAGE_ID)
         if (categoryId == null) return posts.findTopOfAllAfter(ContentStatus.ACTIVE, since, score, id, page)
         return posts.findTopAfter(categoryId, ContentStatus.ACTIVE, since, score, id, page)
@@ -334,7 +333,7 @@ class PostServiceImpl(
     ): PostResponse {
         val authors = profiles.findDtos(setOf(post.authorSub))
         val files = if (policy.isVisible(post.status)) attachments.ofPost(post.getId()) else emptyList()
-        val commentCount = posts.countCommentsOf(listOf(post.getId())).sumOf { (_, count) -> (count as Long).toInt() }
+        val commentCount = posts.countCommentsOf(listOf(post.getId())).sumOf { it.total.toInt() }
         return post.toResponse(authors, myVotes(viewerSub, listOf(post))[post.id] ?: 0, files.map { it.toResponse() }, commentCount)
     }
 
@@ -380,8 +379,6 @@ class PostServiceImpl(
 private val FIRST_PAGE_ID = UUID(-1L, -1L)
 private const val MIN_QUERY = 2
 private const val MAX_QUERY = 100
-private val PERIODS = setOf("day", "week", "month", "all")
-private val PERIOD_DAYS = mapOf("day" to 1L, "week" to 7L, "month" to 30L)
 
 private fun PostResponse.toSummary(
     commentCount: Int,

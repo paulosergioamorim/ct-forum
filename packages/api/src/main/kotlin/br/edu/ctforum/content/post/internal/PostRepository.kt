@@ -66,14 +66,19 @@ interface PostRepository : JpaRepository<Post, UUID> {
     ): Slice<Post>
 
     /**
-     * `[post id, count]` of the comments of each post in [postIds], in any state: the ones its tree shows. A read only
+     * How many comments of each post in [postIds], in any state: the ones its tree shows. A read only
      * query on the table of `content.comment`, which `PostServiceImpl` cannot ask through `CommentService` without a
      * cycle between the two services (as AD-021 section 3 does for the table of `profile`).
      */
-    @Query(value = "SELECT post_id, count(*) FROM comment WHERE post_id IN (:postIds) GROUP BY post_id", nativeQuery = true)
+    @Query(
+        value = """
+            SELECT post_id AS "postId", count(*) AS "total" FROM comment WHERE post_id IN (:postIds) GROUP BY post_id
+        """,
+        nativeQuery = true,
+    )
     fun countCommentsOf(
         @Param("postIds") postIds: Collection<UUID>,
-    ): List<Array<Any>>
+    ): List<CommentCount>
 
     /** The feed over every category, `new`, after the id of the last item sent. */
     fun findByStatusAndIdLessThanOrderByIdDesc(
@@ -233,4 +238,10 @@ interface SearchHit {
     val score: Int
     val createdAt: Instant
     val rank: Double
+}
+
+/** A row of [PostRepository.countCommentsOf]; a post without comments has none. */
+interface CommentCount {
+    val postId: UUID
+    val total: Long
 }

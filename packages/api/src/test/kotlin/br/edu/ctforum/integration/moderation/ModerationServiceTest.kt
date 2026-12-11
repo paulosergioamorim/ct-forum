@@ -4,6 +4,7 @@ import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentVoteService
+import br.edu.ctforum.content.post.internal.FeedPeriod
 import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.moderation.internal.ModerationService
@@ -145,7 +146,7 @@ class ModerationServiceTest {
         assertNull(gone.title)
         assertNull(gone.body)
         assertNull(gone.author)
-        assertTrue(posts.feed(categoryId, content.user(), FeedSort.NEW, "week", null, 50).items.none { it.id == id })
+        assertTrue(posts.feed(categoryId, content.user(), FeedSort.NEW, FeedPeriod.WEEK, null, 50).items.none { it.id == id })
         val row = actions(id).single()
         assertEquals("REMOVE_POST", row["action"])
         assertEquals("POST", row["target_type"])

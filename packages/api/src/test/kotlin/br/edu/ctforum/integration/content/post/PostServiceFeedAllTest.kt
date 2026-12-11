@@ -2,6 +2,7 @@ package br.edu.ctforum.integration.content.post
 
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentServiceImpl
+import br.edu.ctforum.content.post.internal.FeedPeriod
 import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
@@ -50,7 +51,7 @@ class PostServiceFeedAllTest {
         period: String = "all",
         cursor: String? = null,
         limit: Int = 50,
-    ) = posts.feed(null, reader, sort, period, cursor, limit)
+    ) = posts.feed(null, reader, sort, FeedPeriod.parse(period), cursor, limit)
 
     @Test
     fun `criterion 1 - without a category the feed has the posts of every category, newest first`() {
@@ -148,9 +149,9 @@ class PostServiceFeedAllTest {
         val other = content.category()
         val mine = content.publish(category, "Daqui")
         content.publish(other, "De outra")
-        val onlyMine = posts.feed(category, reader, FeedSort.NEW, "week", null, 20).items.map { it.id }
+        val onlyMine = posts.feed(category, reader, FeedSort.NEW, FeedPeriod.WEEK, null, 20).items.map { it.id }
         assertEquals(listOf(mine), onlyMine)
-        assertRefused(404, "category_not_found") { posts.feed(UUID.randomUUID(), reader, FeedSort.NEW, "week", null, 20) }
+        assertRefused(404, "category_not_found") { posts.feed(UUID.randomUUID(), reader, FeedSort.NEW, FeedPeriod.WEEK, null, 20) }
     }
 
     @Test
@@ -199,15 +200,15 @@ class PostServiceFeedAllTest {
         content.publish(category, "Primeiro")
         reader // its profile is made before the statements are counted
         stats.clear()
-        posts.feed(category, reader, FeedSort.NEW, "all", null, 1)
+        posts.feed(category, reader, FeedSort.NEW, FeedPeriod.ALL, null, 1)
         val onePost = stats.prepareStatementCount
         repeat(19) { content.publish(category, "Outro $it") }
         stats.clear()
-        posts.feed(category, reader, FeedSort.NEW, "all", null, 20)
+        posts.feed(category, reader, FeedSort.NEW, FeedPeriod.ALL, null, 20)
         // posts + authors + votes + comment counts + file counts, plus the category check
         assertEquals(onePost, stats.prepareStatementCount)
         stats.clear()
-        posts.feed(null, reader, FeedSort.NEW, "all", null, 20)
+        posts.feed(null, reader, FeedSort.NEW, FeedPeriod.ALL, null, 20)
         assertEquals(onePost - 1, stats.prepareStatementCount)
     }
 }

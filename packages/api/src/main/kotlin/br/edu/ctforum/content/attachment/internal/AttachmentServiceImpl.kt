@@ -136,7 +136,7 @@ class AttachmentServiceImpl(
         if (postIds.isEmpty()) {
             emptyMap()
         } else {
-            attachments.countByPosts(postIds, ON_POST).associate { (post, count) -> post as UUID to (count as Long).toInt() }
+            attachments.countByPosts(postIds, ON_POST).associate { it.postId to it.total.toInt() }
         }
 
     @Transactional(readOnly = true)

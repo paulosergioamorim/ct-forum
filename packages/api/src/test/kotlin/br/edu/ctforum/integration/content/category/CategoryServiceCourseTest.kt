@@ -3,6 +3,7 @@ package br.edu.ctforum.integration.content.category
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentVoteService
+import br.edu.ctforum.content.post.internal.FeedPeriod
 import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.content.post.internal.PostVoteService
@@ -165,7 +166,7 @@ class CategoryServiceCourseTest {
         comments.delete(gone, user)
 
         val reader = student(null)
-        assertEquals(1, posts.feed(id, reader, FeedSort.NEW, "week", null, 20).items.size)
+        assertEquals(1, posts.feed(id, reader, FeedSort.NEW, FeedPeriod.WEEK, null, 20).items.size)
         posts.get(post, reader)
         comments.list(post, reader, null, null)
         assertEquals(1, posts.search("Editado", id, null, null).items.size)

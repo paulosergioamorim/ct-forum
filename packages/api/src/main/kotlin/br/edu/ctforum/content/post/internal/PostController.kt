@@ -185,7 +185,7 @@ class PostController(
         @RequestParam(required = false) cursor: String?,
         @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
         @RequestParam(required = false) limit: Int?,
-    ): CursorPage<PostSummary> = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), period ?: "week", cursor, limit)
+    ): CursorPage<PostSummary> = posts.feed(categoryId, jwt.subjectId, FeedSort.parse(sort), FeedPeriod.parse(period), cursor, limit)
 
     @GetMapping("/posts/search", produces = ["application/json"])
     @Operation(operationId = "searchPosts", tags = ["posts"])
