@@ -39,13 +39,23 @@ object JwtValidation {
 
 @Configuration
 class JwtDecoderConfig {
-    /** Lazy: the Keycloak discovery document is fetched on the first token, so the API boots without Keycloak. */
+    /**
+     * Lazy: the Keycloak discovery document is fetched on the first token, so the API boots without Keycloak.
+     * [jwkSetUri] is for an API that reaches Keycloak by another address than the issuer's, as in the compose stack.
+     */
     @Bean
     fun jwtDecoder(
         @Value($$"${spring.security.oauth2.resourceserver.jwt.issuer-uri}") issuer: String,
         @Value($$"${forum.security.audience:forum-api}") audience: String,
+        @Value($$"${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}") jwkSetUri: String,
     ): JwtDecoder =
         SupplierJwtDecoder {
-            NimbusJwtDecoder.withIssuerLocation(issuer).build().also { it.setJwtValidator(JwtValidation.validator(issuer, audience)) }
+            val builder =
+                if (jwkSetUri.isEmpty()) {
+                    NimbusJwtDecoder.withIssuerLocation(issuer)
+                } else {
+                    NimbusJwtDecoder.withJwkSetUri(jwkSetUri)
+                }
+            builder.build().also { it.setJwtValidator(JwtValidation.validator(issuer, audience)) }
         }
 }

@@ -49,6 +49,7 @@ forum:
   # The bucket is private and created by the infrastructure, never by the API.
   storage:
     endpoint: ${STORAGE_ENDPOINT:http://localhost:9000}
+    public-endpoint: ${STORAGE_PUBLIC_ENDPOINT:${forum.storage.endpoint}}
     region: ${STORAGE_REGION:us-east-1}
     bucket: ${STORAGE_BUCKET:forum-attachments}
     access-key: ${STORAGE_ACCESS_KEY:forum}

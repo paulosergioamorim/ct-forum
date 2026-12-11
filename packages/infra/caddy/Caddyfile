@@ -1,0 +1,17 @@
+# One origin for the browser: no CORS, and the signed urls keep their host and path on the way to the storage.
+:80 {
+	@api path /api/* /health /docs /docs/* /v3/api-docs /v3/api-docs/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	handle /forum-attachments/* {
+		reverse_proxy rustfs:9000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -13,6 +13,8 @@ Infra-only guidance: the local stack, Keycloak and how the pieces authenticate e
 
 `docker compose -f packages/infra/docker-compose.yml up -d`. Keycloak is at http://localhost:8180 (admin/admin). Dev users `student`, `moderator`, `admin` (password = username).
 
+The API and the SPA run in containers only under the profile `full`: `docker compose -f packages/infra/docker-compose.yml --profile full up -d --build` (use `--profile full` on `down` too). Caddy (`caddy/Caddyfile`) serves the SPA at http://localhost:5173 and forwards the API and the attachments, so the API publishes no port; stop `pnpm dev` first, as both use 5173.
+
 Realm `forum` is imported from `keycloak/forum-realm.json` only when it does not exist yet. Keycloak stores its data in the `keycloak` database of the same Postgres instance, so it survives container recreation. To re-import after editing the realm file run `docker compose -f packages/infra/docker-compose.yml down -v` (wipes the Postgres volume, API data included) or change the realm in the admin console.
 
 ## Authentication

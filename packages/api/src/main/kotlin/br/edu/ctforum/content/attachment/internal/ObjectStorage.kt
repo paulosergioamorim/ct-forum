@@ -15,10 +15,14 @@ import java.net.URI
 import java.time.Duration
 import java.time.Instant
 
-/** Where the files are (plan attachments door 4). [pathStyle] is what RustFS needs. */
+/**
+ * Where the files are (plan attachments door 4). [publicEndpoint] is the address browsers reach, which signed urls must
+ * carry because the host is part of the signature. [pathStyle] is what RustFS needs.
+ */
 @ConfigurationProperties("forum.storage")
 data class StorageProperties(
     val endpoint: URI,
+    val publicEndpoint: URI,
     val region: String,
     val bucket: String,
     val accessKey: String,
@@ -60,7 +64,7 @@ class ObjectStorage(
     private val presigner =
         S3Presigner
             .builder()
-            .endpointOverride(properties.endpoint)
+            .endpointOverride(properties.publicEndpoint)
             .region(Region.of(properties.region))
             .credentialsProvider(credentials)
             .serviceConfiguration(configuration)

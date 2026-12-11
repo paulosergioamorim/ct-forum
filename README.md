@@ -25,6 +25,12 @@ Subir a infraestrutura local (Postgres, Keycloak em `:8180`, Mailpit em `:8025`,
 docker compose -f packages/infra/docker-compose.yml up -d
 ```
 
+Para rodar também a API e a SPA em contêineres, em http://localhost:5173, use o perfil `full` (pare o `pnpm dev` antes, que usa a mesma porta; a API só responde por essa porta):
+
+```bash
+docker compose -f packages/infra/docker-compose.yml --profile full up -d --build
+```
+
 Na pasta `packages/api`:
 
 ```bash
@@ -104,6 +110,7 @@ Se mudar a porta da API, o login pelo `/docs` só funciona depois de incluir `ht
 | `DB_URL` | `jdbc:postgresql://localhost:5432/forum` |
 | `DB_USERNAME` / `DB_PASSWORD` | `forum` / `forum` |
 | `STORAGE_ENDPOINT` | `http://localhost:9000` |
+| `STORAGE_PUBLIC_ENDPOINT` | o mesmo de `STORAGE_ENDPOINT` (endereço que vai nas URLs assinadas) |
 | `STORAGE_REGION` | `us-east-1` |
 | `STORAGE_BUCKET` | `forum-attachments` |
 | `STORAGE_ACCESS_KEY` / `STORAGE_SECRET_KEY` | `forum` / `forum-secret` |

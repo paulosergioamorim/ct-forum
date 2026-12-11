@@ -1,0 +1,10 @@
+# Context of web/Dockerfile only (the API has its own): the SPA and the spec its client is generated from.
+*
+!web
+!api/openapi.json
+web/node_modules
+web/dist
+web/src/api/generated
+web/.fallow
+web/test-results
+web/playwright-report
