@@ -1,7 +1,6 @@
 package br.edu.ctforum.profile.internal
 
 import br.edu.ctforum.profile.UserProfileDto
-import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
@@ -10,6 +9,7 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.Pattern
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
+import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
@@ -43,8 +43,10 @@ class MeController(
     @GetMapping("/me", produces = ["application/json"])
     @Operation(operationId = "getMe")
     @ResponseStatus(HttpStatus.OK)
-    fun me(authentication: Authentication): MeResponse {
-        val jwt = authentication.principal as Jwt
+    fun me(
+        @AuthenticationPrincipal jwt: Jwt,
+        authentication: Authentication,
+    ): MeResponse {
         val profile = profiles.ensureProfile(jwt.subjectId, jwt.getClaimAsString("preferred_username"))
         return response(profile, authentication)
     }
@@ -57,13 +59,10 @@ class MeController(
     @ApiResponse(responseCode = "404", description = "Unknown course (code `course_not_found`)")
     @ApiResponse(responseCode = "409", description = "Nickname in use (code `nickname_taken`)")
     fun update(
+        @AuthenticationPrincipal jwt: Jwt,
         authentication: Authentication,
         @Valid @RequestBody request: UpdateMeRequest,
     ): MeResponse {
-        if (request.nickname == null && request.courseId == null) {
-            throw ApiException.validation("Send a nickname, a courseId, or both.")
-        }
-        val jwt = authentication.principal as Jwt
         val profile = profiles.updateMe(jwt.subjectId, request.nickname, request.courseId)
         return response(profile, authentication)
     }

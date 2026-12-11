@@ -6,5 +6,8 @@ import archfixture.sample.Called
 class Caller(
     private val called: Called,
 ) {
-    fun call() = called.used()
+    fun call() {
+        called.used()
+        called.usedWithDefault()
+    }
 }

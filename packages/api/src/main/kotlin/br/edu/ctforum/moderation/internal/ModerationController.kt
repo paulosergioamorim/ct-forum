@@ -9,7 +9,7 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import org.springframework.http.HttpStatus
-import org.springframework.security.core.Authentication
+import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -43,19 +43,19 @@ class ModerationController(
     @ApiResponse(responseCode = "404", description = "Unknown user (`user_not_found`)")
     @ApiResponse(responseCode = "422", description = "The caller (`cannot_ban_self`)")
     fun ban(
-        authentication: Authentication,
+        @AuthenticationPrincipal jwt: Jwt,
         @PathVariable sub: UUID,
         @Valid @RequestBody request: ReasonRequest,
-    ) = moderation.ban(actor(authentication), sub, requireNotNull(request.reason))
+    ) = moderation.ban(jwt.subjectId, sub, requireNotNull(request.reason))
 
     @DeleteMapping("/moderation/users/{sub}/ban")
     @Operation(operationId = "unbanUser")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "404", description = "Unknown user (`user_not_found`)")
     fun unban(
-        authentication: Authentication,
+        @AuthenticationPrincipal jwt: Jwt,
         @PathVariable sub: UUID,
-    ) = moderation.unban(actor(authentication), sub)
+    ) = moderation.unban(jwt.subjectId, sub)
 
     @PostMapping("/moderation/posts/{id}/removal", consumes = ["application/json"])
     @Operation(operationId = "removePost")
@@ -64,10 +64,10 @@ class ModerationController(
     @ApiResponse(responseCode = "404", description = "Unknown post (`post_not_found`)")
     @ApiResponse(responseCode = "409", description = "Post already deleted or removed (`content_removed`)")
     fun removePost(
-        authentication: Authentication,
+        @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: UUID,
         @Valid @RequestBody request: ReasonRequest,
-    ) = moderation.removePost(actor(authentication), id, requireNotNull(request.reason))
+    ) = moderation.removePost(jwt.subjectId, id, requireNotNull(request.reason))
 
     @PostMapping("/moderation/comments/{id}/removal", consumes = ["application/json"])
     @Operation(operationId = "removeComment")
@@ -76,10 +76,8 @@ class ModerationController(
     @ApiResponse(responseCode = "404", description = "Unknown comment (`comment_not_found`)")
     @ApiResponse(responseCode = "409", description = "Comment already deleted or removed (`content_removed`)")
     fun removeComment(
-        authentication: Authentication,
+        @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: UUID,
         @Valid @RequestBody request: ReasonRequest,
-    ) = moderation.removeComment(actor(authentication), id, requireNotNull(request.reason))
-
-    private fun actor(authentication: Authentication) = (authentication.principal as Jwt).subjectId
+    ) = moderation.removeComment(jwt.subjectId, id, requireNotNull(request.reason))
 }

@@ -1,8 +1,8 @@
 package br.edu.ctforum.security.internal
 
 import br.edu.ctforum.shared.ProblemWriter
-import br.edu.ctforum.shared.RequestPaths
 import br.edu.ctforum.shared.isStaff
+import br.edu.ctforum.shared.routedPath
 import br.edu.ctforum.shared.subjectId
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
@@ -23,9 +23,8 @@ class RateLimitFilter(
     private val limiter: RateLimiter,
     private val routes: RateLimitRoutesImpl,
     private val problems: ProblemWriter,
-    private val paths: RequestPaths,
 ) : OncePerRequestFilter() {
-    override fun shouldNotFilter(request: HttpServletRequest): Boolean = routes.actionFor(request.method, paths.routed(request)) == null
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean = routes.actionFor(request.method, request.routedPath()) == null
 
     override fun doFilterInternal(
         request: HttpServletRequest,
@@ -34,7 +33,7 @@ class RateLimitFilter(
     ) {
         val authentication = SecurityContextHolder.getContext().authentication
         val jwt = authentication?.principal as? Jwt
-        val action = routes.actionFor(request.method, paths.routed(request))
+        val action = routes.actionFor(request.method, request.routedPath())
         // Moderators and admins are not limited and never get a bucket (plan phase-3 criterion 14).
         if (jwt != null && action != null && !authentication.isStaff()) {
             val decision = limiter.tryAcquire(jwt.subjectId, action)
@@ -43,7 +42,6 @@ class RateLimitFilter(
                 problems.write(
                     response,
                     HttpStatus.TOO_MANY_REQUESTS,
-                    HttpStatus.TOO_MANY_REQUESTS.reasonPhrase,
                     "Too many requests for this action. Try again in ${decision.retryAfterSeconds} seconds.",
                     "rate_limited",
                 )

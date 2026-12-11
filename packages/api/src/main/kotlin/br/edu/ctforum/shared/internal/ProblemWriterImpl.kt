@@ -42,14 +42,14 @@ class ProblemWriterImpl(
     override fun write(
         response: HttpServletResponse,
         status: HttpStatus,
-        title: String,
         detail: String,
         code: String?,
+        title: String?,
     ) {
         response.status = status.value()
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
         response.characterEncoding = "UTF-8"
-        response.writer.write(mapper.writeValueAsString(problem(status, title, detail, code)))
+        response.writer.write(mapper.writeValueAsString(problem(status, title ?: status.reasonPhrase, detail, code)))
     }
 
     companion object {

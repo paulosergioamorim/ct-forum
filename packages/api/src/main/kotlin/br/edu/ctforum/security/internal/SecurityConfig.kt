@@ -3,7 +3,6 @@ package br.edu.ctforum.security.internal
 import br.edu.ctforum.account.ErasedAccountGate
 import br.edu.ctforum.profile.WriteGate
 import br.edu.ctforum.shared.ProblemWriter
-import br.edu.ctforum.shared.RequestPaths
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -23,7 +22,6 @@ class SecurityConfig(
     private val problemWriter: ProblemWriter,
     private val writeGate: WriteGate,
     private val erasedAccounts: ErasedAccountGate,
-    private val paths: RequestPaths,
     private val rateLimiter: RateLimiter,
     private val rateLimitRoutes: RateLimitRoutesImpl,
     @Value($$"${forum.docs.enabled:false}") private val docsEnabled: Boolean,
@@ -70,18 +68,20 @@ class SecurityConfig(
         // Before authorization: a banned user is refused ahead of the role check (criterion 43).
         http.addFilterAfter(gate, erased.javaClass)
         // After the ban check: user_banned wins over rate_limited (plan phase-3 criterion 16).
-        http.addFilterAfter(RateLimitFilter(rateLimiter, rateLimitRoutes, problemWriter, paths), gate.javaClass)
+        http.addFilterAfter(RateLimitFilter(rateLimiter, rateLimitRoutes, problemWriter), gate.javaClass)
         return http.build()
     }
 
     private fun unauthenticated() =
         AuthenticationEntryPoint { _, response, _ ->
             response.setHeader("WWW-Authenticate", "Bearer")
-            problemWriter.write(response, HttpStatus.UNAUTHORIZED, "Authentication required", "A valid bearer token is required.")
+            val detail = "A valid bearer token is required."
+            problemWriter.write(response, HttpStatus.UNAUTHORIZED, detail, title = "Authentication required")
         }
 
     private fun forbidden() =
         AccessDeniedHandler { _, response, _ ->
-            problemWriter.write(response, HttpStatus.FORBIDDEN, "Access denied", "You do not have the role required for this route.")
+            val detail = "You do not have the role required for this route."
+            problemWriter.write(response, HttpStatus.FORBIDDEN, detail, title = "Access denied")
         }
 }

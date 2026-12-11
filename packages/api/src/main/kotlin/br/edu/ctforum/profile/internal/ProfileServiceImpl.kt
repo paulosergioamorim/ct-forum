@@ -60,6 +60,7 @@ class ProfileServiceImpl(
         nickname: String?,
         courseId: UUID?,
     ): UserProfileDto {
+        if (nickname == null && courseId == null) throw ApiException.validation("Send a nickname, a courseId, or both.")
         val profile = repository.findById(sub).orElseThrow { userNotFound() }
         if (courseId != null) {
             courses.requireAllExist(listOf(courseId))

@@ -1,19 +1,12 @@
 package br.edu.ctforum.account.internal
 
 import org.slf4j.LoggerFactory
-import org.springframework.context.annotation.Configuration
-import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
-
-/** Turns on `@Scheduled` for [AccountDeletionJob]. */
-@Configuration(proxyBeanMethods = false)
-@EnableScheduling
-class AccountSchedulingConfig
 
 /**
  * Every hour, erases the accounts that are due and, 24 hours after an administrator confirmed that the Keycloak user is

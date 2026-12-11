@@ -1,8 +1,6 @@
 package br.edu.ctforum.content.attachment.internal
 
 import org.slf4j.LoggerFactory
-import org.springframework.context.annotation.Configuration
-import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.Clock
@@ -14,11 +12,6 @@ const val KEY_PREFIX = "attachments/"
 
 /** How long an object that no row names is left alone. */
 private val STRAY_LIFETIME: Duration = Duration.ofHours(24)
-
-/** Turns on `@Scheduled` for [AttachmentCleanup]. */
-@Configuration(proxyBeanMethods = false)
-@EnableScheduling
-class AttachmentSchedulingConfig
 
 /**
  * Deletes the files that are due, every hour: first the row is claimed, then the object goes, then the row. Not one

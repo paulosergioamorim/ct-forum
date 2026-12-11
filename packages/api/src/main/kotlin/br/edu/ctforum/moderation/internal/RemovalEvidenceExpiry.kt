@@ -1,17 +1,10 @@
 package br.edu.ctforum.moderation.internal
 
 import br.edu.ctforum.content.ContentAccountService
-import org.springframework.context.annotation.Configuration
-import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
-
-/** Turns on `@Scheduled` for [RemovalEvidenceExpiry]. */
-@Configuration(proxyBeanMethods = false)
-@EnableScheduling
-class ModerationSchedulingConfig
 
 /**
  * Ends the evidence period of what moderators removed from deleted accounts (plan lgpd criteria 25-27, AD-054 and

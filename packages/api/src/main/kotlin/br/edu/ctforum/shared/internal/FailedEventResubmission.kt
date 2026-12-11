@@ -1,20 +1,13 @@
 package br.edu.ctforum.shared.internal
 
 import org.slf4j.LoggerFactory
-import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.modulith.events.EventPublication
 import org.springframework.modulith.events.FailedEventPublications
 import org.springframework.modulith.events.ResubmissionOptions
-import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.Duration
-
-/** Turns on `@Scheduled` for the resubmission job; the staleness monitor of Spring Modulith needs it too. */
-@Configuration(proxyBeanMethods = false)
-@EnableScheduling
-class EventSchedulingConfig
 
 /**
  * Sends again what a listener failed to consume (AD-035): every minute, each `FAILED` publication older than

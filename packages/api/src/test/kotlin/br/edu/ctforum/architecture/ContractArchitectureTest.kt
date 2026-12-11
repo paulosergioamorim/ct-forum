@@ -2,6 +2,7 @@ package br.edu.ctforum.architecture
 
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClasses
+import com.tngtech.archunit.core.domain.JavaMethod
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import org.junit.jupiter.api.Test
@@ -107,6 +108,7 @@ class ContractArchitectureTest {
         val uncalled = uncalledContractFunctions(fixtures)
         assertTrue("archfixture.sample.Called.unused" in uncalled)
         assertFalse("archfixture.sample.Called.used" in uncalled)
+        assertFalse("archfixture.sample.Called.usedWithDefault" in uncalled)
     }
 
     /** Functions of root interfaces that no class of another unit calls or references. */
@@ -116,9 +118,15 @@ class ContractArchitectureTest {
             .flatMap { contract ->
                 contract.methods
                     .filterNot { it.reflect().isSynthetic }
-                    .filter { method -> method.accessesToSelf.none { unitOf(it.originOwner) != unitOf(contract) } }
+                    .filter { method -> callsOf(contract, method).none { unitOf(it.originOwner) != unitOf(contract) } }
                     .map { "${contract.name}.${it.name}" }
             }.sorted()
+
+    /** A call that leaves an argument out goes through the `$default` stub the compiler adds beside the function. */
+    private fun callsOf(
+        contract: JavaClass,
+        method: JavaMethod,
+    ) = method.accessesToSelf + contract.methods.filter { it.name == "${method.name}\$default" }.flatMap { it.accessesToSelf }
 
     /** Read from the sources, because a `const val` of another unit leaves no dependency in the bytecode. */
     private fun foreignInternalImports(sources: File): List<String> =
@@ -239,6 +247,7 @@ class ContractArchitectureTest {
                 "br.edu.ctforum.shared.CursorPageKt" to setOf("nextCursor"),
                 "br.edu.ctforum.shared.JwtSubjectKt" to setOf("getSubjectId"),
                 "br.edu.ctforum.shared.PageLimitKt" to setOf("limitOf"),
+                "br.edu.ctforum.shared.RoutedPathKt" to setOf("routedPath"),
                 "br.edu.ctforum.shared.StaffKt" to setOf("isStaff"),
             )
     }

@@ -4,19 +4,12 @@ import br.edu.ctforum.security.RateLimitAction
 import io.github.bucket4j.Bandwidth
 import io.github.bucket4j.Bucket
 import io.github.bucket4j.TimeMeter
-import org.springframework.context.annotation.Configuration
-import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import java.time.Clock
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
-
-/** Turns on `@Scheduled` for the idle-bucket sweep of [RateLimiter]. */
-@Configuration(proxyBeanMethods = false)
-@EnableScheduling
-class RateLimitSchedulingConfig
 
 /**
  * One token bucket per `(sub, action)`, in memory (plan phase-3 door 3). Time comes from the injectable [Clock]
