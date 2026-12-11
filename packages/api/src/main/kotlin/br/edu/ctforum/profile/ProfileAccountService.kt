@@ -23,4 +23,6 @@ data class ProfileExportDto(
     val createdAt: Instant,
     val courseId: UUID?,
     val bannedAt: Instant?,
+    val about: String?,
+    val bio: String?,
 )

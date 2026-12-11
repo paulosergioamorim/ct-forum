@@ -1,5 +1,6 @@
 package br.edu.ctforum.content
 
+import br.edu.ctforum.shared.MARKDOWN_PREVIEW_LENGTH
 import java.util.UUID
 
 /**
@@ -18,6 +19,6 @@ data class ContentTargetDto(
     val parentCommentId: UUID?,
 ) {
     companion object {
-        const val PREVIEW_LENGTH = 200
+        const val PREVIEW_LENGTH = MARKDOWN_PREVIEW_LENGTH
     }
 }

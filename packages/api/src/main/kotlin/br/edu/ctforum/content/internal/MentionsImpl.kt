@@ -2,6 +2,7 @@ package br.edu.ctforum.content.internal
 
 import br.edu.ctforum.content.Mentions
 import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.shared.Markdown
 import org.springframework.stereotype.Component
 import java.util.UUID
 
@@ -9,7 +10,7 @@ import java.util.UUID
 @Component
 class MentionsImpl(
     private val profiles: ProfileService,
-    private val markdown: MarkdownImpl,
+    private val markdown: Markdown,
 ) : Mentions {
     override fun resolve(
         body: String,
@@ -31,11 +32,11 @@ class MentionsImpl(
 
         /**
          * The nicknames a body mentions, lowercased, each once, in the order they first appear (criteria 17 and 20): in the
-         * text the body displays as Markdown ([MarkdownImpl.mentionableText], so code mentions nobody), an `@` at the start or
+         * text the body displays as Markdown ([Markdown.mentionableText], so code mentions nobody), an `@` at the start or
          * after a character outside `[A-Za-z0-9_]`, followed by the longest run of those characters.
          */
         fun mentionedNicknames(
-            markdown: MarkdownImpl,
+            markdown: Markdown,
             body: String,
         ): List<String> =
             MENTION

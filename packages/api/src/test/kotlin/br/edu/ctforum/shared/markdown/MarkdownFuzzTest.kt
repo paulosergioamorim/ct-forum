@@ -1,8 +1,8 @@
-package br.edu.ctforum.content.markdown
+package br.edu.ctforum.shared.markdown
 
-import br.edu.ctforum.content.MarkdownSource
-import br.edu.ctforum.content.internal.MarkdownImpl
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.MarkdownSource
+import br.edu.ctforum.shared.internal.MarkdownImpl
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension

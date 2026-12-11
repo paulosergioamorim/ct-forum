@@ -208,7 +208,7 @@ class MeControllerTest {
         me(auth, "{}").andExpect {
             status { isBadRequest() }
             jsonPath("$.code") { value("validation_failed") }
-            jsonPath("$.detail") { value("Send a nickname, a courseId, or both.") }
+            jsonPath("$.detail") { value("Send a nickname, a courseId, an about or a bio.") }
         }
         me(auth, json("nickname" to "a b")).isProblem(400, "validation_failed")
     }
@@ -219,5 +219,76 @@ class MeControllerTest {
         val sub = UUID.randomUUID()
         jdbc.update("INSERT INTO user_profile (sub, nickname, created_at, banned_at) VALUES (?, ?, now(), now())", sub, unique("ban_"))
         me(bearer("STUDENT", sub = sub), json("courseId" to id)).isProblem(403, "user_banned")
+    }
+
+    @Test
+    fun `criterion 1 - about is trimmed and GET me returns it`() {
+        val auth = bearer("STUDENT")
+        me(auth, json("about" to "  Estudo Física  ")).andExpect {
+            status { isOk() }
+            jsonPath("$.about") { value("Estudo Física") }
+        }
+        mvc.get("/api/v1/me") { header("Authorization", auth) }.andExpect { jsonPath("$.about") { value("Estudo Física") } }
+    }
+
+    @Test
+    fun `criterion 2 - about of 160 characters passes, 161 and a line break fail`() {
+        val auth = bearer("STUDENT")
+        me(auth, json("about" to "a".repeat(160))).andExpect { status { isOk() } }
+        me(auth, json("about" to "a".repeat(161))).isProblem(400, "validation_failed")
+        me(auth, json("about" to "a\nb")).isProblem(400, "validation_failed")
+    }
+
+    @Test
+    fun `criterion 3 - bio is stored as the Markdown sent`() {
+        val auth = bearer("STUDENT")
+        val bio = "# Oi\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nVeja https://ufmg.br"
+        me(auth, json("bio" to bio)).andExpect {
+            status { isOk() }
+            jsonPath("$.bio") { value(bio) }
+        }
+        me(auth, json("bio" to "x".repeat(5000))).andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `criterion 4 - bio of 5001 characters, HTML and an image are refused, code is not`() {
+        val auth = bearer("STUDENT")
+        me(auth, json("bio" to "x".repeat(5001))).isProblem(400, "validation_failed")
+        me(auth, json("bio" to "<b>x</b>")).isProblem(400, "html_not_allowed")
+        me(auth, json("bio" to "![a](https://example.org/a.png)")).isProblem(400, "image_not_allowed")
+        me(auth, json("bio" to "`<b>`")).andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `criterion 5 - a mention in the bio notifies nobody`() {
+        val target = UUID.randomUUID()
+        jdbc.update("INSERT INTO user_profile (sub, nickname, created_at) VALUES (?, ?, now())", target, "alvo_bio")
+        me(bearer("STUDENT"), json("bio" to "oi @alvo_bio")).andExpect { status { isOk() } }
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM notification WHERE recipient_sub = ?", Int::class.java, target))
+    }
+
+    @Test
+    fun `criterion 6 - an empty about or bio clears it, omitted or null leaves it`() {
+        val auth = bearer("STUDENT")
+        me(auth, json("about" to "sobre", "bio" to "texto")).andExpect { status { isOk() } }
+        me(auth, json("nickname" to unique("nick_"))).andExpect {
+            jsonPath("$.about") { value("sobre") }
+            jsonPath("$.bio") { value("texto") }
+        }
+        me(auth, json("about" to null, "bio" to null, "nickname" to unique("nick_"))).andExpect {
+            jsonPath("$.about") { value("sobre") }
+            jsonPath("$.bio") { value("texto") }
+        }
+        me(auth, json("about" to "   ", "bio" to "")).andExpect {
+            status { isOk() }
+            jsonPath("$.about") { value(null) }
+            jsonPath("$.bio") { value(null) }
+        }
+    }
+
+    @Test
+    fun `criterion 7 - about and bio each count as a field, none is 400`() {
+        me(bearer("STUDENT"), json("about" to null, "bio" to null)).isProblem(400, "validation_failed")
+        me(bearer("STUDENT"), json("bio" to "só a bio")).andExpect { status { isOk() } }
     }
 }

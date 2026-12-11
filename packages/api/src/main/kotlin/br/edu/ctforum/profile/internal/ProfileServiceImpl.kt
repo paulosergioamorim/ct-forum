@@ -4,6 +4,7 @@ import br.edu.ctforum.course.CourseService
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.Markdown
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -14,6 +15,7 @@ import java.util.UUID
 class ProfileServiceImpl(
     private val repository: UserProfileRepository,
     private val courses: CourseService,
+    private val markdown: Markdown,
 ) : ProfileService {
     @Transactional(readOnly = true)
     override fun findDtos(subs: Set<UUID>): Map<UUID, UserProfileDto> =
@@ -50,8 +52,9 @@ class ProfileServiceImpl(
     }
 
     /**
-     * `null` leaves a field as it is (AD-013); the caller guarantees one of them is set. An unknown [courseId] is 404
-     * `course_not_found` and changes nothing. The unique index on `lower(nickname)` decides a nickname clash; the
+     * `null` leaves a field as it is (AD-013); the caller guarantees one of them is set. An empty [about] or [bio]
+     * clears it; a [bio] is accepted as Markdown (HTML, images and other addresses are refused, plan profile
+     * criterion 4). An unknown [courseId] is 404 `course_not_found` and changes nothing. The unique index on `lower(nickname)` decides a nickname clash; the
      * user's own row never conflicts with itself.
      */
     @Transactional
@@ -59,9 +62,15 @@ class ProfileServiceImpl(
         sub: UUID,
         nickname: String?,
         courseId: UUID?,
+        about: String? = null,
+        bio: String? = null,
     ): UserProfileDto {
-        if (nickname == null && courseId == null) throw ApiException.validation("Send a nickname, a courseId, or both.")
+        if (nickname == null && courseId == null && about == null && bio == null) {
+            throw ApiException.validation("Send a nickname, a courseId, an about or a bio.")
+        }
         val profile = repository.findById(sub).orElseThrow { userNotFound() }
+        if (about != null) profile.about = about.ifEmpty { null }
+        if (bio != null) profile.bio = bio.ifEmpty { null }?.let(markdown::accept)
         if (courseId != null) {
             courses.requireAllExist(listOf(courseId))
             profile.courseId = courseId
@@ -89,10 +98,22 @@ class ProfileServiceImpl(
         return false
     }
 
+    /** A profile that exists and is not the pseudonym of a deleted account; 404 `user_not_found` otherwise. */
+    @Transactional(readOnly = true)
+    fun requireVisible(sub: UUID): UserProfile = repository.findById(sub).orElse(null)?.takeIf { !it.deleted } ?: throw userNotFound()
+
     private fun nicknameTaken() = ApiException(HttpStatus.CONFLICT, "nickname_taken", "That nickname is already in use.")
 
     private fun userNotFound() = ApiException(HttpStatus.NOT_FOUND, "user_not_found", "No such user.")
 
     private fun UserProfile.toDto() =
-        UserProfileDto(sub = sub, nickname = nickname, banned = bannedAt != null, courseId = courseId, deleted = deleted)
+        UserProfileDto(
+            sub = sub,
+            nickname = nickname,
+            banned = bannedAt != null,
+            courseId = courseId,
+            about = about,
+            bio = bio,
+            deleted = deleted,
+        )
 }

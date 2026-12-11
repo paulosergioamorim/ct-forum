@@ -2,7 +2,7 @@
 
 package db.migration
 
-import br.edu.ctforum.content.internal.MarkdownImpl
+import br.edu.ctforum.shared.internal.MarkdownImpl
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
 import java.util.UUID

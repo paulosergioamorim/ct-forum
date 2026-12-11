@@ -1,10 +1,13 @@
-package br.edu.ctforum.content
+package br.edu.ctforum.shared
 
 /** What the API says about a `body` it receives (AD-039). */
 const val BODY_FORMAT =
     "Markdown: CommonMark with the GFM tables, strikethrough and automatic links. Outside code, HTML, images and bare addresses " +
         "of a scheme other than http, https or mailto are refused, and the address of a link with such a scheme is removed, " +
         "so the stored body can differ from this one."
+
+/** The most characters of a preview (see [Markdown.preview]). */
+const val MARKDOWN_PREVIEW_LENGTH = 200
 
 /**
  * How the body of a post or a comment is read (AD-039): CommonMark with the GFM extensions tables, strikethrough and
@@ -28,8 +31,14 @@ interface Markdown {
     fun plainText(body: String): String
 
     /**
-     * The start of a text already read (see [plainText]): at most [ContentTargetDto.PREVIEW_LENGTH] characters, without
+     * The start of a text already read (see [plainText]): at most [MARKDOWN_PREVIEW_LENGTH] characters, without
      * leaving half of a character that takes two (an emoji). It does not read Markdown.
      */
     fun preview(text: String): String
+
+    /**
+     * The text the body displays as Markdown, code left out, where an `@nickname` may mention someone. Never fails on a
+     * stored body.
+     */
+    fun mentionableText(body: String): String
 }

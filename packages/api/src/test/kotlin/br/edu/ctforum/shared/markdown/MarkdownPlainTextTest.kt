@@ -1,6 +1,6 @@
-package br.edu.ctforum.content.markdown
+package br.edu.ctforum.shared.markdown
 
-import br.edu.ctforum.content.internal.MarkdownImpl
+import br.edu.ctforum.shared.internal.MarkdownImpl
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 

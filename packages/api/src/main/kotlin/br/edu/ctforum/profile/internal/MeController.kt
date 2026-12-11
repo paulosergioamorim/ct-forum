@@ -1,12 +1,15 @@
 package br.edu.ctforum.profile.internal
 
 import br.edu.ctforum.profile.UserProfileDto
+import br.edu.ctforum.shared.MarkdownSource
 import br.edu.ctforum.shared.subjectId
+import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Pattern
+import jakarta.validation.constraints.Size
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -25,14 +28,28 @@ data class MeResponse(
     val roles: List<String>,
     val banned: Boolean,
     val courseId: UUID?,
+    val about: String?,
+    val bio: String?,
 )
 
-/** At least one field must be sent; an omitted or `null` field is left as it is (AD-013). */
-data class UpdateMeRequest(
+/**
+ * At least one field must be sent; an omitted or `null` field is left as it is (AD-013). `about` and `bio` are trimmed
+ * before their bounds apply, and an empty one clears the field; `about` is a single line, `bio` is Markdown.
+ */
+class UpdateMeRequest(
     @field:Pattern(regexp = "^[A-Za-z0-9_]{3,30}$")
     val nickname: String?,
     val courseId: UUID?,
-)
+    @JsonProperty("about") about: String?,
+    @JsonProperty("bio") bio: String?,
+) {
+    @field:Size(max = 160)
+    @field:Pattern(regexp = "[^\\r\\n]*")
+    val about: String? = about?.trim()
+
+    @field:Size(max = 5000)
+    val bio: String? = bio?.let { MarkdownSource(it).trimmed }
+}
 
 @RestController
 @Tag(name = "me")
@@ -54,7 +71,12 @@ class MeController(
     @PatchMapping("/me", consumes = ["application/json"], produces = ["application/json"])
     @Operation(operationId = "updateMe")
     @ResponseStatus(HttpStatus.OK)
-    @ApiResponse(responseCode = "400", description = "Invalid body, or neither `nickname` nor `courseId` sent (code `validation_failed`)")
+    @ApiResponse(
+        responseCode = "400",
+        description =
+            "Invalid body, or none of `nickname`, `courseId`, `about` and `bio` sent (`validation_failed`); a `bio` with " +
+                "HTML (`html_not_allowed`), an image (`image_not_allowed`) or a bare address of another scheme (`link_not_allowed`)",
+    )
     @ApiResponse(responseCode = "403", description = "Banned (code `user_banned`)")
     @ApiResponse(responseCode = "404", description = "Unknown course (code `course_not_found`)")
     @ApiResponse(responseCode = "409", description = "Nickname in use (code `nickname_taken`)")
@@ -63,7 +85,7 @@ class MeController(
         authentication: Authentication,
         @Valid @RequestBody request: UpdateMeRequest,
     ): MeResponse {
-        val profile = profiles.updateMe(jwt.subjectId, request.nickname, request.courseId)
+        val profile = profiles.updateMe(jwt.subjectId, request.nickname, request.courseId, request.about, request.bio)
         return response(profile, authentication)
     }
 
@@ -77,6 +99,6 @@ class MeController(
                 .filter { it.startsWith("ROLE_") } // Spring Security 7 also adds FACTOR_* authorities
                 .map { it.removePrefix("ROLE_") }
                 .sorted()
-        return MeResponse(profile.sub, profile.nickname, roles, profile.banned, profile.courseId)
+        return MeResponse(profile.sub, profile.nickname, roles, profile.banned, profile.courseId, profile.about, profile.bio)
     }
 }

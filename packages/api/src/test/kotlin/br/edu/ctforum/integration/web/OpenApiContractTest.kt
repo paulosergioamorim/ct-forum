@@ -118,7 +118,7 @@ class OpenApiContractTest {
     fun `openapi-codegen criterion 1 - every operation declares its success status and the body it sends`() {
         val spec = spec()
         val operations = operations(spec)
-        assertEquals(44, operations.size)
+        assertEquals(45, operations.size)
         operations.forEach { (name, op) ->
             val success = op["responses"].properties().filter { it.key.startsWith("2") }
             assertEquals(1, success.size, "$name declares one success status")
@@ -237,6 +237,7 @@ class OpenApiContractTest {
                 "patch /api/v1/courses/{id}" to ("updateCourse" to "courses"),
                 "get /api/v1/me" to ("getMe" to "me"),
                 "patch /api/v1/me" to ("updateMe" to "me"),
+                "get /api/v1/users/{id}" to ("getUser" to "users"),
                 "get /api/v1/me/export" to ("exportMyData" to "me"),
                 "get /api/v1/me/deletion" to ("getAccountDeletion" to "me"),
                 "post /api/v1/me/deletion" to ("requestAccountDeletion" to "me"),
@@ -268,7 +269,19 @@ class OpenApiContractTest {
     @Test
     fun `openapi-codegen criterion 8 - names are unique, without numeric suffix, and tagged once from the list`() {
         val tags =
-            setOf("posts", "comments", "categories", "courses", "me", "moderation", "notifications", "attachments", "admin", "health")
+            setOf(
+                "posts",
+                "comments",
+                "categories",
+                "courses",
+                "me",
+                "users",
+                "moderation",
+                "notifications",
+                "attachments",
+                "admin",
+                "health",
+            )
         val operations = operations(spec())
         val ids = operations.map { it.node["operationId"].asString() }
         assertEquals(ids.size, ids.toSet().size, "operationIds are unique")

@@ -1,9 +1,9 @@
-package br.edu.ctforum.content.internal
+package br.edu.ctforum.shared.internal
 
-import br.edu.ctforum.content.ContentTargetDto
-import br.edu.ctforum.content.Markdown
-import br.edu.ctforum.content.MarkdownSource
 import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.MARKDOWN_PREVIEW_LENGTH
+import br.edu.ctforum.shared.Markdown
+import br.edu.ctforum.shared.MarkdownSource
 import org.commonmark.Extension
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
@@ -181,13 +181,13 @@ class MarkdownImpl : Markdown {
     }
 
     override fun preview(text: String): String =
-        text.take(ContentTargetDto.PREVIEW_LENGTH).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
+        text.take(MARKDOWN_PREVIEW_LENGTH).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
 
     /**
      * The displayed text of a body where a mention can be written: code, automatic links, the address of a link, HTML,
      * images and an escaped `\@` are left out, each replaced by a space where it would join two pieces of text.
      */
-    fun mentionableText(body: String): String =
+    override fun mentionableText(body: String): String =
         displayedText(forMentions.read(body)) { node ->
             if (isHiddenFromMentions(node, body)) " " else null
         }

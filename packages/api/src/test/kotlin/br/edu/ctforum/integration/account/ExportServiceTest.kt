@@ -81,7 +81,7 @@ class ExportServiceTest : ServiceNotificationFixture() {
         val course = courses.create("Curso ${UUID.randomUUID()}").id
 
         init {
-            profileService.updateMe(ana.sub, null, course)
+            profileService.updateMe(ana.sub, null, course, about = "sobre a Ana", bio = "# bio da Ana")
         }
 
         val active = id(publish(ana, title = "Post ativo", body = "texto do post ativo"))
@@ -137,6 +137,8 @@ class ExportServiceTest : ServiceNotificationFixture() {
         val profile = assertNotNull(export.profile)
         assertEquals(story.ana.nickname, profile.nickname)
         assertEquals(story.course, profile.courseId)
+        assertEquals("sobre a Ana", profile.about)
+        assertEquals("# bio da Ana", profile.bio)
         assertNotNull(profile.createdAt)
         assertNotNull(profile.bannedAt)
     }

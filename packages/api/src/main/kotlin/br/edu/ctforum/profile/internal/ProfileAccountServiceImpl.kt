@@ -15,7 +15,7 @@ class ProfileAccountServiceImpl(
 ) : ProfileAccountService {
     @Transactional(readOnly = true)
     override fun export(sub: UUID): ProfileExportDto? =
-        profiles.findById(sub).orElse(null)?.let { ProfileExportDto(it.nickname, it.createdAt, it.courseId, it.bannedAt) }
+        profiles.findById(sub).orElse(null)?.let { ProfileExportDto(it.nickname, it.createdAt, it.courseId, it.bannedAt, it.about, it.bio) }
 
     @Transactional(propagation = Propagation.MANDATORY)
     override fun erase(

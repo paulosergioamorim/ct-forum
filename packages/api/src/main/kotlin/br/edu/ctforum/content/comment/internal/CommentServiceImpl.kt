@@ -7,7 +7,6 @@ import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
-import br.edu.ctforum.content.Markdown
 import br.edu.ctforum.content.Mentions
 import br.edu.ctforum.content.VoteExportDto
 import br.edu.ctforum.content.category.CategoryService
@@ -19,6 +18,7 @@ import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.Cursor
 import br.edu.ctforum.shared.CursorPage
 import br.edu.ctforum.shared.DomainEvents
+import br.edu.ctforum.shared.Markdown
 import br.edu.ctforum.shared.limitOf
 import br.edu.ctforum.shared.nextCursor
 import org.springframework.data.domain.PageRequest

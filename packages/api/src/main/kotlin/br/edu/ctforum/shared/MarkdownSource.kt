@@ -1,4 +1,4 @@
-package br.edu.ctforum.content
+package br.edu.ctforum.shared
 
 /** A body as a request sends it. */
 data class MarkdownSource(

@@ -1,7 +1,7 @@
 package br.edu.ctforum.content
 
-import br.edu.ctforum.content.internal.MarkdownImpl
 import br.edu.ctforum.content.internal.MentionsImpl
+import br.edu.ctforum.shared.internal.MarkdownImpl
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals

@@ -2610,7 +2610,7 @@
         },
         "responses" : {
           "400" : {
-            "description" : "Invalid body, or neither `nickname` nor `courseId` sent (code `validation_failed`)",
+            "description" : "Invalid body, or none of `nickname`, `courseId`, `about` and `bio` sent (`validation_failed`); a `bio` with HTML (`html_not_allowed`), an image (`image_not_allowed`) or a bare address of another scheme (`link_not_allowed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3085,6 +3085,85 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/users/{id}" : {
+      "get" : {
+        "tags" : [ "users" ],
+        "operationId" : "getUser",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "404" : {
+            "description" : "Unknown user, or the pseudonym of a deleted account (`user_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileResponse"
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429" : {
+            "description" : "Too many requests for this action (code `rate_limited`); wait `Retry-After` seconds",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "Seconds until the next attempt",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            },
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
       }
     },
     "/api/v1/posts" : {
@@ -4287,6 +4366,17 @@
           "courseId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
+          },
+          "about" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 160,
+            "minLength" : 0,
+            "pattern" : "[^\\r\\n]*"
+          },
+          "bio" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 5000,
+            "minLength" : 0
           }
         }
       },
@@ -4312,9 +4402,15 @@
           "courseId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
+          },
+          "about" : {
+            "type" : [ "string", "null" ]
+          },
+          "bio" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "banned", "courseId", "id", "nickname", "roles" ]
+        "required" : [ "about", "banned", "bio", "courseId", "id", "nickname", "roles" ]
       },
       "UpdateCommentRequest" : {
         "type" : "object",
@@ -4349,6 +4445,33 @@
             }
           }
         }
+      },
+      "UserProfileResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nickname" : {
+            "type" : "string"
+          },
+          "courseId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "about" : {
+            "type" : [ "string", "null" ]
+          },
+          "bio" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "about", "bio", "courseId", "createdAt", "id", "nickname" ]
       },
       "CursorPagePostSummary" : {
         "type" : "object",
@@ -4895,9 +5018,15 @@
           "bannedAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
+          },
+          "about" : {
+            "type" : [ "string", "null" ]
+          },
+          "bio" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "bannedAt", "courseId", "createdAt", "nickname" ]
+        "required" : [ "about", "bannedAt", "bio", "courseId", "createdAt", "nickname" ]
       },
       "ReportExportDto" : {
         "type" : "object",
