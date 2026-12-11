@@ -12,6 +12,7 @@ import java.util.UUID
 @Service
 class ModerationAccountServiceImpl(
     private val cases: ReportCaseRepository,
+    private val reports: ReportRepository,
     private val actions: ModerationActionRepository,
     private val evidence: RemovalEvidenceExpiry,
 ) : ModerationAccountService {
@@ -22,7 +23,7 @@ class ModerationAccountServiceImpl(
         commentIds: Collection<UUID>,
     ): ModerationExportDto =
         ModerationExportDto(
-            cases.reportsBy(sub).map {
+            reports.reportsBy(sub).map {
                 ReportExportDto(it.targetType, it.targetId, it.reason, it.details, it.createdAt)
             },
             actions.findSuffered(sub, postIds, commentIds).map {
@@ -36,8 +37,8 @@ class ModerationAccountServiceImpl(
         sub: UUID,
         pseudonym: UUID,
     ) {
-        cases.deleteDoubledReports(sub, pseudonym)
-        cases.reassignReports(sub, pseudonym)
+        reports.deleteDoubledReports(sub, pseudonym)
+        reports.reassignReports(sub, pseudonym)
         cases.reassignResolutions(sub, pseudonym)
         actions.reassignActor(sub, pseudonym)
         actions.reassignTargetUser(sub, pseudonym)

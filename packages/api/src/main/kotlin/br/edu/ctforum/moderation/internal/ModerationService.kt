@@ -1,6 +1,7 @@
 package br.edu.ctforum.moderation.internal
 
-import br.edu.ctforum.content.ContentModerationService
+import br.edu.ctforum.content.comment.CommentService
+import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.profile.ProfileService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -10,7 +11,8 @@ import java.util.UUID
 @Service
 class ModerationService(
     private val profiles: ProfileService,
-    private val content: ContentModerationService,
+    private val posts: PostService,
+    private val comments: CommentService,
     private val actions: ModerationActionRepository,
     private val clock: Clock,
 ) {
@@ -40,7 +42,7 @@ class ModerationService(
         postId: UUID,
         reason: String,
     ) {
-        content.removePost(postId)
+        posts.removeByModerator(postId)
         record(actorSub, ActionType.REMOVE_POST, TargetType.POST, postId, reason)
     }
 
@@ -50,7 +52,7 @@ class ModerationService(
         commentId: UUID,
         reason: String,
     ) {
-        content.removeComment(commentId)
+        comments.removeByModerator(commentId)
         record(actorSub, ActionType.REMOVE_COMMENT, TargetType.COMMENT, commentId, reason)
     }
 

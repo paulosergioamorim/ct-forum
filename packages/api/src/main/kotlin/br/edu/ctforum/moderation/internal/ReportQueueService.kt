@@ -1,6 +1,5 @@
 package br.edu.ctforum.moderation.internal
 
-import br.edu.ctforum.content.ContentModerationService
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
@@ -11,7 +10,6 @@ import br.edu.ctforum.shared.nextCursor
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.Clock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -19,11 +17,10 @@ import java.util.UUID
 @Service
 class ReportQueueService(
     private val cases: ReportCaseRepository,
-    private val content: ContentModerationService,
+    private val reports: ReportRepository,
     private val postService: PostService,
     private val commentService: CommentService,
-    private val actions: ModerationActionRepository,
-    private val clock: Clock,
+    private val moderation: ModerationService,
     private val cursors: Cursor,
 ) {
     /**
@@ -80,7 +77,7 @@ class ReportQueueService(
     private fun toResponses(rows: List<CaseRow>): List<ReportCaseResponse> {
         if (rows.isEmpty()) return emptyList()
         val reasons =
-            cases
+            reports
                 .reasonCounts(rows.map { it.id })
                 .groupBy { it.caseId }
                 .mapValues { (_, counts) -> counts.associate { ReportReason.valueOf(it.reason) to it.total.toInt() }.toSortedMap() }
@@ -109,8 +106,8 @@ class ReportQueueService(
 
     /**
      * Closes the case once (AD-012): the conditional UPDATE comes first and takes the row lock, so of two simultaneous
-     * resolutions one gets 1 row and the other 0 and answers 409. `ACTIONED` then removes the target in the same
-     * transaction; when that fails (409 `content_removed`) the transaction rolls back and the case stays `OPEN`
+     * resolutions one gets 1 row and the other 0 and answers 409. `ACTIONED` then removes the target through [ModerationService] in
+     * the same transaction; when that fails (409 `content_removed`) the transaction rolls back and the case stays `OPEN`
      * (criterion 53).
      */
     @Transactional
@@ -127,11 +124,9 @@ class ReportQueueService(
         if (outcome == ReportOutcome.DISMISSED) return
         val removal = requireNotNull(reason)
         if (case.targetType == TargetType.POST) {
-            content.removePost(case.targetId)
-            actions.save(ModerationAction(actorSub, ActionType.REMOVE_POST, TargetType.POST, case.targetId, removal, clock.instant()))
+            moderation.removePost(actorSub, case.targetId, removal)
         } else {
-            content.removeComment(case.targetId)
-            actions.save(ModerationAction(actorSub, ActionType.REMOVE_COMMENT, TargetType.COMMENT, case.targetId, removal, clock.instant()))
+            moderation.removeComment(actorSub, case.targetId, removal)
         }
     }
 

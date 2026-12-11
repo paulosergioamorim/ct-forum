@@ -14,6 +14,7 @@ class ReportService(
     private val posts: PostService,
     private val comments: CommentService,
     private val cases: ReportCaseRepository,
+    private val reports: ReportRepository,
     private val policy: ContentPolicy,
 ) {
     @Transactional
@@ -54,7 +55,7 @@ class ReportService(
     ) {
         ReportPolicy.requireReportable(target.authorSub, reporterSub, target.status, policy)
         val caseId = cases.openOrGet(type.name, target.id)
-        if (cases.insertReportIfAbsent(caseId, type.name, target.id, reporterSub, reason.name, details) == 0) {
+        if (reports.insertReportIfAbsent(caseId, type.name, target.id, reporterSub, reason.name, details) == 0) {
             throw ReportPolicy.alreadyReported()
         }
     }
