@@ -1,9 +1,9 @@
 package br.edu.ctforum.content.internal
 
+import br.edu.ctforum.attachment.AttachmentService
 import br.edu.ctforum.content.ContentAccountService
 import br.edu.ctforum.content.ContentExportDto
 import br.edu.ctforum.content.ErasedRemovalsDto
-import br.edu.ctforum.content.attachment.AttachmentService
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
 import org.springframework.stereotype.Service

@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.attachment
+package br.edu.ctforum.attachment
 
 import java.time.Instant
 import java.util.UUID

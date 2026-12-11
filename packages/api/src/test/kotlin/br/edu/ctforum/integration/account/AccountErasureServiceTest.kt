@@ -1,9 +1,9 @@
 package br.edu.ctforum.integration.account
 
+import br.edu.ctforum.attachment.internal.AttachmentCleanup
+import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.PostPublished
-import br.edu.ctforum.content.attachment.internal.AttachmentCleanup
-import br.edu.ctforum.content.attachment.internal.AttachmentServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentVoteService
 import br.edu.ctforum.content.post.internal.PostVoteService
 import br.edu.ctforum.course.internal.CourseServiceImpl

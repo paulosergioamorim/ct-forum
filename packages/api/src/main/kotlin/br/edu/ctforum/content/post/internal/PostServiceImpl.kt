@@ -1,5 +1,7 @@
 package br.edu.ctforum.content.post.internal
 
+import br.edu.ctforum.attachment.AttachmentDto
+import br.edu.ctforum.attachment.AttachmentService
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
@@ -9,8 +11,6 @@ import br.edu.ctforum.content.PostEdited
 import br.edu.ctforum.content.PostExportDto
 import br.edu.ctforum.content.PostPublished
 import br.edu.ctforum.content.VoteExportDto
-import br.edu.ctforum.content.attachment.AttachmentDto
-import br.edu.ctforum.content.attachment.AttachmentService
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.content.post.PostService
 import br.edu.ctforum.profile.ProfileService
@@ -130,8 +130,9 @@ class PostServiceImpl(
     /** One conditional UPDATE (AD-012); the files stay as evidence. */
     @Transactional
     override fun removeByModerator(id: UUID) {
-        if (posts.markRemoved(id, clock.instant().truncatedTo(ChronoUnit.MICROS)) == 1) {
-            attachments.retain(id)
+        val removedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
+        if (posts.markRemoved(id, removedAt) == 1) {
+            attachments.retain(id, policy.evidenceEndsAt(removedAt))
             return
         }
         if (!posts.existsById(id)) throw ApiException.postNotFound()

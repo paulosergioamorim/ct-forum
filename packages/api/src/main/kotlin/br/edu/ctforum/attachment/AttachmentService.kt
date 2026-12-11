@@ -1,6 +1,6 @@
-package br.edu.ctforum.content.attachment
+package br.edu.ctforum.attachment
 
-import br.edu.ctforum.content.AttachmentExportDto
+import java.time.Instant
 import java.util.UUID
 
 /** What the other units may do with the files of posts. */
@@ -33,10 +33,13 @@ interface AttachmentService {
     fun discardOfPost(postId: UUID)
 
     /**
-     * A moderator removed the post [postId]: its files are kept as evidence for 90 days from now, then deleted. It joins
-     * the caller's transaction.
+     * A moderator removed the post [postId]: its files are kept as evidence until [purgeAt], then deleted. It joins the
+     * caller's transaction.
      */
-    fun retain(postId: UUID)
+    fun retain(
+        postId: UUID,
+        purgeAt: Instant,
+    )
 
     /**
      * The files a moderator may see of the post [postId], those on it and those kept after its removal, in their order,

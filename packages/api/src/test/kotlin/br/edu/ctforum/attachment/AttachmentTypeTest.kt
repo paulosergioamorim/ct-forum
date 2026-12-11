@@ -1,13 +1,13 @@
-package br.edu.ctforum.content.attachment
+package br.edu.ctforum.attachment
 
-import br.edu.ctforum.content.attachment.internal.AttachmentType
-import br.edu.ctforum.content.attachment.internal.AttachmentType.GIF
-import br.edu.ctforum.content.attachment.internal.AttachmentType.JPEG
-import br.edu.ctforum.content.attachment.internal.AttachmentType.MP4
-import br.edu.ctforum.content.attachment.internal.AttachmentType.PDF
-import br.edu.ctforum.content.attachment.internal.AttachmentType.PNG
-import br.edu.ctforum.content.attachment.internal.AttachmentType.WEBM
-import br.edu.ctforum.content.attachment.internal.AttachmentType.WEBP
+import br.edu.ctforum.attachment.internal.AttachmentType
+import br.edu.ctforum.attachment.internal.AttachmentType.GIF
+import br.edu.ctforum.attachment.internal.AttachmentType.JPEG
+import br.edu.ctforum.attachment.internal.AttachmentType.MP4
+import br.edu.ctforum.attachment.internal.AttachmentType.PDF
+import br.edu.ctforum.attachment.internal.AttachmentType.PNG
+import br.edu.ctforum.attachment.internal.AttachmentType.WEBM
+import br.edu.ctforum.attachment.internal.AttachmentType.WEBP
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 

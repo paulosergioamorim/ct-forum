@@ -2,7 +2,7 @@ package br.edu.ctforum.integration.account
 
 import br.edu.ctforum.account.internal.ExportService
 import br.edu.ctforum.account.internal.IdentityResponse
-import br.edu.ctforum.content.attachment.internal.AttachmentServiceImpl
+import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.moderation.internal.ModerationService

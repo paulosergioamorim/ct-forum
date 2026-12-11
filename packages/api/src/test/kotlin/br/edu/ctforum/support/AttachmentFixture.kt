@@ -1,6 +1,6 @@
 package br.edu.ctforum.support
 
-import br.edu.ctforum.content.attachment.internal.AttachmentServiceImpl
+import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
 import org.springframework.jdbc.core.JdbcTemplate
 import java.util.UUID
 import java.util.concurrent.CyclicBarrier

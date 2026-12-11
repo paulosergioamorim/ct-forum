@@ -5,5 +5,5 @@ import org.springframework.modulith.PackageInfo
 
 /** The modules `account` may use (AD-050); `ModularityTest` fails on any other. */
 @PackageInfo
-@ApplicationModule(allowedDependencies = ["content", "moderation", "notification", "profile", "shared"])
+@ApplicationModule(allowedDependencies = ["attachment", "content", "moderation", "notification", "profile", "shared"])
 interface ModuleMetadata

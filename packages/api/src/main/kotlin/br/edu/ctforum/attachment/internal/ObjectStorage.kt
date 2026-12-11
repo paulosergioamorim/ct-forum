@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.attachment.internal
+package br.edu.ctforum.attachment.internal
 
 import jakarta.annotation.PreDestroy
 import org.springframework.boot.context.properties.ConfigurationProperties

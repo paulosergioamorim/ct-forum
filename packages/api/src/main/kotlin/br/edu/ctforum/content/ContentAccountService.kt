@@ -1,5 +1,6 @@
 package br.edu.ctforum.content
 
+import br.edu.ctforum.attachment.AttachmentExportDto
 import java.time.Instant
 import java.util.UUID
 
@@ -65,17 +66,4 @@ data class VoteExportDto(
     val targetId: UUID,
     val value: Int,
     val createdAt: Instant,
-)
-
-/** [url] downloads the file until [urlExpiresAt]; both are `null` for a file that is neither on a post, ready nor retained. */
-data class AttachmentExportDto(
-    val id: UUID,
-    val postId: UUID?,
-    val fileName: String,
-    val contentType: String,
-    val size: Long,
-    val status: String,
-    val createdAt: Instant,
-    val url: String?,
-    val urlExpiresAt: Instant?,
 )

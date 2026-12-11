@@ -1,4 +1,4 @@
-package br.edu.ctforum.integration.content.attachment
+package br.edu.ctforum.integration.attachment
 
 import br.edu.ctforum.support.StorageIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig

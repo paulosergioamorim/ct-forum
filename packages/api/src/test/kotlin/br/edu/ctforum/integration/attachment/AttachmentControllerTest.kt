@@ -1,4 +1,4 @@
-package br.edu.ctforum.integration.content.attachment
+package br.edu.ctforum.integration.attachment
 
 import br.edu.ctforum.support.SampleFiles
 import br.edu.ctforum.support.StorageIntegrationTest

@@ -3,8 +3,8 @@ package br.edu.ctforum.integration.account
 import br.edu.ctforum.account.internal.AccountExportResponse
 import br.edu.ctforum.account.internal.ExportService
 import br.edu.ctforum.account.internal.IdentityResponse
+import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.attachment.internal.AttachmentServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentVoteService
 import br.edu.ctforum.content.post.internal.PostVoteService
 import br.edu.ctforum.course.internal.CourseServiceImpl

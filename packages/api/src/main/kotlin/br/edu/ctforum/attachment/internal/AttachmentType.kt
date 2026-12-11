@@ -1,4 +1,4 @@
-package br.edu.ctforum.content.attachment.internal
+package br.edu.ctforum.attachment.internal
 
 import org.springframework.http.ContentDisposition
 

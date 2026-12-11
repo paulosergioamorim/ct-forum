@@ -1,9 +1,8 @@
-package br.edu.ctforum.content.attachment.internal
+package br.edu.ctforum.attachment.internal
 
-import br.edu.ctforum.content.AttachmentExportDto
-import br.edu.ctforum.content.ContentPolicy
-import br.edu.ctforum.content.attachment.AttachmentDto
-import br.edu.ctforum.content.attachment.AttachmentService
+import br.edu.ctforum.attachment.AttachmentDto
+import br.edu.ctforum.attachment.AttachmentExportDto
+import br.edu.ctforum.attachment.AttachmentService
 import br.edu.ctforum.shared.ApiException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
@@ -22,7 +21,6 @@ class AttachmentServiceImpl(
     private val attachments: AttachmentRepository,
     private val storage: ObjectStorage,
     private val clock: Clock,
-    private val policy: ContentPolicy,
 ) : AttachmentService {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -124,8 +122,11 @@ class AttachmentServiceImpl(
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    override fun retain(postId: UUID) {
-        attachments.retainOfPost(postId, policy.evidenceEndsAt(now()))
+    override fun retain(
+        postId: UUID,
+        purgeAt: Instant,
+    ) {
+        attachments.retainOfPost(postId, purgeAt)
     }
 
     @Transactional(readOnly = true)

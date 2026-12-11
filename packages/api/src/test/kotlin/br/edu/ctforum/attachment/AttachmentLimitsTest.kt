@@ -1,6 +1,6 @@
-package br.edu.ctforum.content.attachment
+package br.edu.ctforum.attachment
 
-import br.edu.ctforum.content.attachment.internal.AttachmentType
+import br.edu.ctforum.attachment.internal.AttachmentType
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 

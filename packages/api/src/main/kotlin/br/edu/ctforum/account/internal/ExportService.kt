@@ -1,6 +1,6 @@
 package br.edu.ctforum.account.internal
 
-import br.edu.ctforum.content.AttachmentExportDto
+import br.edu.ctforum.attachment.AttachmentExportDto
 import br.edu.ctforum.content.CommentExportDto
 import br.edu.ctforum.content.ContentAccountService
 import br.edu.ctforum.content.ContentStatus
