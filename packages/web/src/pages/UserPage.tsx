@@ -14,7 +14,8 @@ export function UserPage() {
   const me = useGetMe().data
   const courses = useListCourses().data ?? []
 
-  if (user.error && ResponseError.is(user.error) && user.error.status === 404) return <NotFound />
+  // 400 is an address that is not an id at all, which no user has either
+  if (ResponseError.is(user.error) && [400, 404].includes(user.error.status)) return <NotFound />
   return (
     <>
       <title>{user.data ? `@${user.data.nickname} · Fórum` : 'Perfil · Fórum'}</title>

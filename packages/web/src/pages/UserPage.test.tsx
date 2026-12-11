@@ -67,6 +67,12 @@ test('criterion 30 - 404 user_not_found shows the not-found page', () => {
   expect(screen.getByText('Página não encontrada')).toBeTruthy()
 })
 
+test('criterion 30 - an address that is not an id shows the not-found page too', () => {
+  user.current = { data: undefined, error: failure(400), isPending: false, refetch: vi.fn() }
+  open()
+  expect(screen.getByText('Página não encontrada')).toBeTruthy()
+})
+
 test('criterion 30 - any other error shows the error and "Tentar novamente"', () => {
   user.current = { data: undefined, error: failure(500), isPending: false, refetch: vi.fn() }
   open()
