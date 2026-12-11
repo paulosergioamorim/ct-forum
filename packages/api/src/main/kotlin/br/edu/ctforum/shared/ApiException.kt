@@ -12,7 +12,16 @@ class ApiException(
         require(code in CODES) { "Undocumented error code: $code" }
     }
 
+    /** The errors that more than one place raises. */
     companion object {
+        fun validation(detail: String) = ApiException(HttpStatus.BAD_REQUEST, "validation_failed", detail)
+
+        fun contentRemoved() = ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
+
+        fun postNotFound() = ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
+
+        fun commentNotFound() = ApiException(HttpStatus.NOT_FOUND, "comment_not_found", "Comment not found.")
+
         /** Every `code` a problem may carry. */
         val CODES =
             listOf(

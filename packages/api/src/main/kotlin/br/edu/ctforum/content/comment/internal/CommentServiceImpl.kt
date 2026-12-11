@@ -22,7 +22,6 @@ import br.edu.ctforum.shared.DomainEvents
 import br.edu.ctforum.shared.limitOf
 import br.edu.ctforum.shared.nextCursor
 import org.springframework.data.domain.PageRequest
-import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -87,7 +86,7 @@ class CommentServiceImpl(
     ): CursorPage<CommentResponse> {
         val size = limitOf(limit)
         val after = cursor?.let { cursors.decode(it, CommentCursor.COMMENTS, values = 0).id } ?: START
-        if (!posts.exists(postId)) throw ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
+        if (!posts.exists(postId)) throw ApiException.postNotFound()
 
         val fetched = comments.findByPostIdAndParentIdIsNullAndIdGreaterThanOrderById(postId, after, PageRequest.ofSize(size))
         val roots = fetched.content
@@ -156,8 +155,8 @@ class CommentServiceImpl(
     @Transactional
     override fun removeByModerator(id: UUID) {
         if (comments.markRemoved(id, clock.instant().truncatedTo(ChronoUnit.MICROS)) == 1) return
-        if (!comments.existsById(id)) throw commentNotFound()
-        throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
+        if (!comments.existsById(id)) throw ApiException.commentNotFound()
+        throw ApiException.contentRemoved()
     }
 
     @Transactional
@@ -203,17 +202,15 @@ class CommentServiceImpl(
         parent: Comment?,
     ): UUID = parent?.authorSub ?: posts.authorOf(postId)
 
-    private fun findForUpdate(id: UUID): Comment = comments.findForUpdate(id) ?: throw commentNotFound()
+    private fun findForUpdate(id: UUID): Comment = comments.findForUpdate(id) ?: throw ApiException.commentNotFound()
 
-    private fun find(id: UUID): Comment = comments.findById(id).orElseThrow { commentNotFound() }
+    private fun find(id: UUID): Comment = comments.findById(id).orElseThrow { ApiException.commentNotFound() }
 
     /** A parent of another post is as good as absent (criterion 26). */
     private fun findInPost(
         id: UUID,
         postId: UUID,
-    ): Comment = find(id).takeIf { it.postId == postId } ?: throw commentNotFound()
-
-    private fun commentNotFound() = ApiException(HttpStatus.NOT_FOUND, "comment_not_found", "Comment not found.")
+    ): Comment = find(id).takeIf { it.postId == postId } ?: throw ApiException.commentNotFound()
 
     /** One batch lookup of the author (AD-008 section 3) and one of the viewer's vote. */
     private fun toResponse(

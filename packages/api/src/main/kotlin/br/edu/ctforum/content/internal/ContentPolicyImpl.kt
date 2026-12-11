@@ -55,7 +55,7 @@ class ContentPolicyImpl(
 
     override fun requireActive(status: ContentStatus) {
         if (status != ContentStatus.ACTIVE) {
-            throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
+            throw ApiException.contentRemoved()
         }
     }
 
@@ -72,7 +72,7 @@ class ContentPolicyImpl(
     override fun evidenceCutoff(now: Instant): Instant = now.minus(EVIDENCE_PERIOD)
 
     override fun requireCommentBody(body: String) {
-        if (body.isEmpty()) throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "The comment is empty.")
+        if (body.isEmpty()) throw ApiException.validation("The comment is empty.")
     }
 
     /**

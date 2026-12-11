@@ -134,8 +134,8 @@ class PostServiceImpl(
             attachments.retain(id)
             return
         }
-        if (!posts.existsById(id)) throw postNotFound()
-        throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
+        if (!posts.existsById(id)) throw ApiException.postNotFound()
+        throw ApiException.contentRemoved()
     }
 
     @Transactional(readOnly = true)
@@ -156,7 +156,7 @@ class PostServiceImpl(
         val post = findForUpdate(id)
         policy.requireEditable(post.authorSub, actorSub, post.status, post.createdAt, clock.instant())
         if (title == null && body == null && attachmentIds == null) {
-            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a title, a body or attachmentIds.")
+            throw ApiException.validation("Send a title, a body or attachmentIds.")
         }
         val accepted = body?.let(markdown::accept)
         val previousBody = post.body
@@ -185,7 +185,7 @@ class PostServiceImpl(
         limit: Int?,
     ): CursorPage<PostSummary> {
         val size = limitOf(limit)
-        if (period !in PERIODS) throw validation("period must be one of ${PERIODS.joinToString()}.")
+        if (period !in PERIODS) throw ApiException.validation("period must be one of ${PERIODS.joinToString()}.")
         categoryId?.let { categories.requireExists(it) }
         val page = PageRequest.ofSize(size)
         val found =
@@ -282,7 +282,7 @@ class PostServiceImpl(
         limit: Int?,
     ): CursorPage<SearchResult> {
         val text = q?.trim().orEmpty()
-        if (text.length !in MIN_QUERY..MAX_QUERY) throw validation("q must have $MIN_QUERY to $MAX_QUERY characters.")
+        if (text.length !in MIN_QUERY..MAX_QUERY) throw ApiException.validation("q must have $MIN_QUERY to $MAX_QUERY characters.")
         val size = limitOf(limit)
         val after = cursor?.let { decodeRank(it, SearchCursor.SEARCH) }
         categoryId?.let(categories::requireExists)
@@ -319,17 +319,13 @@ class PostServiceImpl(
     /** The files of a post in any state, for moderation: 404 `post_not_found` when there is no such post. */
     @Transactional(readOnly = true)
     fun attachmentsForModeration(id: UUID): List<PostAttachmentResponse> {
-        if (!posts.existsById(id)) throw postNotFound()
+        if (!posts.existsById(id)) throw ApiException.postNotFound()
         return attachments.evidenceOfPost(id).map { it.toResponse() }
     }
 
-    private fun validation(detail: String) = ApiException(HttpStatus.BAD_REQUEST, "validation_failed", detail)
+    private fun find(id: UUID): Post = posts.findById(id).orElseThrow { ApiException.postNotFound() }
 
-    private fun find(id: UUID): Post = posts.findById(id).orElseThrow { postNotFound() }
-
-    private fun findForUpdate(id: UUID): Post = posts.findForUpdate(id) ?: throw postNotFound()
-
-    private fun postNotFound() = ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
+    private fun findForUpdate(id: UUID): Post = posts.findForUpdate(id) ?: throw ApiException.postNotFound()
 
     /** One batch lookup of the author (AD-008 section 3), one of the viewer's vote and one of the files. */
     private fun toResponse(
@@ -362,7 +358,7 @@ class PostServiceImpl(
     ): PostResponse {
         val visible = policy.isVisible(status)
         return PostResponse(
-            id = requireNotNull(id),
+            id = getId(),
             categoryId = categoryId,
             title = title.takeIf { visible },
             body = body.takeIf { visible },

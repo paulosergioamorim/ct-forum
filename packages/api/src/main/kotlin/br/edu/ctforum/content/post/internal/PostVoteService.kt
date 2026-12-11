@@ -4,7 +4,6 @@ import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.VoteResponse
 import br.edu.ctforum.content.category.CategoryService
 import br.edu.ctforum.shared.ApiException
-import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -28,7 +27,7 @@ class PostVoteService(
         value: Int,
         isStaff: Boolean,
     ): VoteResponse {
-        if (value != 1 && value != -1) throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "value must be 1 or -1.")
+        if (value != 1 && value != -1) throw ApiException.validation("value must be 1 or -1.")
         val categoryId = requireActive(postId)
         categories.requireCanContribute(categoryId, userSub, isStaff)
         // New vote adds `value`; flipping an existing one moves the score by twice that; the same value changes nothing.
@@ -64,12 +63,8 @@ class PostVoteService(
     /** Returns the category of the post. */
     private fun requireActive(postId: UUID): UUID {
         val post =
-            posts.findById(postId).orElseThrow {
-                ApiException(HttpStatus.NOT_FOUND, "post_not_found", "Post not found.")
-            }
-        if (!policy.isVisible(post.status)) {
-            throw ApiException(HttpStatus.CONFLICT, "content_removed", "This content was deleted or removed.")
-        }
+            posts.findById(postId).orElseThrow { ApiException.postNotFound() }
+        policy.requireActive(post.status)
         return post.categoryId
     }
 }

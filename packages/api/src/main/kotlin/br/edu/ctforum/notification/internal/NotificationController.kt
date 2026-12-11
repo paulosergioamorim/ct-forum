@@ -71,5 +71,5 @@ private fun onlyUnread(text: String?): Boolean =
     when (text?.lowercase()) {
         null, "false" -> false
         "true" -> true
-        else -> throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "unread must be true or false.")
+        else -> throw ApiException.validation("unread must be true or false.")
     }

@@ -61,7 +61,7 @@ class MeController(
         @Valid @RequestBody request: UpdateMeRequest,
     ): MeResponse {
         if (request.nickname == null && request.courseId == null) {
-            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Send a nickname, a courseId, or both.")
+            throw ApiException.validation("Send a nickname, a courseId, or both.")
         }
         val jwt = authentication.principal as Jwt
         val profile = profiles.updateMe(jwt.subjectId, request.nickname, request.courseId)

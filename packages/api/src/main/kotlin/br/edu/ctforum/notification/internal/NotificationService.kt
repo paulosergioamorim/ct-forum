@@ -1,6 +1,7 @@
 package br.edu.ctforum.notification.internal
 
 import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.Markdown
@@ -38,6 +39,7 @@ class NotificationService(
     private val clock: Clock,
     private val cursors: Cursor,
     private val markdown: Markdown,
+    private val policy: ContentPolicy,
 ) {
     /**
      * One notification per recipient and source; a recipient who already has one for this source keeps it as it is,
@@ -133,7 +135,7 @@ class NotificationService(
         val actors = profiles.findDtos(items.map { it.actorSub }.toSet())
         return items.map {
             val target = requireNotNull(targets.getValue(it.sourceType)[it.sourceId]) { "notification ${it.id} has no source" }
-            val visible = target.status == ContentStatus.ACTIVE
+            val visible = policy.isVisible(target.status)
             NotificationResponse(
                 id = it.id,
                 type = it.type,

@@ -228,7 +228,7 @@ class ContractArchitectureTest {
         val GENERATED = setOf("equals", "hashCode", "toString")
 
         val EXCEPTIONS =
-            listOf("ForumApiApplication", "shared.UuidEntity", "shared.ApiException")
+            listOf("ForumApiApplication", "shared.UuidEntity", "shared.ApiException", "shared.ApiException\$Companion")
                 .map { "br.edu.ctforum.$it" }
                 .toSet()
 

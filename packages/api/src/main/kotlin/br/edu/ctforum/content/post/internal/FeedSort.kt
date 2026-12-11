@@ -1,7 +1,6 @@
 package br.edu.ctforum.content.post.internal
 
 import br.edu.ctforum.shared.ApiException
-import org.springframework.http.HttpStatus
 
 /** The orderings of a category feed. [value] is what the `sort` query parameter carries, matched exactly. */
 enum class FeedSort(
@@ -19,11 +18,7 @@ enum class FeedSort(
         fun parse(value: String?): FeedSort {
             if (value == null) return NEW
             return entries.firstOrNull { it.value == value }
-                ?: throw ApiException(
-                    HttpStatus.BAD_REQUEST,
-                    "validation_failed",
-                    "sort must be one of ${entries.joinToString { it.value }}.",
-                )
+                ?: throw ApiException.validation("sort must be one of ${entries.joinToString { it.value }}.")
         }
     }
 }

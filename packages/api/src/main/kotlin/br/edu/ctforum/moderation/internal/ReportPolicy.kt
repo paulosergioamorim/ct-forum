@@ -29,7 +29,7 @@ object ReportPolicy {
         reason: String?,
     ) {
         if (outcome == ReportOutcome.ACTIONED && (reason == null || reason.length !in 3..300)) {
-            throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Removing needs a reason of 3 to 300 characters.")
+            throw ApiException.validation("Removing needs a reason of 3 to 300 characters.")
         }
     }
 

@@ -79,7 +79,10 @@ data class PostSummary(
     val preview: String,
 )
 
-/** A search hit; only `ACTIVE` posts are searched, so `author` is always present. */
+/**
+ * A search hit; only `ACTIVE` posts are searched. [author] is null only when their account is erased while the search
+ * runs, between the posts and their authors being read.
+ */
 data class SearchResult(
     val id: UUID,
     val title: String,
