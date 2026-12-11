@@ -1,7 +1,5 @@
 package br.edu.ctforum.moderation
 
-import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.internal.ContentPolicyImpl
 import br.edu.ctforum.moderation.internal.CaseStatus
 import br.edu.ctforum.moderation.internal.ReportOutcome
 import br.edu.ctforum.moderation.internal.ReportPolicy
@@ -14,37 +12,19 @@ import kotlin.test.assertFailsWith
 
 /** Pure rules of reports: criteria 37-39. */
 class ReportPolicyTest {
-    private val content = ContentPolicyImpl()
-
     private val author = UUID.randomUUID()
     private val reporter = UUID.randomUUID()
 
     @Test
-    fun `criterion 34 - someone else may report active content`() {
-        ReportPolicy.requireReportable(author, reporter, ContentStatus.ACTIVE, content)
+    fun `criterion 34 - someone else may report`() {
+        ReportPolicy.requireNotOwn(author, reporter)
     }
 
     @Test
     fun `criterion 38 - the author gets 403 cannot_report_own`() {
-        val e = assertFailsWith<ApiException> { ReportPolicy.requireReportable(author, author, ContentStatus.ACTIVE, content) }
+        val e = assertFailsWith<ApiException> { ReportPolicy.requireNotOwn(author, author) }
         assertEquals(HttpStatus.FORBIDDEN, e.status)
         assertEquals("cannot_report_own", e.code)
-    }
-
-    @Test
-    fun `criterion 38 - authorship is checked before the state`() {
-        val e =
-            assertFailsWith<ApiException> { ReportPolicy.requireReportable(author, author, ContentStatus.REMOVED_BY_MODERATOR, content) }
-        assertEquals("cannot_report_own", e.code)
-    }
-
-    @Test
-    fun `criterion 39 - deleted or removed content gets 409 content_removed`() {
-        for (status in listOf(ContentStatus.DELETED_BY_AUTHOR, ContentStatus.REMOVED_BY_MODERATOR)) {
-            val e = assertFailsWith<ApiException> { ReportPolicy.requireReportable(author, reporter, status, content) }
-            assertEquals(HttpStatus.CONFLICT, e.status)
-            assertEquals("content_removed", e.code)
-        }
     }
 
     @Test

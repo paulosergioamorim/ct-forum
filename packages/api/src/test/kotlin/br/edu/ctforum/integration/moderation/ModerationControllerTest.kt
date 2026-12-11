@@ -188,6 +188,7 @@ class ModerationControllerTest {
         ban(UUID.randomUUID(), target, roles = arrayOf("STUDENT")).andExpect {
             status { isForbidden() }
             jsonPath("$.code") { value("forbidden") }
+            jsonPath("$.title") { value("Access denied") }
         }
         unban(UUID.randomUUID(), target, "STUDENT").andExpect { status { isForbidden() } }
         assertEquals(false, isBanned(target))

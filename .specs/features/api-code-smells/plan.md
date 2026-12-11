@@ -3,7 +3,7 @@
 **Approved**: 2026-12-10 - user: "corrija todos os code smells detectados pelo ai-memory, vá atualizando conforme corrigindo" (given as a `/goal`; the user did not review this plan before the build)
 **Settled mid-build:** none
 **Review:** sent at 1904541
-**Fix pass:** <written when the fix pass is made>
+**Fix pass:** done - the three `validation_failed` left use the factory (finding 1); each gate is its filter and `ReportPolicy` takes no bean, both brought back from `Out of scope` (finding 3); tests for the error details and titles, the period, the scheduled jobs and the single transaction of a resolution (finding 4; the read-only transaction of the export stays untested: only a concurrent write would show it); unused import removed (finding 5); the memory page rewritten (finding 2)
 
 ## Problem
 
@@ -52,6 +52,7 @@ None - nothing consumed outside: no route, parameter, status or response changes
 | --- | --- | --- |
 | 1. factories of the repeated errors | `ApiException.validation(detail)`, `.contentRemoved()`, `.postNotFound()`, `.commentNotFound()` in the companion; `shared.ApiException$Companion` joins the exceptions of AD-047 | a helper per unit: it keeps one copy per unit, which is the smell |
 | 2. no pass-through contract for removal | `moderation` calls `PostService.removeByModerator` and `CommentService.removeByModerator` | keeping `ContentModerationService`: an interface and a class that only forward |
+| 4. a gate is a filter | `interface WriteGate : Filter`, the class in `internal` is the `@Component`; `SecurityConfig` disables its servlet registration | `fun filter()` on the interface: a factory class per gate, which is the ceremony of the list |
 | 3. a pure function of a request | `fun HttpServletRequest.routedPath(): String` in the root of `shared`, in `ALLOWED_FUNCTIONS` | interface + bean (`RequestPaths`): the user already chose the function over it for `limitOf` and `nextCursor` (AD-089) |
 
 - Nothing else in this change is hard to reverse
@@ -75,7 +76,7 @@ Duplication of `ApiException`, `requireActive`, "is active" and the two small in
 
 5. WHEN a case is resolved `ACTIONED` THEN the system SHALL remove the target and record the action through `ModerationService`, in the same transaction
    - a target already removed → 409 `content_removed` and the case stays `OPEN`
-6. The system SHALL have no `ContentModerationService`
+6. The system SHALL have no `ContentModerationService`, and `ReportPolicy` SHALL take no `ContentPolicy`
 7. The system SHALL keep the queries of the table `report` in `ReportRepository` and those of `report_case`, the two queue pages included, in `ReportCaseRepository`
 
 ### S3: courses and export (P2)
@@ -103,7 +104,7 @@ Duplication of `ApiException`, `requireActive`, "is active" and the two small in
 15. WHEN a problem is written outside MVC without a title THEN the system SHALL use the reason phrase of the status
 16. The system SHALL turn on scheduling in one `SchedulingConfig`
 17. The system SHALL decide by path in the filters through `routedPath`, with no `RequestPaths` bean
-18. The system SHALL keep each gate in one file, its filter private
+18. The system SHALL have each gate be its filter, with no factory class, run by the security chain only
 
 ### S6: mentions where they are resolved (P2)
 
@@ -119,8 +120,6 @@ Duplication of `ApiException`, `requireActive`, "is active" and the two small in
 | the pre-check of `CategoryServiceImpl` | it decides that the name error comes before the slug one |
 | the notification preview cut twice | not a smell: criterion 6 of `notificacao-mencao` |
 | Hibernate associations | the user decided: no exception |
-| removing the `WriteGate` and `ErasedAccountGate` interfaces | `security` must receive a filter built with internals of `profile` and `account`; a filter as a bean needs a disabled `FilterRegistrationBean` each, which is more code, not less |
-| `ReportPolicy.requireReportable` taking `ContentPolicy` | the parameter exists because the pure rule is reached through a contract (AD-047); moving mentions does not touch it, and removing it would move the state check out of the pure policy |
 
 ## Assumptions
 

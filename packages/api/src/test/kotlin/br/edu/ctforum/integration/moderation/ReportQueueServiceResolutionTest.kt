@@ -26,6 +26,7 @@ import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -99,6 +100,28 @@ class ReportQueueServiceResolutionTest {
         postId: UUID,
         reason: String = "SPAM",
     ) = reportService.reportPost(content.user(), postId, ReportReason.valueOf(reason), null)
+
+    @Test
+    fun `an ACTIONED resolution whose action cannot be recorded removes nothing and leaves the case open`() {
+        val postId = reportedPost("SPAM")
+        val caseId = caseOf(postId)
+        val actor = UUID.randomUUID()
+        jdbc.execute(
+            """
+            CREATE OR REPLACE FUNCTION refuse_action() RETURNS TRIGGER LANGUAGE plpgsql AS
+            $$ BEGIN IF NEW.actor_sub = '$actor' THEN RAISE EXCEPTION 'refused for the test'; END IF; RETURN NEW; END $$
+            """,
+        )
+        jdbc.execute("CREATE TRIGGER refuse_action BEFORE INSERT ON moderation_action FOR EACH ROW EXECUTE FUNCTION refuse_action()")
+        try {
+            assertFailsWith<Exception> { queue.resolve(actor, caseId, ReportOutcome.ACTIONED, "conteúdo ofensivo") }
+        } finally {
+            jdbc.execute("DROP TRIGGER refuse_action ON moderation_action")
+        }
+
+        assertEquals("ACTIVE", jdbc.queryForObject("SELECT status FROM post WHERE id = ?", String::class.java, postId))
+        assertEquals("OPEN", jdbc.queryForObject("SELECT status FROM report_case WHERE id = ?", String::class.java, caseId))
+    }
 
     private fun reportComment(commentId: UUID) = reportService.reportComment(content.user(), commentId, ReportReason.SPAM, null)
 

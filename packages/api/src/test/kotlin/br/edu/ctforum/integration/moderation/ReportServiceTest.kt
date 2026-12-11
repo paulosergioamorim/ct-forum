@@ -154,6 +154,14 @@ class ReportServiceTest {
     }
 
     @Test
+    fun `criterion 38 - authorship is checked before the state`() {
+        val author = content.user()
+        val postId = publish(author)
+        posts.delete(postId, author)
+        assertRefused(403, "cannot_report_own") { report(postId, author) }
+    }
+
+    @Test
     fun `criterion 39 - an unknown target is 404 and deleted or removed content is 409`() {
         val me = content.user()
 

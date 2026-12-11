@@ -205,7 +205,11 @@ class MeControllerTest {
             jsonPath("$.courseId") { value(id) }
         }
         me(auth, json("nickname" to null, "courseId" to null)).isProblem(400, "validation_failed")
-        me(auth, "{}").isProblem(400, "validation_failed")
+        me(auth, "{}").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.code") { value("validation_failed") }
+            jsonPath("$.detail") { value("Send a nickname, a courseId, or both.") }
+        }
         me(auth, json("nickname" to "a b")).isProblem(400, "validation_failed")
     }
 

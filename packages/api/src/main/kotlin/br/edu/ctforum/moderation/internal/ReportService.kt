@@ -53,7 +53,9 @@ class ReportService(
         reason: ReportReason,
         details: String?,
     ) {
-        ReportPolicy.requireReportable(target.authorSub, reporterSub, target.status, policy)
+        ReportPolicy.requireNotOwn(target.authorSub, reporterSub)
+        // The content must still be `ACTIVE` (criterion 39).
+        policy.requireActive(target.status)
         val caseId = cases.openOrGet(type.name, target.id)
         if (reports.insertReportIfAbsent(caseId, type.name, target.id, reporterSub, reason.name, details) == 0) {
             throw ReportPolicy.alreadyReported()

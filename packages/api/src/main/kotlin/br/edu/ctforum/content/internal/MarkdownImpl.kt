@@ -166,9 +166,9 @@ class MarkdownImpl : Markdown {
         cut.set(lineStart, lineEnd)
     }
 
-    private fun tooManyCells() = refused("validation_failed", "The tables in the body have too many cells.")
+    private fun tooManyCells() = ApiException.validation("The tables in the body have too many cells.")
 
-    private fun unreadable() = refused("validation_failed", "A link in the body could not be removed; rewrite it.")
+    private fun unreadable() = ApiException.validation("A link in the body could not be removed; rewrite it.")
 
     private fun refused(
         code: String,

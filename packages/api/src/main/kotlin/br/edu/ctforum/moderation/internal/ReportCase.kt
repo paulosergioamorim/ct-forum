@@ -7,7 +7,6 @@ import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
-import org.springframework.http.HttpStatus
 import java.time.Instant
 import java.util.UUID
 
@@ -21,7 +20,7 @@ enum class CaseStatus {
         fun parse(value: String?): CaseStatus {
             if (value == null) return OPEN
             return entries.firstOrNull { it.name == value }
-                ?: throw ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "status must be ${entries.joinToString(" or ")}.")
+                ?: throw ApiException.validation("status must be ${entries.joinToString(" or ")}.")
         }
     }
 }

@@ -3,7 +3,9 @@ package br.edu.ctforum.security.internal
 import br.edu.ctforum.account.ErasedAccountGate
 import br.edu.ctforum.profile.WriteGate
 import br.edu.ctforum.shared.ProblemWriter
+import jakarta.servlet.Filter
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
@@ -61,16 +63,23 @@ class SecurityConfig(
                 accessDeniedHandler = forbidden()
             }
         }
-        val erased = erasedAccounts.filter()
         // First thing after the token is read: a deleted account does nothing, and no profile is created for it.
-        http.addFilterAfter(erased, BearerTokenAuthenticationFilter::class.java)
-        val gate = writeGate.filter()
+        http.addFilterAfter(erasedAccounts, BearerTokenAuthenticationFilter::class.java)
         // Before authorization: a banned user is refused ahead of the role check (criterion 43).
-        http.addFilterAfter(gate, erased.javaClass)
+        http.addFilterAfter(writeGate, erasedAccounts.javaClass)
         // After the ban check: user_banned wins over rate_limited (plan phase-3 criterion 16).
-        http.addFilterAfter(RateLimitFilter(rateLimiter, rateLimitRoutes, problemWriter), gate.javaClass)
+        http.addFilterAfter(RateLimitFilter(rateLimiter, rateLimitRoutes, problemWriter), writeGate.javaClass)
         return http.build()
     }
+
+    /** The gates are beans, and run in the chain above only: not also as filters of the servlet container. */
+    @Bean
+    fun writeGateOutsideTheContainer() = onlyInTheChain(writeGate)
+
+    @Bean
+    fun erasedAccountsOutsideTheContainer() = onlyInTheChain(erasedAccounts)
+
+    private fun onlyInTheChain(filter: Filter) = FilterRegistrationBean(filter).apply { isEnabled = false }
 
     private fun unauthenticated() =
         AuthenticationEntryPoint { _, response, _ ->
