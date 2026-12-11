@@ -2,7 +2,6 @@ package br.edu.ctforum.moderation
 
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.internal.ContentPolicyImpl
-import br.edu.ctforum.content.internal.MarkdownImpl
 import br.edu.ctforum.moderation.internal.CaseStatus
 import br.edu.ctforum.moderation.internal.ReportOutcome
 import br.edu.ctforum.moderation.internal.ReportPolicy
@@ -15,7 +14,7 @@ import kotlin.test.assertFailsWith
 
 /** Pure rules of reports: criteria 37-39. */
 class ReportPolicyTest {
-    private val content = ContentPolicyImpl(MarkdownImpl())
+    private val content = ContentPolicyImpl()
 
     private val author = UUID.randomUUID()
     private val reporter = UUID.randomUUID()

@@ -11,9 +11,7 @@ import java.util.UUID
 
 /** Pure ABAC rules of the content module (AD-003): no I/O. */
 @Component
-class ContentPolicyImpl(
-    private val markdown: MarkdownImpl,
-) : ContentPolicy {
+class ContentPolicyImpl : ContentPolicy {
     /** Authorship is checked before state (criteria 15, 17 and 30). */
     override fun requireAuthorOfActive(
         authorSub: UUID,
@@ -75,61 +73,15 @@ class ContentPolicyImpl(
         if (body.isEmpty()) throw ApiException.validation("The comment is empty.")
     }
 
-    /**
-     * The nicknames a body mentions, lowercased, each once, in the order they first appear (criteria 17 and 20): in the
-     * text the body displays as Markdown ([MarkdownImpl.mentionableText], so code mentions nobody), an `@` at the start or
-     * after a character outside `[A-Za-z0-9_]`, followed by the longest run of those characters.
-     */
-    fun mentionedNicknames(body: String): List<String> =
-        MENTION
-            .findAll(markdown.mentionableText(body))
-            .map { it.groupValues[1].lowercase() }
-            .distinct()
-            .toList()
-
-    /**
-     * What an edit added (criterion 24): the nicknames of [after] that [before] did not have, in the order of [after].
-     * It compares what is written, not who holds it, so a mention that stays is never read again: its nickname may
-     * have found an owner, or another one, since (criterion 23).
-     */
-    fun addedNicknames(
-        before: List<String>,
-        after: List<String>,
-    ): List<String> {
-        val kept = before.toSet()
-        return after.filterNot { it in kept }
-    }
-
-    /**
-     * Who a body mentions (criteria 19 and 20): [nicknames] in order of appearance, the ones that belong to nobody and
-     * the author left out, then the first [MAX_MENTIONS]. [repliedToSub], whom a comment answers, is told by the reply:
-     * when mentioned it stays in the result without taking one of those places.
-     */
-    fun mentionedUsers(
-        nicknames: List<String>,
-        ownerOf: Map<String, UUID>,
-        authorSub: UUID,
-        repliedToSub: UUID?,
-    ): Set<UUID> {
-        val found = nicknames.mapNotNull { ownerOf[it] }.filter { it != authorSub }.distinct()
-        val counted = found.filter { it != repliedToSub }.take(MAX_MENTIONS).toSet()
-        return found.filter { it == repliedToSub || it in counted }.toCollection(LinkedHashSet())
-    }
-
     override fun isVisible(status: ContentStatus): Boolean = status == ContentStatus.ACTIVE
 
     companion object {
         const val MAX_DEPTH = 6
-
-        /** How many people one body can notify (criterion 20). */
-        const val MAX_MENTIONS = 10
 
         /** How long after `createdAt` the author may still edit (criteria 1-3). */
         val EDIT_WINDOW: Duration = Duration.ofMinutes(15)
 
         /** How long what a moderator removed is kept as evidence. */
         val EVIDENCE_PERIOD: Duration = Duration.ofDays(90)
-
-        private val MENTION = Regex("(?<![A-Za-z0-9_])@([A-Za-z0-9_]+)")
     }
 }

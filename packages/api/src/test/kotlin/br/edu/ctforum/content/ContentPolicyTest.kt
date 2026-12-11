@@ -1,7 +1,6 @@
 package br.edu.ctforum.content
 
 import br.edu.ctforum.content.internal.ContentPolicyImpl
-import br.edu.ctforum.content.internal.MarkdownImpl
 import br.edu.ctforum.shared.ApiException
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -18,7 +17,7 @@ import kotlin.test.assertTrue
 
 /** The pure rules of `ContentPolicy`, no Spring. */
 class ContentPolicyTest {
-    private val policy = ContentPolicyImpl(MarkdownImpl())
+    private val policy = ContentPolicyImpl()
 
     @Test
     fun `lgpd criterion 25 - the evidence of a removal is kept 90 days`() {
@@ -124,54 +123,6 @@ class ContentPolicyTest {
         @Test
         fun `criterion 4 - deleting is not bound by the window`() {
             policy.requireAuthorOfActive(author, author, ContentStatus.ACTIVE)
-        }
-    }
-
-    @Nested
-    inner class Mention {
-        private fun nicknames(body: String) = policy.mentionedNicknames(body)
-
-        @Test
-        fun `criterion 17 - a mention is an at sign at the start or after a non nickname character, without case`() {
-            assertEquals(listOf("student"), nicknames("@Student"))
-            assertEquals(listOf("student"), nicknames("(@student)"))
-            assertEquals(listOf("student"), nicknames("oi,\n@STUDENT!"))
-            assertEquals(listOf("student"), nicknames("@@student"))
-            assertEquals(emptyList(), nicknames("a@student.com"))
-            assertEquals(emptyList(), nicknames("a_@student"))
-            assertEquals(emptyList(), nicknames("9@student"))
-            assertEquals(listOf("student_x"), nicknames("@student_x"))
-            assertEquals(emptyList(), nicknames("@ student, @, student"))
-        }
-
-        @Test
-        fun `criterion 20 - the first ten users in order of appearance, repeats once, unknown names and the author out`() {
-            val author = UUID.randomUUID()
-            val owners = (1..12).associate { "u$it" to UUID.randomUUID() } + ("me" to author)
-            val body = "@me @ghost @u1 @U1 " + (2..12).joinToString(" ") { "@u$it" }
-
-            val mentioned = policy.mentionedUsers(nicknames(body), owners, author, null)
-
-            assertEquals((1..10).map { owners.getValue("u$it") }, mentioned.toList())
-        }
-
-        @Test
-        fun `the person answered stays mentioned without taking one of the ten places`() {
-            val owners = (1..12).associate { "u$it" to UUID.randomUUID() }
-            val answered = owners.getValue("u1")
-            val body = (1..12).joinToString(" ") { "@u$it" }
-
-            val mentioned = policy.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), answered)
-
-            assertEquals((1..11).map { owners.getValue("u$it") }, mentioned.toList())
-        }
-
-        @Test
-        fun `criterion 24 - an edit adds the nicknames the body did not have, without case, in the new order`() {
-            val added = policy.addedNicknames(nicknames("@Ana @bia"), nicknames("@caio @ANA @duda @bia"))
-
-            assertEquals(listOf("caio", "duda"), added)
-            assertEquals(emptyList(), policy.addedNicknames(nicknames("@ana"), nicknames("sem ninguém")))
         }
     }
 
