@@ -29,7 +29,7 @@ changes an outcome (field bounds, Markdown refusal, which photo a user has, who 
 3. `POST /api/v1/me/avatar` -> `security` (exists) - ban check and the upload limit; then `attachment` (door 1) validates type and size, persists a `PENDING` row with `purpose AVATAR` (door 3), answers a presigned `PUT`
 4. client -> object storage - sends the bytes
 5. `POST /api/v1/me/avatar/confirm` -> `attachment` (door 1) - reads size and first bytes, makes the row the user's avatar and schedules the previous one for purge in the same transaction; `DELETE /api/v1/me/avatar` does the same without a replacement
-6. any read of an author -> `content.post`, `content.comment`, `notification` (exists) - ask `attachment` for the avatar urls of the page's author subs in one statement and fill `AuthorResponse.avatarUrl` (door 4)
+6. any read of an author -> `content.post`, `content.comment`, `notification` (exists) - ask `content.Authors` (AD-097), which asks `attachment` for the avatar urls of the page's author subs in one statement, and fill `AuthorResponse.avatarUrl` (door 4)
 7. `account` (exists) - the export gains `about`, `bio` and the avatar file; erasing the account discards the avatar and clears both texts (door 2, AD-058)
 8. web: `/users/:id` (new screen), `/profile` (exists, placeholder), `AppShell` and every author line (exists)
 

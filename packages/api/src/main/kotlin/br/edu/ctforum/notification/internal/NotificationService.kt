@@ -1,6 +1,7 @@
 package br.edu.ctforum.notification.internal
 
 import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.Authors
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
@@ -36,6 +37,7 @@ class NotificationService(
     private val posts: PostService,
     private val comments: CommentService,
     private val profiles: ProfileService,
+    private val authorsOf: Authors,
     private val clock: Clock,
     private val cursors: Cursor,
     private val markdown: Markdown,
@@ -132,7 +134,7 @@ class NotificationService(
                 SourceType.POST to posts.targets(ids[SourceType.POST].orEmpty()),
                 SourceType.COMMENT to comments.targets(ids[SourceType.COMMENT].orEmpty()),
             )
-        val actors = profiles.findDtos(items.map { it.actorSub }.toSet())
+        val actors = authorsOf.of(items.map { it.actorSub }.toSet())
         return items.map {
             val target = requireNotNull(targets.getValue(it.sourceType)[it.sourceId]) { "notification ${it.id} has no source" }
             val visible = policy.isVisible(target.status)
@@ -142,7 +144,7 @@ class NotificationService(
                 sourceType = it.sourceType,
                 sourceId = it.sourceId,
                 postId = it.postId,
-                actor = actors[it.actorSub]?.takeIf { visible }?.let { a -> AuthorResponse(a.sub, a.nickname) },
+                actor = actors[it.actorSub]?.takeIf { visible },
                 preview = target.preview?.let(markdown::preview),
                 replyTo = replyTo(it.type, target),
                 status = target.status,

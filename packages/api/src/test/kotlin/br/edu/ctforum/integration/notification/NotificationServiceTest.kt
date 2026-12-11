@@ -241,8 +241,8 @@ class NotificationServiceTest : ServiceNotificationFixture() {
                 .toSet()
                 .size,
         )
-        // the page + one batch of comments + one batch of actors
-        assertEquals(3, one)
+        // the page + one batch of comments + one batch of actors + one of their avatars
+        assertEquals(4, one)
         assertEquals(one, ten)
     }
 
@@ -267,8 +267,8 @@ class NotificationServiceTest : ServiceNotificationFixture() {
         val ten = stats.prepareStatementCount
 
         assertEquals(10, page.items.size)
-        // the page + one batch of posts + one of comments + one of actors
-        assertEquals(4, two)
+        // the page + one batch of posts + one of comments + one of actors + one of their avatars
+        assertEquals(5, two)
         assertEquals(two, ten)
     }
 

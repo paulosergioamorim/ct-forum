@@ -3,6 +3,7 @@ package br.edu.ctforum.content.post.internal
 import br.edu.ctforum.attachment.AttachmentDto
 import br.edu.ctforum.attachment.AttachmentService
 import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.Authors
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
@@ -46,6 +47,7 @@ class PostServiceImpl(
     private val markdown: Markdown,
     private val policy: ContentPolicy,
     private val attachments: AttachmentService,
+    private val authorsOf: Authors,
     private val cursors: Cursor,
 ) : PostService {
     @Transactional
@@ -195,7 +197,7 @@ class PostServiceImpl(
                 FeedSort.HOT -> findHot(categoryId, cursor, page)
             }
         val items = found.content
-        val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
+        val authors = authorsOf.of(items.map { it.authorSub }.toSet())
         val mine = myVotes(viewerSub, items)
         val ids = items.map { it.getId() }
         val commentCounts = posts.countCommentsOf(ids).associate { it.postId to it.total.toInt() }
@@ -288,16 +290,14 @@ class PostServiceImpl(
         categoryId?.let(categories::requireExists)
         val found = posts.search(text, categoryId, after?.first ?: Double.MAX_VALUE, after?.second ?: UUID(0, 0), PageRequest.ofSize(size))
         val items = found.content
-        val authors = profiles.findDtos(items.map { it.authorSub }.toSet())
+        val authors = authorsOf.of(items.map { it.authorSub }.toSet())
         val results =
             items.map {
                 SearchResult(
                     it.id,
                     it.title,
                     it.categoryId,
-                    authors[it.authorSub]?.let { a ->
-                        AuthorResponse(a.sub, a.nickname)
-                    },
+                    authors[it.authorSub],
                     it.score,
                     it.createdAt,
                 )
@@ -332,7 +332,7 @@ class PostServiceImpl(
         post: Post,
         viewerSub: UUID,
     ): PostResponse {
-        val authors = profiles.findDtos(setOf(post.authorSub))
+        val authors = authorsOf.of(setOf(post.authorSub))
         val files = if (policy.isVisible(post.status)) attachments.ofPost(post.getId()) else emptyList()
         val commentCount = posts.countCommentsOf(listOf(post.getId())).sumOf { it.total.toInt() }
         return post.toResponse(authors, myVotes(viewerSub, listOf(post))[post.id] ?: 0, files.map { it.toResponse() }, commentCount)
@@ -351,7 +351,7 @@ class PostServiceImpl(
 
     /** Placeholder rule: a post that is not `ACTIVE` shows no title, body or author (plan Surface). */
     private fun Post.toResponse(
-        authors: Map<UUID, UserProfileDto>,
+        authors: Map<UUID, AuthorResponse>,
         myVote: Int,
         files: List<PostAttachmentResponse> = emptyList(),
         commentCount: Int = 0,
@@ -362,7 +362,7 @@ class PostServiceImpl(
             categoryId = categoryId,
             title = title.takeIf { visible },
             body = body.takeIf { visible },
-            author = authors[authorSub]?.takeIf { visible }?.let { AuthorResponse(it.sub, it.nickname) },
+            author = authors[authorSub]?.takeIf { visible },
             score = score,
             myVote = myVote,
             status = status,

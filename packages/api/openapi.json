@@ -4182,6 +4182,9 @@
           },
           "nickname" : {
             "type" : "string"
+          },
+          "avatarUrl" : {
+            "type" : "string"
           }
         },
         "required" : [ "id", "nickname" ]

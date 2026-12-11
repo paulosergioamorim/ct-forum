@@ -199,8 +199,8 @@ class PostServiceFeedTopTest {
                 .toSet()
                 .size,
         )
-        // category exists + posts + authors, the reader's votes, comment counts and file counts (one batch each)
-        assertEquals(6, onePost)
+        // category exists + posts + authors and their avatars, the reader's votes, comment counts and file counts (one batch each)
+        assertEquals(7, onePost)
         assertEquals(onePost, twentyPosts)
     }
 }

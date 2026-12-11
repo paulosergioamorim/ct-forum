@@ -1,6 +1,7 @@
 package br.edu.ctforum.content.comment.internal
 
 import br.edu.ctforum.content.AuthorResponse
+import br.edu.ctforum.content.Authors
 import br.edu.ctforum.content.CommentEdited
 import br.edu.ctforum.content.CommentExportDto
 import br.edu.ctforum.content.CommentPublished
@@ -36,6 +37,7 @@ class CommentServiceImpl(
     private val posts: PostService,
     private val categories: CategoryService,
     private val profiles: ProfileService,
+    private val authorsOf: Authors,
     private val votes: CommentVoteRepository,
     private val clock: Clock,
     private val cursors: Cursor,
@@ -92,7 +94,7 @@ class CommentServiceImpl(
         val roots = fetched.content
         val descendants =
             if (roots.isEmpty()) emptyList() else comments.findByRootIdInAndParentIdIsNotNullOrderById(roots.map { it.getId() })
-        val authors = profiles.findDtos((roots + descendants).map { it.authorSub }.toSet())
+        val authors = authorsOf.of((roots + descendants).map { it.authorSub }.toSet())
         val childrenOf = descendants.groupBy { it.parentId }
         val mine = myVotes(viewerSub, roots + descendants)
 
@@ -218,7 +220,7 @@ class CommentServiceImpl(
         viewerSub: UUID,
     ): CommentResponse =
         comment.toResponse(
-            profiles.findDtos(setOf(comment.authorSub)),
+            authorsOf.of(setOf(comment.authorSub)),
             myVotes(viewerSub, listOf(comment))[comment.getId()] ?: 0,
             null,
         )
@@ -236,7 +238,7 @@ class CommentServiceImpl(
 
     /** Placeholder rule: a comment that is not `ACTIVE` shows no body or author, but keeps its place, `score` and replies. */
     private fun Comment.toResponse(
-        authors: Map<UUID, UserProfileDto>,
+        authors: Map<UUID, AuthorResponse>,
         myVote: Int,
         replies: List<CommentResponse>?,
     ): CommentResponse {
@@ -247,7 +249,7 @@ class CommentServiceImpl(
             parentId = parentId,
             depth = depth,
             body = body.takeIf { visible },
-            author = authors[authorSub]?.takeIf { visible }?.let { AuthorResponse(it.sub, it.nickname) },
+            author = authors[authorSub]?.takeIf { visible },
             score = score,
             myVote = myVote,
             status = status,

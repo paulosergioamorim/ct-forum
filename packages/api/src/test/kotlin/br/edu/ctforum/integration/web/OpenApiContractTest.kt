@@ -349,7 +349,10 @@ class OpenApiContractTest {
             responses.flatMap { name ->
                 (schemas[name]["properties"].propertyNames() - schemas[name].required()).map { "$name.$it" }
             }
-        assertEquals(listOf("CommentResponse.replies", "MeResponse.avatarUrl", "UserProfileResponse.avatarUrl"), optional)
+        assertEquals(
+            listOf("CommentResponse.replies", "AuthorResponse.avatarUrl", "MeResponse.avatarUrl", "UserProfileResponse.avatarUrl"),
+            optional,
+        )
 
         fun nullable(
             schema: String,

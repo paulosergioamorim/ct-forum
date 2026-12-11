@@ -247,8 +247,8 @@ class PostServiceSearchTest {
         val twentyPosts = stats.prepareStatementCount
 
         assertEquals(20, page.items.size)
-        // category exists + search + authors (one batch)
-        assertEquals(3, onePost)
+        // category exists + search + authors and their avatars (one batch each)
+        assertEquals(4, onePost)
         assertEquals(onePost, twentyPosts)
     }
 
