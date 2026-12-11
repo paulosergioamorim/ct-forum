@@ -163,3 +163,10 @@ test('the scroll root is positioned, so a sr-only (absolute) child cannot make t
   const { container } = renderAt('/')
   expect(container.querySelector('main')?.className.split(' ')).toContain('relative')
 })
+
+test('the Perfil destination shows the initial of the user, and no photo without one', () => {
+  renderAt('/')
+  const profile = nav().getByRole('link', { name: 'Perfil' })
+  expect(profile.textContent).toContain('S')
+  expect(profile.querySelector('img')).toBeNull()
+})

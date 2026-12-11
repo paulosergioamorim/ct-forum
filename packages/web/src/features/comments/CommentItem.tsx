@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { CommentResponse } from '@/api/generated/types/CommentResponse'
+import { AuthorLink } from '@/components/ui/AuthorLink'
+import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/ui/Markdown'
 import { CommentEditor, OwnerMenu } from '@/features/edits'
@@ -39,16 +41,19 @@ export function CommentItem({ comment, postAuthorId, viewerId, viewerRoles, onRe
         )}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            aria-hidden="true"
-            className={cn(
-              'flex size-7 items-center justify-center border border-foreground text-[13px] font-semibold text-cat-foreground',
-              categoryTone(nickname ?? '?'),
-            )}
-          >
-            {(nickname ?? '?').charAt(0).toUpperCase()}
-          </div>
-          <span className="font-mono text-[13px] font-bold">@{nickname ?? 'usuário removido'}</span>
+          <AuthorLink author={comment.author} tabIndex={-1} aria-hidden="true">
+            <Avatar
+              nickname={nickname}
+              avatarUrl={comment.author?.avatarUrl}
+              className={cn(
+                'size-7 border border-foreground text-[13px] font-semibold text-cat-foreground',
+                categoryTone(nickname ?? '?'),
+              )}
+            />
+          </AuthorLink>
+          <span className="font-mono text-[13px] font-bold">
+            <AuthorLink author={comment.author}>@{nickname ?? 'usuário removido'}</AuthorLink>
+          </span>
           {isPostAuthor && (
             <span className="border border-foreground bg-primary px-1.5 font-mono text-[11px] font-bold tracking-wide text-primary-foreground uppercase">
               autor

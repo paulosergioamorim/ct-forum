@@ -92,7 +92,8 @@ test('criterion 4 - a card shows category, author, age, title and score, and not
   ready([hit(1)])
   renderSearch('?q=cálculo')
   expect(screen.getAllByText('Cálculo').length).toBe(2) // the chip and the card's tag
-  expect(screen.getByText(/@marina_s · há 12 min/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: /@marina_s/ }).getAttribute('href')).toBe('/users/u1')
+  expect(screen.getByText(/há 12 min/)).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Título 1' })).toBeTruthy()
   expect(screen.getByText('23')).toBeTruthy()
   expect(screen.queryByText(/comentário/)).toBeNull()

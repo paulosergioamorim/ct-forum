@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { NavLink, Outlet, useMatches } from 'react-router'
 import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useGetUnreadNotificationCount } from '@/api/generated/hooks/useGetUnreadNotificationCount'
+import type { MeResponse } from '@/api/generated/types/MeResponse'
+import { Avatar } from '@/components/ui/Avatar'
 import { buttonVariants } from '@/components/ui/button'
 import { BellIcon, HomeIcon, PlusIcon, SearchIcon, UserIcon } from '@/components/ui/icons'
 import { Toaster } from '@/components/ui/Toaster'
@@ -50,7 +52,20 @@ function Header({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
   )
 }
 
+/** The icon of a destination; the profile's is the photo of the user (their initial without one) once it is known. */
+function iconOf(destination: (typeof destinations)[number], me: MeResponse | undefined): ReactNode {
+  if (destination.to !== '/profile' || !me) return destination.icon
+  return (
+    <Avatar
+      nickname={me.nickname}
+      avatarUrl={me.avatarUrl}
+      className="size-7 border border-foreground bg-cat-1 text-sm font-semibold text-cat-foreground"
+    />
+  )
+}
+
 function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
+  const { data: me } = useGetMe()
   return (
     <nav
       aria-label="Navegação principal"
@@ -59,32 +74,35 @@ function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
         hiddenOnPhone && 'max-lg:hidden',
       )}
     >
-      {destinations.map(({ to, label, icon, end, create }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          aria-label={label}
-          className={({ isActive }) =>
-            cn(
-              'flex items-center justify-center gap-3 border-2 lg:justify-start lg:px-3',
-              create
-                ? 'size-15 border-foreground bg-primary text-primary-foreground shadow-1 lg:size-auto lg:min-h-12'
-                : 'size-13 lg:size-auto lg:min-h-12',
-              !create &&
-                (isActive
-                  ? 'border-foreground bg-highlight text-highlight-foreground'
-                  : 'border-transparent'),
-              create && isActive && 'bg-highlight text-highlight-foreground',
-            )
-          }
-        >
-          {icon}
-          <span aria-hidden="true" className="hidden font-semibold lg:inline">
-            {label}
-          </span>
-        </NavLink>
-      ))}
+      {destinations.map((destination) => {
+        const { to, label, end, create } = destination
+        return (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            aria-label={label}
+            className={({ isActive }) =>
+              cn(
+                'flex items-center justify-center gap-3 border-2 lg:justify-start lg:px-3',
+                create
+                  ? 'size-15 border-foreground bg-primary text-primary-foreground shadow-1 lg:size-auto lg:min-h-12'
+                  : 'size-13 lg:size-auto lg:min-h-12',
+                !create &&
+                  (isActive
+                    ? 'border-foreground bg-highlight text-highlight-foreground'
+                    : 'border-transparent'),
+                create && isActive && 'bg-highlight text-highlight-foreground',
+              )
+            }
+          >
+            {iconOf(destination, me)}
+            <span aria-hidden="true" className="hidden font-semibold lg:inline">
+              {label}
+            </span>
+          </NavLink>
+        )
+      })}
     </nav>
   )
 }

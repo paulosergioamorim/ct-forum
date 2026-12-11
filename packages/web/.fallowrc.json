@@ -46,7 +46,8 @@
           "features/reports",
           "features/new-post",
           "features/search",
-          "features/notifications"
+          "features/notifications",
+          "features/profile"
         ]
       },
       {
@@ -65,7 +66,8 @@
           "features/reports",
           "features/new-post",
           "features/search",
-          "features/notifications"
+          "features/notifications",
+          "features/profile"
         ]
       },
       {
@@ -242,6 +244,10 @@
       },
       {
         "from": "features/notifications",
+        "allow": ["ui", "shared"]
+      },
+      {
+        "from": "features/profile",
         "allow": ["ui", "shared"]
       }
     ]

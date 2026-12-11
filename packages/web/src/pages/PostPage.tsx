@@ -4,6 +4,8 @@ import { ResponseError } from '@/api/client'
 import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useGetPost } from '@/api/generated/hooks/useGetPost'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
+import { AuthorLink } from '@/components/ui/AuthorLink'
+import { Avatar } from '@/components/ui/Avatar'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ArrowLeftIcon } from '@/components/ui/icons'
 import { Loading } from '@/components/ui/Loading'
@@ -87,15 +89,16 @@ export function PostPage() {
                     category ? categoryTone(category.slug) : 'bg-cat-5',
                   )}
                 >
-                  <div
-                    aria-hidden="true"
-                    className="flex size-9 items-center justify-center border border-cat-foreground bg-cat-surface text-base font-semibold"
-                  >
-                    {(nickname ?? '?').charAt(0).toUpperCase()}
-                  </div>
+                  <AuthorLink author={data.author} tabIndex={-1} aria-hidden="true">
+                    <Avatar
+                      nickname={nickname}
+                      avatarUrl={data.author?.avatarUrl}
+                      className="size-9 border border-cat-foreground bg-cat-surface text-base font-semibold"
+                    />
+                  </AuthorLink>
                   <div className="min-w-0 flex-1 leading-tight">
                     <div className="truncate font-mono text-sm font-bold">
-                      @{nickname ?? 'usuário removido'}
+                      <AuthorLink author={data.author}>@{nickname ?? 'usuário removido'}</AuthorLink>
                     </div>
                     <div className="font-mono text-xs">
                       {relativeTime(data.createdAt)}

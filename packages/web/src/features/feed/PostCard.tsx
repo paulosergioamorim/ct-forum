@@ -1,5 +1,7 @@
 import { Link, useLocation } from 'react-router'
 import type { PostSummary } from '@/api/generated/types/PostSummary'
+import { AuthorLink } from '@/components/ui/AuthorLink'
+import { Avatar } from '@/components/ui/Avatar'
 import { CommentIcon, PaperclipIcon } from '@/components/ui/icons'
 import { VoteBox } from '@/features/votes'
 import { cn } from '@/lib/cn'
@@ -21,14 +23,17 @@ export function PostCard({ post, category }: Props) {
           category ? categoryTone(category.slug) : 'bg-cat-5',
         )}
       >
-        <div
-          aria-hidden="true"
-          className="flex size-9 items-center justify-center border border-cat-foreground bg-cat-surface text-base font-semibold"
-        >
-          {(nickname ?? '?').charAt(0).toUpperCase()}
-        </div>
+        <AuthorLink author={post.author} tabIndex={-1} aria-hidden="true">
+          <Avatar
+            nickname={nickname}
+            avatarUrl={post.author?.avatarUrl}
+            className="size-9 border border-cat-foreground bg-cat-surface text-base font-semibold"
+          />
+        </AuthorLink>
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="truncate font-mono text-sm font-bold">@{nickname ?? 'usuário removido'}</div>
+          <div className="truncate font-mono text-sm font-bold">
+            <AuthorLink author={post.author}>@{nickname ?? 'usuário removido'}</AuthorLink>
+          </div>
           <div className="font-mono text-xs">{relativeTime(post.createdAt)}</div>
         </div>
         {category && (

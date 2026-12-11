@@ -91,7 +91,7 @@ test('criterion 11 - the title is "Notificações" and the back arrow goes to th
 test('criteria 15 and 16 - a card has its headline, excerpt and age, and "NOVA" only while unread', () => {
   ready([item(1), item(2, { read: true, replyTo: 'COMMENT' })])
   renderPage()
-  const [unread, read] = screen.getAllByRole('link', { name: /respondeu/ })
+  const [unread, read] = screen.getAllByRole('article')
   expect(within(unread as HTMLElement).getByText('@rafa_lima respondeu ao seu post')).toBeTruthy()
   expect(within(unread as HTMLElement).getByText('Texto 1')).toBeTruthy()
   expect(within(unread as HTMLElement).getByText('há 9 min')).toBeTruthy()

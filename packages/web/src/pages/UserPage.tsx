@@ -1,0 +1,32 @@
+import { useParams } from 'react-router'
+import { ResponseError } from '@/api/client'
+import { useGetMe } from '@/api/generated/hooks/useGetMe'
+import { useGetUser } from '@/api/generated/hooks/useGetUser'
+import { useListCourses } from '@/api/generated/hooks/useListCourses'
+import { QueryState } from '@/components/ui/QueryState'
+import { courseNameOf, PublicProfile } from '@/features/profile'
+import { NotFound } from './NotFound'
+
+/** `/users/:userId`: what anyone signed in sees of a user. */
+export function UserPage() {
+  const { userId = '' } = useParams()
+  const user = useGetUser({ path: { id: userId } })
+  const me = useGetMe().data
+  const courses = useListCourses().data ?? []
+
+  if (user.error && ResponseError.is(user.error) && user.error.status === 404) return <NotFound />
+  return (
+    <>
+      <title>{user.data ? `@${user.data.nickname} · Fórum` : 'Perfil · Fórum'}</title>
+      <QueryState query={user}>
+        {(data) => (
+          <PublicProfile
+            user={data}
+            courseName={courseNameOf(courses, data.courseId)}
+            isMine={me?.id === data.id}
+          />
+        )}
+      </QueryState>
+    </>
+  )
+}
