@@ -86,7 +86,7 @@ stateDiagram-v2
 | `GET /api/v1/me` | - | the fields it has today plus `about`, `bio`, `avatarUrl` | 200, 401 `unauthenticated` | any signed-in user; a stranger gets 401 |
 | `PATCH /api/v1/me` | `nickname`, `courseId`, `about`, `bio` (all optional, at least one) | as `GET /me` | 200, 400 `validation_failed` / `html_not_allowed` / `image_not_allowed`, 403 `user_banned`, 404 `course_not_found`, 409 `nickname_taken` | the owner; 401; a banned user 403 |
 | `POST /api/v1/me/avatar` | `contentType`, `size` | `uploadUrl`, `uploadHeaders`, `expiresAt` (as `POST /attachments`) | 201, 400 `validation_failed`, 403 `user_banned`, 422 `attachment_type_not_allowed` / `attachment_too_large`, 429 | the owner; 401; a banned user 403 |
-| `POST /api/v1/me/avatar/confirm` | - | `avatarUrl` | 200, 403 `user_banned`, 404 `attachment_not_found` (no pending upload), 422 `attachment_not_uploaded` / `attachment_content_mismatch` / `attachment_too_large` | the owner; 401; a banned user 403 |
+| `POST /api/v1/me/avatar/confirm` | - | `avatarUrl` | 200, 403 `user_banned`, 404 `attachment_not_found` (no pending upload), 409 `attachment_not_uploaded`, 422 `attachment_content_mismatch` | the owner; 401; a banned user 403 |
 | `DELETE /api/v1/me/avatar` | - | - | 204 (also when there is none), 403 `user_banned` | the owner; 401; a banned user 403 |
 
 `AuthorResponse`, which the routes of posts, comments, search and notifications already carry, gains `avatarUrl` (door 4); it changes no status or caller.
@@ -144,7 +144,7 @@ No visible change: attachments of posts behave as before. It is what lets `profi
 14. IF the type is not one of the three THEN the system SHALL answer 422 `attachment_type_not_allowed`; IF `size` is over 2 MiB (2097152) THEN 422 `attachment_too_large`
     - `image/gif` → 422; `application/pdf` → 422; 2097152 → 201; 2097153 → 422
 15. WHEN the user confirms and the object is there, with a size and first bytes that match THEN the system SHALL make the row `LINKED` (the user's avatar), answer 200 with `avatarUrl`, and in the same transaction discard the previous avatar, if any, setting its `purge_at`
-16. IF no upload is pending THEN the system SHALL answer 404 `attachment_not_found`; IF the object is missing THEN 422 `attachment_not_uploaded`; IF the first bytes are not of the declared type THEN 422 `attachment_content_mismatch` and the row SHALL be `DISCARDED`
+16. IF no upload is pending THEN the system SHALL answer 404 `attachment_not_found`; IF the object is missing THEN 409 `attachment_not_uploaded` (as for the files of a post); IF the first bytes are not of the declared type THEN 422 `attachment_content_mismatch` and the row SHALL be `DISCARDED`
 17. WHEN a user asks `DELETE /me/avatar` THEN the system SHALL discard the avatar and answer 204; IF there is none THEN 204 as well
 18. WHEN two confirmations of the same user run at once THEN exactly one avatar SHALL remain in use (door 3, `attachment_avatar_owner_idx`)
 19. WHEN a banned user calls any of the three routes THEN the system SHALL answer 403 `user_banned`

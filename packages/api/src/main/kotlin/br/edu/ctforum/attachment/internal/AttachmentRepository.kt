@@ -13,6 +13,50 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         ownerSub: UUID,
     ): Attachment?
 
+    /** The upload an owner asked last and has not confirmed. */
+    fun findFirstByOwnerSubAndPurposeAndStatusOrderByIdDesc(
+        ownerSub: UUID,
+        purpose: AttachmentPurpose,
+        status: AttachmentStatus,
+    ): Attachment?
+
+    fun existsByIdAndStatus(
+        id: UUID,
+        status: AttachmentStatus,
+    ): Boolean
+
+    /** The avatars in use of [owners], one statement. */
+    @Query(
+        """
+        SELECT a FROM Attachment a
+        WHERE a.ownerSub IN :owners AND a.purpose = 'AVATAR' AND a.status = 'LINKED'
+        """,
+    )
+    fun findAvatarsInUse(owners: Collection<UUID>): List<Attachment>
+
+    /** Gives up the avatar of [ownerSub] that is in use, if there is one: it leaves with the cleanup. */
+    @Modifying
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'DISCARDED', a.purgeAt = :now
+        WHERE a.ownerSub = :ownerSub AND a.purpose = 'AVATAR' AND a.status = 'LINKED'
+        """,
+    )
+    fun discardAvatarInUse(
+        ownerSub: UUID,
+        now: Instant,
+    ): Int
+
+    /** Makes a confirmed upload the avatar in use; 0 when it was changed meanwhile. */
+    @Modifying(clearAutomatically = true)
+    @Query(
+        """
+        UPDATE Attachment a SET a.status = 'LINKED', a.purgeAt = NULL
+        WHERE a.id = :id AND a.purpose = 'AVATAR' AND a.status = 'PENDING'
+        """,
+    )
+    fun useAsAvatar(id: UUID): Int
+
     /** Every file of this owner, oldest first. */
     fun findByOwnerSubOrderById(ownerSub: UUID): List<Attachment>
 
@@ -56,7 +100,7 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     @Query(
         """
         SELECT COALESCE(SUM(a.size), 0) FROM Attachment a
-        WHERE a.ownerSub = :ownerSub
+        WHERE a.ownerSub = :ownerSub AND a.purpose = 'POST'
         """,
     )
     fun bytesHeldBy(ownerSub: UUID): Long
@@ -80,7 +124,7 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     @Query(
         """
         UPDATE Attachment a SET a.status = 'READY', a.purgeAt = :purgeAt
-        WHERE a.id = :id AND a.status = 'PENDING'
+        WHERE a.id = :id AND a.purpose = 'POST' AND a.status = 'PENDING'
         """,
     )
     fun markReady(

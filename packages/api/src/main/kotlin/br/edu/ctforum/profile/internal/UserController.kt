@@ -1,5 +1,7 @@
 package br.edu.ctforum.profile.internal
 
+import br.edu.ctforum.attachment.AttachmentService
+import com.fasterxml.jackson.annotation.JsonInclude
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -19,6 +21,9 @@ data class UserProfileResponse(
     val courseId: UUID?,
     val about: String?,
     val bio: String?,
+    /** A url valid for 5 minutes; absent when the user has no photo. */
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    val avatarUrl: String?,
     val createdAt: Instant,
 )
 
@@ -27,6 +32,7 @@ data class UserProfileResponse(
 @RequestMapping("/api/v1")
 class UserController(
     private val profiles: ProfileServiceImpl,
+    private val attachments: AttachmentService,
 ) {
     @GetMapping("/users/{id}", produces = ["application/json"])
     @Operation(operationId = "getUser")
@@ -36,6 +42,14 @@ class UserController(
         @PathVariable id: UUID,
     ): UserProfileResponse {
         val profile = profiles.requireVisible(id)
-        return UserProfileResponse(profile.sub, profile.nickname, profile.courseId, profile.about, profile.bio, profile.createdAt)
+        return UserProfileResponse(
+            profile.sub,
+            profile.nickname,
+            profile.courseId,
+            profile.about,
+            profile.bio,
+            attachments.avatarUrls(setOf(profile.sub))[profile.sub],
+            profile.createdAt,
+        )
     }
 }

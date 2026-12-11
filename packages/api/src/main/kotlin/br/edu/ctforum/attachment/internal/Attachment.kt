@@ -27,6 +27,15 @@ enum class AttachmentStatus {
     DISCARDED,
 }
 
+/** What a file is for (plan profile door 3). */
+enum class AttachmentPurpose {
+    /** A file of a post. */
+    POST,
+
+    /** The photo of its owner: no post, in use while `LINKED`. */
+    AVATAR,
+}
+
 /** Every change after the insert is a conditional UPDATE in [AttachmentRepository], never a write through the entity. */
 @Entity
 @Table(name = "attachment")
@@ -49,6 +58,9 @@ class Attachment(
     /** When the cleanup may delete the file; null while it has no end date. */
     @Column(name = "purge_at")
     var purgeAt: Instant?,
+    @Enumerated(EnumType.STRING)
+    @Column(name = "purpose", nullable = false, updatable = false)
+    val purpose: AttachmentPurpose = AttachmentPurpose.POST,
 ) : UuidEntity() {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)

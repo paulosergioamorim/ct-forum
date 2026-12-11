@@ -1,8 +1,10 @@
 package br.edu.ctforum.profile.internal
 
+import br.edu.ctforum.attachment.AttachmentService
 import br.edu.ctforum.profile.UserProfileDto
 import br.edu.ctforum.shared.MarkdownSource
 import br.edu.ctforum.shared.subjectId
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
@@ -30,6 +32,9 @@ data class MeResponse(
     val courseId: UUID?,
     val about: String?,
     val bio: String?,
+    /** A url valid for 5 minutes; absent when the user has no photo. */
+    @field:JsonInclude(JsonInclude.Include.NON_NULL)
+    val avatarUrl: String? = null,
 )
 
 /**
@@ -56,6 +61,7 @@ class UpdateMeRequest(
 @RequestMapping("/api/v1")
 class MeController(
     private val profiles: ProfileServiceImpl,
+    private val attachments: AttachmentService,
 ) {
     @GetMapping("/me", produces = ["application/json"])
     @Operation(operationId = "getMe")
@@ -99,6 +105,15 @@ class MeController(
                 .filter { it.startsWith("ROLE_") } // Spring Security 7 also adds FACTOR_* authorities
                 .map { it.removePrefix("ROLE_") }
                 .sorted()
-        return MeResponse(profile.sub, profile.nickname, roles, profile.banned, profile.courseId, profile.about, profile.bio)
+        return MeResponse(
+            profile.sub,
+            profile.nickname,
+            roles,
+            profile.banned,
+            profile.courseId,
+            profile.about,
+            profile.bio,
+            attachments.avatarUrls(setOf(profile.sub))[profile.sub],
+        )
     }
 }

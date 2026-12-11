@@ -172,6 +172,8 @@ class RateLimitActionsTest {
             "DELETE /api/v1/me/deletion",
             "POST /api/v1/admin/account-deletions/{sub}/confirmation",
             "POST /api/v1/attachments/{id}/confirm",
+            "POST /api/v1/me/avatar/confirm",
+            "DELETE /api/v1/me/avatar",
             "POST /api/v1/categories",
             "PATCH /api/v1/categories/{id}",
             "POST /api/v1/courses",
@@ -217,6 +219,6 @@ class RateLimitActionsTest {
                 }
             }
         assertTrue(unclassified.isEmpty(), "routes neither counted nor listed as free:\n${unclassified.joinToString("\n")}")
-        assertEquals(7, counted.size, "counted routes: $counted")
+        assertEquals(8, counted.size, "counted routes: $counted")
     }
 }

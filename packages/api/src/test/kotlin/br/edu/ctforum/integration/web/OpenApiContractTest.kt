@@ -71,6 +71,7 @@ class OpenApiContractTest {
                 "post /api/v1/posts/{id}/reports",
                 "post /api/v1/comments/{id}/reports",
                 "post /api/v1/attachments",
+                "post /api/v1/me/avatar",
             )
         val reads = mutableSetOf<String>()
         val documented = mutableSetOf<String>()
@@ -118,7 +119,7 @@ class OpenApiContractTest {
     fun `openapi-codegen criterion 1 - every operation declares its success status and the body it sends`() {
         val spec = spec()
         val operations = operations(spec)
-        assertEquals(45, operations.size)
+        assertEquals(48, operations.size)
         operations.forEach { (name, op) ->
             val success = op["responses"].properties().filter { it.key.startsWith("2") }
             assertEquals(1, success.size, "$name declares one success status")
@@ -238,6 +239,9 @@ class OpenApiContractTest {
                 "get /api/v1/me" to ("getMe" to "me"),
                 "patch /api/v1/me" to ("updateMe" to "me"),
                 "get /api/v1/users/{id}" to ("getUser" to "users"),
+                "post /api/v1/me/avatar" to ("requestAvatarUpload" to "me"),
+                "post /api/v1/me/avatar/confirm" to ("confirmAvatarUpload" to "me"),
+                "delete /api/v1/me/avatar" to ("removeAvatar" to "me"),
                 "get /api/v1/me/export" to ("exportMyData" to "me"),
                 "get /api/v1/me/deletion" to ("getAccountDeletion" to "me"),
                 "post /api/v1/me/deletion" to ("requestAccountDeletion" to "me"),
@@ -345,7 +349,7 @@ class OpenApiContractTest {
             responses.flatMap { name ->
                 (schemas[name]["properties"].propertyNames() - schemas[name].required()).map { "$name.$it" }
             }
-        assertEquals(listOf("CommentResponse.replies"), optional)
+        assertEquals(listOf("CommentResponse.replies", "MeResponse.avatarUrl", "UserProfileResponse.avatarUrl"), optional)
 
         fun nullable(
             schema: String,

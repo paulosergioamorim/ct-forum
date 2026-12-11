@@ -15,6 +15,7 @@ class RateLimitRoutesImpl : RateLimitRoutes {
             Triple("POST", Regex("^/api/v1/posts/[^/]+/reports$"), RateLimitAction.REPORT),
             Triple("POST", Regex("^/api/v1/comments/[^/]+/reports$"), RateLimitAction.REPORT),
             Triple("POST", Regex("^/api/v1/attachments$"), RateLimitAction.UPLOAD),
+            Triple("POST", Regex("^/api/v1/me/avatar$"), RateLimitAction.UPLOAD),
             Triple("GET", Regex("^/api/v1/me/export$"), RateLimitAction.EXPORT),
             // Spring answers HEAD with the GET handler, which would read the whole export without spending a token.
             Triple("HEAD", Regex("^/api/v1/me/export$"), RateLimitAction.EXPORT),

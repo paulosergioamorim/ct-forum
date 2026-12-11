@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import software.amazon.awssdk.core.exception.SdkException
 import java.time.Clock
 import java.time.Duration
@@ -21,6 +22,7 @@ class AttachmentServiceImpl(
     private val attachments: AttachmentRepository,
     private val storage: ObjectStorage,
     private val clock: Clock,
+    private val transactions: TransactionTemplate,
 ) : AttachmentService {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -64,19 +66,98 @@ class AttachmentServiceImpl(
         ownerSub: UUID,
     ): ConfirmedAttachmentResponse {
         val attachment = find(id, ownerSub)
-        if (attachment.status == AttachmentStatus.PENDING) {
-            val stored =
-                storage.sizeOf(attachment.storageKey)
-                    ?: throw ApiException(HttpStatus.CONFLICT, "attachment_not_uploaded", "The file has not reached the storage.")
-            if (stored != attachment.size) discardMismatch(attachment)
-            // No object any more: someone else discarded it meanwhile, so the answer comes from what is there now.
-            val head = storage.head(attachment.storageKey, AttachmentType.HEAD_LENGTH) ?: return confirm(id, ownerSub)
-            if (!attachment.type.matches(head)) discardMismatch(attachment)
-            // 0 rows: someone else changed it meanwhile, so the answer comes from what is there now.
-            if (attachments.markReady(id, now().plus(UNUSED_LIFETIME)) == 0) return confirm(id, ownerSub)
+        // Not confirmed any more: someone else changed it meanwhile, so the answer comes from what is there now.
+        if (attachment.status == AttachmentStatus.PENDING && !(verifyUploaded(attachment) && markReady(attachment))) {
+            return confirm(id, ownerSub)
         }
         return ConfirmedAttachmentResponse(id, attachment.fileName, attachment.contentType, attachment.size)
     }
+
+    /** A `PENDING` avatar of its own, with the url its bytes go to. Not counted in the quota (plan profile criterion 22). */
+    @Transactional
+    fun requestAvatarUpload(
+        ownerSub: UUID,
+        contentType: String,
+        size: Long,
+    ): UploadResponse {
+        val type = AttachmentType.of(contentType)?.takeIf { it in AVATAR_TYPES }
+        if (type == null) throw refused("attachment_type_not_allowed", "An avatar is a JPEG, PNG or WebP image.")
+        if (size > AVATAR_MAX_SIZE) throw refused("attachment_too_large", "An avatar may have at most $AVATAR_MAX_SIZE bytes.")
+        val now = now()
+        val attachment =
+            attachments.save(
+                Attachment(
+                    ownerSub = ownerSub,
+                    storageKey = KEY_PREFIX + UUID.randomUUID(),
+                    fileName = AVATAR_FILE_NAME,
+                    contentType = contentType,
+                    size = size,
+                    createdAt = now,
+                    uploadExpiresAt = now.plus(URL_LIFETIME),
+                    purgeAt = now.plus(UNUSED_LIFETIME),
+                    purpose = AttachmentPurpose.AVATAR,
+                ),
+            )
+        val upload = storage.presignPut(attachment.storageKey, contentType, size, URL_LIFETIME)
+        return UploadResponse(attachment.getId(), upload.url, upload.headers, attachment.uploadExpiresAt)
+    }
+
+    /**
+     * Makes the last upload [requestAvatarUpload] started the avatar of [ownerSub], once the object is what was declared,
+     * and discards the avatar it replaces. Like [confirm], not one transaction around the storage.
+     */
+    fun confirmAvatar(ownerSub: UUID): String {
+        val pending = pendingAvatar(ownerSub)
+        if (!verifyUploaded(pending)) return confirmAvatar(ownerSub)
+        if (!useAsAvatar(pending)) return confirmAvatar(ownerSub)
+        return storage.presignGet(pending.storageKey, URL_LIFETIME, "inline")
+    }
+
+    /** Discards the avatar in use; nothing to do when there is none. */
+    @Transactional
+    fun removeAvatar(ownerSub: UUID) {
+        attachments.lockOwner(ownerSub)
+        attachments.discardAvatarInUse(ownerSub, now())
+    }
+
+    @Transactional(readOnly = true)
+    override fun avatarUrls(owners: Collection<UUID>): Map<UUID, String> =
+        if (owners.isEmpty()) {
+            emptyMap()
+        } else {
+            attachments.findAvatarsInUse(owners).associate { it.ownerSub to storage.presignGet(it.storageKey, URL_LIFETIME, "inline") }
+        }
+
+    /** The two changes are one transaction under the owner's lock, so two confirmations leave one avatar in use. */
+    private fun useAsAvatar(avatar: Attachment): Boolean =
+        transactions.execute {
+            attachments.lockOwner(avatar.ownerSub)
+            // Read under the lock: a confirmation that ran first already made it the avatar, and the avatar in use is not to be discarded.
+            val stillPending = attachments.existsByIdAndStatus(avatar.getId(), AttachmentStatus.PENDING)
+            if (stillPending) attachments.discardAvatarInUse(avatar.ownerSub, now())
+            stillPending && attachments.useAsAvatar(avatar.getId()) == 1
+        } == true
+
+    private fun pendingAvatar(ownerSub: UUID): Attachment =
+        attachments.findFirstByOwnerSubAndPurposeAndStatusOrderByIdDesc(ownerSub, AttachmentPurpose.AVATAR, AttachmentStatus.PENDING)
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "attachment_not_found", "No upload of an avatar is waiting for confirmation.")
+
+    /**
+     * Whether the object in storage has the declared size and starts like the declared type; a file that does not is
+     * discarded with a 422. False when the object is gone because someone else discarded it meanwhile.
+     */
+    private fun verifyUploaded(attachment: Attachment): Boolean {
+        val stored =
+            storage.sizeOf(attachment.storageKey)
+                ?: throw ApiException(HttpStatus.CONFLICT, "attachment_not_uploaded", "The file has not reached the storage.")
+        if (stored != attachment.size) discardMismatch(attachment)
+        val head = storage.head(attachment.storageKey, AttachmentType.HEAD_LENGTH) ?: return false
+        if (!attachment.type.matches(head)) discardMismatch(attachment)
+        return true
+    }
+
+    /** 0 rows: someone else changed it meanwhile. */
+    private fun markReady(attachment: Attachment): Boolean = attachments.markReady(attachment.getId(), now().plus(UNUSED_LIFETIME)) == 1
 
     @Transactional(propagation = Propagation.MANDATORY)
     override fun link(
@@ -214,7 +295,7 @@ class AttachmentServiceImpl(
         id: UUID,
         ownerSub: UUID,
     ): Attachment =
-        attachments.findByIdAndOwnerSub(id, ownerSub)?.takeIf { it.status in OWNED }
+        attachments.findByIdAndOwnerSub(id, ownerSub)?.takeIf { it.status in OWNED && it.purpose == AttachmentPurpose.POST }
             ?: throw ApiException(HttpStatus.NOT_FOUND, "attachment_not_found", "Attachment not found.")
 
     // Postgres keeps microseconds; truncating keeps the response equal to what is stored.
@@ -236,6 +317,11 @@ private val UNUSED_LIFETIME: Duration = Duration.ofHours(24)
 
 /** The bytes a student may hold: 500 MiB. */
 private const val QUOTA_BYTES = 500L * 1024 * 1024
+
+/** What an avatar may be: the formats a browser draws, up to 2 MiB. */
+private val AVATAR_TYPES = setOf(AttachmentType.JPEG, AttachmentType.PNG, AttachmentType.WEBP)
+private const val AVATAR_MAX_SIZE = 2L * 1024 * 1024
+private const val AVATAR_FILE_NAME = "avatar"
 
 private const val MAX_PER_POST = 5
 private const val MAX_VIDEOS_PER_POST = 1

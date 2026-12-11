@@ -67,4 +67,10 @@ interface AttachmentService {
         ownerSub: UUID,
         pseudonym: UUID,
     )
+
+    /**
+     * The avatar in use of each of [owners], as a download url valid for 5 minutes; an owner without one is absent from
+     * the map. One statement, whatever the number of owners.
+     */
+    fun avatarUrls(owners: Collection<UUID>): Map<UUID, String>
 }
