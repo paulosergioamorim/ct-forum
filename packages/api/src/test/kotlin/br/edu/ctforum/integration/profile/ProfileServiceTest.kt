@@ -1,6 +1,7 @@
 package br.edu.ctforum.integration.profile
 
 import br.edu.ctforum.course.internal.CourseServiceImpl
+import br.edu.ctforum.profile.ProfileAccountService
 import br.edu.ctforum.profile.internal.ProfileServiceImpl
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -9,6 +10,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
@@ -29,6 +32,12 @@ class ProfileServiceTest {
 
     @Autowired
     lateinit var jdbc: JdbcTemplate
+
+    @Autowired
+    lateinit var accounts: ProfileAccountService
+
+    @Autowired
+    lateinit var transactions: PlatformTransactionManager
 
     private fun unique(prefix: String) =
         prefix +
@@ -130,5 +139,16 @@ class ProfileServiceTest {
     @Test
     fun `findDtos of an empty set is empty`() {
         assertEquals(emptyMap(), profiles.findDtos(emptySet()))
+    }
+
+    @Test
+    fun `plan profile criterion 10 - erasing the account removes the about and the bio with the profile`() {
+        val sub = UUID.randomUUID()
+        profiles.ensureProfile(sub, unique("apagada_"))
+        profiles.updateMe(sub, null, null, about = "sobre mim", bio = "# bio")
+        assertEquals("sobre mim", accounts.export(sub)?.about)
+        TransactionTemplate(transactions).executeWithoutResult { accounts.erase(sub, UUID.randomUUID()) }
+        assertEquals(0, count(sub))
+        assertEquals(null, accounts.export(sub))
     }
 }

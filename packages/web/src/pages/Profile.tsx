@@ -3,9 +3,11 @@ import { Link } from 'react-router'
 import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useListCourses } from '@/api/generated/hooks/useListCourses'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { ArrowLeftIcon } from '@/components/ui/icons'
 import { QueryState } from '@/components/ui/QueryState'
 import { canAccess, ROUTE_ROLES } from '@/features/auth'
 import { ProfileEditor } from '@/features/profile'
+import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
 
 /** The prototype's `Perfil`: the card "Seu perfil" and, for staff, "Atalhos" (AD-094 leaves "Seus dados" and "Excluir conta" out). */
@@ -17,7 +19,19 @@ export function Profile() {
   return (
     <>
       <title>Perfil · Fórum</title>
-      <h1 className="mb-4 text-2xl font-semibold">Perfil</h1>
+      <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-4 flex items-center gap-2.5 border-b border-border bg-card px-4 py-3 lg:static lg:m-0 lg:mb-4 lg:border-0 lg:bg-transparent lg:p-0">
+        <Link
+          to="/"
+          aria-label="Voltar ao feed"
+          className={cn(buttonVariants({ size: 'icon' }), 'no-underline lg:hidden')}
+        >
+          <ArrowLeftIcon />
+        </Link>
+        <h1 className="flex-1 text-[22px] font-semibold tracking-tight">Perfil</h1>
+        <div className="lg:hidden">
+          <ThemeToggle />
+        </div>
+      </div>
       <QueryState query={me}>
         {(self) => (
           <div className="flex flex-col gap-5">

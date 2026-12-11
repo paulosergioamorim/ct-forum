@@ -26,6 +26,13 @@ import { uploadAvatar } from './uploadAvatar'
 const ME = [{ url: '/api/v1/me' }]
 const USER = [{ url: '/api/v1/users/:id' }]
 
+/** The colour of each role chip, as the prototype's `Perfil` draws them. */
+const ROLE_TONE: Record<string, string> = {
+  STUDENT: 'bg-cat-1',
+  MODERATOR: 'bg-cat-2',
+  ADMIN: 'bg-highlight text-highlight-foreground',
+}
+
 const inputClass = 'border-2 border-foreground bg-background px-3 text-foreground'
 const alertClass =
   'border border-border bg-forbidden px-2.5 py-1.5 font-mono text-[13px] font-bold text-foreground'
@@ -125,33 +132,16 @@ export function ProfileEditor({ me, courses }: Props) {
               {me.roles.map((role) => (
                 <span
                   key={role}
-                  className="border border-foreground bg-cat-1 px-1.5 py-0.5 font-mono text-[11px] font-bold text-cat-foreground"
+                  className={cn(
+                    'border border-foreground px-1.5 py-0.5 font-mono text-[11px] font-bold text-cat-foreground',
+                    ROLE_TONE[role] ?? 'bg-cat-1',
+                  )}
                 >
                   {role}
                 </span>
               ))}
             </div>
           </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <input
-            ref={picker}
-            type="file"
-            accept={AVATAR_ACCEPT}
-            className="sr-only"
-            aria-label="Escolher foto"
-            tabIndex={-1}
-            onChange={(event) => void changePhoto(event.target.files?.[0])}
-          />
-          <Button disabled={sending} onClick={() => picker.current?.click()}>
-            {sending ? 'Enviando…' : 'Trocar foto'}
-          </Button>
-          {me.avatarUrl && (
-            <Button disabled={sending || removeAvatar.isPending} onClick={removePhoto}>
-              Remover foto
-            </Button>
-          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -193,6 +183,26 @@ export function ProfileEditor({ me, courses }: Props) {
             })}
           </div>
         </fieldset>
+
+        <div className="flex flex-wrap gap-2">
+          <input
+            ref={picker}
+            type="file"
+            accept={AVATAR_ACCEPT}
+            className="sr-only"
+            aria-label="Escolher foto"
+            tabIndex={-1}
+            onChange={(event) => void changePhoto(event.target.files?.[0])}
+          />
+          <Button disabled={sending} onClick={() => picker.current?.click()}>
+            {sending ? 'Enviando…' : 'Trocar foto'}
+          </Button>
+          {me.avatarUrl && (
+            <Button disabled={sending || removeAvatar.isPending} onClick={removePhoto}>
+              Remover foto
+            </Button>
+          )}
+        </div>
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="sobre" className="text-[13px] font-semibold">

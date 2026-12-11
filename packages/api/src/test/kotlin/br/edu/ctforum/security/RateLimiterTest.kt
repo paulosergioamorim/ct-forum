@@ -187,4 +187,12 @@ class RateLimiterTest {
             pool.shutdown()
         }
     }
+
+    @Test
+    fun `a new avatar spends the tokens of the uploads, and confirming or removing it spends none`() {
+        assertEquals(RateLimitAction.UPLOAD, routes.actionFor("POST", "/api/v1/me/avatar"))
+        assertEquals(routes.actionFor("POST", "/api/v1/attachments"), routes.actionFor("POST", "/api/v1/me/avatar"))
+        assertEquals(null, routes.actionFor("POST", "/api/v1/me/avatar/confirm"))
+        assertEquals(null, routes.actionFor("DELETE", "/api/v1/me/avatar"))
+    }
 }

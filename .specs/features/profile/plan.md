@@ -3,7 +3,7 @@
 **Approved**: 2026-12-11 - user: "Aprovado"
 **Settled mid-build:** none
 **Review:** sent at edde9e7
-**Fix pass:** not made
+**Fix pass:** done - `/profile` now has its own top bar on a phone, the photo block below the course and the role chips in the colours of the capture (F1); a transparent PNG or WebP gets a white background before the JPEG is made (F3); tests added for the author link in the post card, the comment and the notification (criterion 31, F4), for the upload tokens of `POST /me/avatar` (criterion 20, F5), for erasure clearing about and bio (criterion 10, F6) and for the photo in the shell (criterion 32, F7). Kept as built: one invitation line when about or bio is empty (F2), the avatar link of an author line stays `aria-hidden` next to the nickname link (F8), `@Size` counts UTF-16 units against the table's code points and the 5-minute photo url (F9)
 
 ## Problem
 

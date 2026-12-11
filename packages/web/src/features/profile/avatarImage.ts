@@ -43,7 +43,11 @@ export async function prepareAvatar(file: Blob): Promise<Blob> {
   const canvas = document.createElement('canvas')
   canvas.width = AVATAR_SIDE
   canvas.height = AVATAR_SIDE
-  canvas.getContext('2d')?.drawImage(image, x, y, side, side, 0, 0, AVATAR_SIDE, AVATAR_SIDE)
+  const context = canvas.getContext('2d')
+  // JPEG has no transparency: a transparent PNG or WebP would turn black
+  if (context) context.fillStyle = '#ffffff'
+  context?.fillRect(0, 0, AVATAR_SIDE, AVATAR_SIDE)
+  context?.drawImage(image, x, y, side, side, 0, 0, AVATAR_SIDE, AVATAR_SIDE)
   image.close()
   const jpeg = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9))
   if (!jpeg) throw new AvatarError('unreadable')

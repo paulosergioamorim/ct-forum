@@ -49,7 +49,11 @@ export const routes: RouteObject[] = [
             handle: { ownHeader: true },
             lazy: async () => ({ Component: (await import('@/pages/NotificationsPage')).NotificationsPage }),
           },
-          { path: '/profile', lazy: async () => ({ Component: (await import('@/pages/Profile')).Profile }) },
+          {
+            path: '/profile',
+            handle: { ownHeader: true },
+            lazy: async () => ({ Component: (await import('@/pages/Profile')).Profile }),
+          },
           {
             path: '/users/:userId',
             lazy: async () => ({ Component: (await import('@/pages/UserPage')).UserPage }),
