@@ -36,6 +36,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
+    developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-scalar:3.2.1")
     implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
     implementation("org.springframework.modulith:spring-modulith-starter-jdbc")
