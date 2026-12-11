@@ -23,16 +23,14 @@ class CourseServiceImpl(
         if (courses.findExistingIds(wanted).toSet() != wanted) throw courseNotFound()
     }
 
-    /** The unique index on `lower(name)` decides a race between two admins. */
+    /** The unique index on `lower(name)` is what refuses a taken name, also between two admins at once. */
     @Transactional
-    fun create(name: String): CourseDto {
-        if (courses.nameExists(name, null)) throw nameTaken()
-        return try {
+    fun create(name: String): CourseDto =
+        try {
             courses.saveAndFlush(Course(name)).toDto()
         } catch (_: DataIntegrityViolationException) {
             throw nameTaken()
         }
-    }
 
     @Transactional
     fun rename(
@@ -40,7 +38,6 @@ class CourseServiceImpl(
         name: String,
     ): CourseDto {
         val course = courses.findById(id).orElseThrow { courseNotFound() }
-        if (courses.nameExists(name, id)) throw nameTaken()
         course.name = name
         return try {
             courses.saveAndFlush(course).toDto()

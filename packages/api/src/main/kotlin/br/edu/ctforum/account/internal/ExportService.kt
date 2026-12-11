@@ -2,13 +2,19 @@ package br.edu.ctforum.account.internal
 
 import br.edu.ctforum.content.AttachmentExportDto
 import br.edu.ctforum.content.CommentExportDto
+import br.edu.ctforum.content.ContentAccountService
+import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.PostExportDto
 import br.edu.ctforum.content.VoteExportDto
+import br.edu.ctforum.moderation.ModerationAccountService
 import br.edu.ctforum.moderation.ModerationActionExportDto
 import br.edu.ctforum.moderation.ReportExportDto
+import br.edu.ctforum.notification.NotificationAccountService
 import br.edu.ctforum.notification.NotificationExportDto
+import br.edu.ctforum.profile.ProfileAccountService
 import br.edu.ctforum.profile.ProfileExportDto
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -45,26 +51,34 @@ data class AccountExportResponse(
 
 @Service
 class ExportService(
-    private val data: AccountData,
+    private val profiles: ProfileAccountService,
+    private val content: ContentAccountService,
+    private val moderation: ModerationAccountService,
+    private val notifications: NotificationAccountService,
     private val clock: Clock,
 ) {
     /** The export of [sub], with [identity] as its token tells it. It reads only (plan lgpd criteria 1-5). */
+    @Transactional(readOnly = true)
     fun export(
         sub: UUID,
         identity: IdentityResponse,
     ): AccountExportResponse {
-        val held = data.of(sub)
+        val written = content.export(sub)
+        // Only removed content has a removal to export (the state is final), which keeps the id lists short.
+        val removedPosts = written.posts.filter { it.status == ContentStatus.REMOVED_BY_MODERATOR }.map { it.id }
+        val removedComments = written.comments.filter { it.status == ContentStatus.REMOVED_BY_MODERATOR }.map { it.id }
+        val moderated = moderation.export(sub, removedPosts, removedComments)
         return AccountExportResponse(
             generatedAt = clock.instant().truncatedTo(ChronoUnit.MICROS),
             identity = identity,
-            profile = held.profile,
-            posts = held.content.posts,
-            comments = held.content.comments,
-            votes = held.content.votes,
-            attachments = held.content.attachments,
-            reports = held.moderation.reports,
-            notifications = held.notifications,
-            moderationActions = held.moderation.actions,
+            profile = profiles.export(sub),
+            posts = written.posts,
+            comments = written.comments,
+            votes = written.votes,
+            attachments = written.attachments,
+            reports = moderated.reports,
+            notifications = notifications.export(sub),
+            moderationActions = moderated.actions,
             sections = ExportSection.entries.map { ExportSectionResponse(it.field, it.source, it.purpose) },
         )
     }
