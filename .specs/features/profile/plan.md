@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-11 - user: "Aprovado"
 **Settled mid-build:** none
-**Review:** not sent
+**Review:** sent at edde9e7
 **Fix pass:** not made
 
 ## Problem
