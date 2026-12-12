@@ -1,0 +1,22 @@
+# CLAUDE.md (packages/loadtest)
+
+Load tests for the API with Gatling (Kotlin DSL), a Gradle build of its own (the daemon runs on Java 26, `gradle/gradle-daemon-jvm.properties`). The monorepo context and the workflow are in the root `CLAUDE.md`, the stack in `packages/infra/CLAUDE.md`.
+
+## Commands
+
+Run from `packages/loadtest`:
+
+| Task | Command |
+| --- | --- |
+| Start the stack with the rate limits lifted | `docker compose -f ../infra/docker-compose.yml -f docker-compose.yml --profile full up -d --build` |
+| Run a simulation | `./gradlew gatlingRun --simulation br.edu.ctforum.loadtest.simulations.SmokeSimulation` |
+| Report | `build/reports/gatling/<simulation>-<timestamp>/index.html` |
+
+A simulation exits non-zero when its assertion fails.
+
+## Conventions
+
+- Environment: `LOADTEST_BASE_URL` (default `http://localhost:5173`, Caddy), `LOADTEST_KEYCLOAK_URL` (default `http://localhost:8180`), `LOADTEST_USERS` (default `student,moderator,admin`; the password of a dev user is its name).
+- The token comes from the dev client `forum-e2e`, which the production realm does not have (AD-065): this runs against the local stack only.
+- `docker-compose.yml` only lifts the limits of AD-033 (`FORUM_RATELIMIT_<ACTION>_CAPACITY`), so a run measures the API, not the limiter. A 429 means the stack was started without it.
+- The `Authorization` header is set per request (`authorized`), not on the protocol: the login request has no token yet.

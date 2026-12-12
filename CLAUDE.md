@@ -25,6 +25,7 @@ Feature work follows the `tlc-spec-lean` skill (Plan â†’ Build slice by slice â†
 - `packages/api`: the API. Commands, conventions and gotchas in `packages/api/CLAUDE.md`.
 - `packages/web`: the SPA. Commands, conventions and gotchas in `packages/web/CLAUDE.md`.
 - `packages/infra`: local stack, Keycloak realm and login theme. How to start it and how authentication fits together in `packages/infra/CLAUDE.md`.
+- `packages/loadtest`: Gatling load tests (Kotlin). Commands and conventions in `packages/loadtest/CLAUDE.md`.
 
 `README.md` has the user-facing quick start.
 
