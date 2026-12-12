@@ -30,9 +30,9 @@ class StressSimulation : Simulation() {
         val delay = nothingFor(stepLength.multipliedBy(n - 1L))
         val during = constantUsersPerSec(reads).during(stepLength)
         val writes = constantUsersPerSec(reads / WRITES_PER_READ).during(stepLength)
-        val reading = scenario("read step $n").exitBlockOnFail().on(group("step $n").on(login.exec(readFeed)))
+        val reading = scenario("read step $n").exitBlockOnFail().on(login.exec(group("step $n").on(readFeed)))
         val writing =
-            scenario("write step $n").exitBlockOnFail().on(group("step $n").on(loginAs("student").exec(writePostAndComment)))
+            scenario("write step $n").exitBlockOnFail().on(loginAs("student").exec(group("step $n").on(writePostAndComment)))
         return listOf(reading.injectOpen(delay, during), writing.injectOpen(delay, writes))
     }
 
