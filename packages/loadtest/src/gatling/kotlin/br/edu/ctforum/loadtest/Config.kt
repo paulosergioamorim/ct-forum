@@ -10,5 +10,7 @@ object Config {
     val keycloakUrl = env("LOADTEST_KEYCLOAK_URL", "http://localhost:8180")
     val users = env("LOADTEST_USERS", "student,moderator,admin").split(",")
     val usersPerSecond = env("LOADTEST_USERS_PER_SECOND", "20").toDouble()
+    val writesPerSecond = env("LOADTEST_WRITES_PER_SECOND", "5").toDouble()
+    val voters = env("LOADTEST_VOTERS", "50").toInt()
     val durationSeconds = env("LOADTEST_DURATION_SECONDS", "60").toLong()
 }
