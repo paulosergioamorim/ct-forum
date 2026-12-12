@@ -1,6 +1,7 @@
 package br.edu.ctforum.loadtest
 
 import io.gatling.javaapi.core.CoreDsl.exec
+import io.gatling.javaapi.core.FeederBuilder
 import io.gatling.javaapi.core.CoreDsl.feed
 import io.gatling.javaapi.core.CoreDsl.jsonPath
 import io.gatling.javaapi.core.CoreDsl.listFeeder
@@ -21,7 +22,9 @@ private val requestToken =
             .check(status().`is`(200), jsonPath("$.access_token").saveAs("token")),
     )
 
+fun loginFrom(feeder: FeederBuilder<Any>) = feed(feeder).exec(requestToken)
+
 /** The next of `LOADTEST_USERS`, round robin. */
-val login = feed(users).exec(requestToken)
+val login = loginFrom(users)
 
 fun loginAs(username: String) = exec { it.set("username", username) }.exec(requestToken)

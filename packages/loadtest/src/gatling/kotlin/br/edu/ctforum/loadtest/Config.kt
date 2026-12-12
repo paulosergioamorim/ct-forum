@@ -12,5 +12,7 @@ object Config {
     val usersPerSecond = env("LOADTEST_USERS_PER_SECOND", "20").toDouble()
     val writesPerSecond = env("LOADTEST_WRITES_PER_SECOND", "5").toDouble()
     val voters = env("LOADTEST_VOTERS", "50").toInt()
+    val voterNames = (1..voters).map { "voter-$it" }
+    val keycloakAdmin = env("LOADTEST_KEYCLOAK_ADMIN", "admin")
     val durationSeconds = env("LOADTEST_DURATION_SECONDS", "60").toLong()
 }

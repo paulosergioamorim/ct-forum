@@ -19,10 +19,27 @@ object Seed {
     val categoryIds = CopyOnWriteArrayList<String>()
     val postIds = CopyOnWriteArrayList<String>()
 
-    val requestNames = listOf("seed category", "seed post", "seed comment")
+    val requestNames = listOf("seed category", "seed post", "seed comment", "seed voter")
 
     // A new run never meets the slugs of an earlier one.
     private val run = System.currentTimeMillis()
+
+    private val createVoter =
+        exec(
+            http("seed voter")
+                .post("${Config.keycloakUrl}/admin/realms/forum/users")
+                .header("Authorization", "Bearer #{adminToken}")
+                .asJson()
+                .body(
+                    StringBody(
+                        """{"username": "#{voter}", "email": "#{voter}@uni.edu.br", "firstName": "Voter", "lastName": "Load",
+                        "enabled": true, "emailVerified": true, "realmRoles": ["STUDENT"],
+                        "credentials": [{"type": "password", "value": "#{voter}", "temporary": false}]}""",
+                    ),
+                )
+                // 409: the user is left from an earlier run.
+                .check(status().`in`(201, 409)),
+        )
 
     private val createCategory =
         exec(
@@ -60,6 +77,19 @@ object Seed {
                 .body(StringBody("""{"body": "Comentário de carga"}"""))
                 .check(status().`is`(201)),
         )
+
+    /** One student per voter, made through the Keycloak admin API; the password is the username, as the dev users'. */
+    val voters =
+        scenario("seed voters")
+            .exec(
+                http("admin token")
+                    .post("${Config.keycloakUrl}/realms/master/protocol/openid-connect/token")
+                    .formParam("grant_type", "password")
+                    .formParam("client_id", "admin-cli")
+                    .formParam("username", Config.keycloakAdmin)
+                    .formParam("password", Config.keycloakAdmin)
+                    .check(status().`is`(200), jsonPath("$.access_token").saveAs("adminToken")),
+            ).foreach(Config.voterNames, "voter").on(createVoter)
 
     val categories =
         scenario("seed categories")

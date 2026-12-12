@@ -1,7 +1,7 @@
 # Loadtest
 
 **Approved**: 2026-12-12 - user: "aprovado, pode começar pelo S1, faça commits pequenos e código enxuto, sem cerimônia"
-**Settled mid-build:** 2026-12-12, commits pequenos e código enxuto - user: "faça commits pequenos e código enxuto, sem cerimônia"
+**Settled mid-build:** 2026-12-12, commits pequenos e código enxuto - user: "faça commits pequenos e código enxuto, sem cerimônia"; 2026-12-12, voters are different users - user: "Teria como criar mais usuários para testar votos de usuários diferentes"
 **Review:** pending
 **Fix pass:** pending
 
@@ -16,7 +16,7 @@ Quando isto for entregue, quem mantém o projeto roda um comando contra o stack 
 Reusa o stack do compose (`packages/infra`, perfil `full`), o client dev `forum-e2e` (password grant) e os usuários `student`, `moderator` e `admin`; não toca em código de produção. O loadtest não tem regra de negócio: o que ele afirma (status 2xx, taxa de erro) roda no próprio Gatling, e o teste dele é rodar a Smoke contra o stack.
 
 1. `loadtest` (new) - lê `LOADTEST_*` do ambiente e pede um token por usuário ao Keycloak (exists), uma vez por usuário virtual
-2. `loadtest` (new) - semeia categorias, posts e comentários pela API (exists) como `moderator`/`student`
+2. `loadtest` (new) - cria os usuários votantes no Keycloak (exists) pela Admin API e semeia categorias, posts e comentários pela API (exists) como `moderator`/`student`
 3. `loadtest` (new) - executa os cenários de leitura, escrita, anexos e moderação contra a API (exists) via Caddy
 4. out: relatório HTML em `build/reports/gatling/` e código de saída diferente de zero quando uma assertion falha
 
@@ -101,7 +101,7 @@ A carga inclui o que muda dados e o que disputa a mesma linha.
 
 12. WHEN um usuário virtual escreve THEN the system SHALL criar post (`POST /api/v1/categories/{categoryId}/posts`) e comentar (`POST /api/v1/posts/{postId}/comments`) com 2xx
 13. WHEN vários usuários votam no mesmo post ao mesmo tempo (`PUT /api/v1/posts/{id}/vote`) THEN the system SHALL terminar sem 5xx
-   - 50 usuários votam +1 no mesmo post → nenhum 5xx; `DELETE` do voto em seguida → 2xx
+   - 50 estudantes distintos (`voter-1` a `voter-50`, criados pelo seed na Admin API do Keycloak) votam +1 no mesmo post → nenhum 5xx; `DELETE` do voto em seguida → 2xx
 14. IF uma resposta é 429 `rate_limited` THEN the system SHALL contá-la como falha da simulação (os limites estão sobrescritos, então 429 indica ambiente errado)
 
 ### S4: Anexos e moderação (P2)
@@ -132,7 +132,7 @@ Uma rampa até degradar, para achar o limite.
 | Medir o rate limit | o usuário escolheu limites altos; o limitador já tem teste (`RateLimitedIntegrationTest`) |
 | Rodar em produção | `forum-e2e` não existe no realm de produção (AD-065) |
 | Lint do projeto de loadtest | sem decisão do usuário; não se adiciona ktlint nem Spotless sem pedido |
-| Muitos usuários distintos | com os limites altos, os 3 usuários de dev bastam; semear estudantes no Keycloak fica para depois |
+| Muitos usuários distintos nos cenários de leitura e escrita | só os votantes (critério 13) são usuários distintos, criados pela Admin API do Keycloak no seed; leitura e escrita seguem com os usuários de dev |
 
 ## Assumptions
 
