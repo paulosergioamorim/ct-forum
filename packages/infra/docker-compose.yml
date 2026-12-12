@@ -55,7 +55,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8
-    mem_limit: 512m
+    mem_limit: 1200m
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
