@@ -17,7 +17,7 @@ Reusa o stack do compose (`packages/infra`, perfil `full`), o client dev `forum-
 
 1. `loadtest` (new) - lê `LOADTEST_*` do ambiente e pede um token por usuário ao Keycloak (exists), uma vez por usuário virtual
 2. `loadtest` (new) - cria os usuários votantes no Keycloak (exists) pela Admin API e semeia categorias, posts e comentários pela API (exists) como `moderator`/`student`
-3. `loadtest` (new) - executa os cenários de leitura, escrita, anexos e moderação contra a API (exists) via Caddy
+3. `loadtest` (new) - executa os cenários de leitura, escrita, anexos e moderação contra a API (exists), direto, sem o Caddy
 4. out: relatório HTML em `build/reports/gatling/` e código de saída diferente de zero quando uma assertion falha
 
 ```mermaid
@@ -58,7 +58,7 @@ None - nothing consumed outside. O loadtest só chama rotas existentes de `/api/
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | Projeto Gradle próprio | `packages/loadtest/` com `settings.gradle.kts`, wrapper próprio, plugin `io.gatling.gradle`, Kotlin, fontes em `src/gatling/kotlin/br/edu/ctforum/loadtest/`, toolchain Java 26 (AD-007) | subprojeto do build de `packages/api`: o Gatling e suas dependências entrariam no `./gradlew build` da API e no pin do `kotlin-compiler-embeddable` do ktlint |
-| Configuração por ambiente | `LOADTEST_BASE_URL` (padrão `http://localhost:5173`), `LOADTEST_KEYCLOAK_URL` (padrão `http://localhost:8180`), `LOADTEST_USERS` (padrão `student,moderator,admin`, senha = nome) | arquivo de propriedades no repo: valores por ambiente não devem ir para o git |
+| Configuração por ambiente | `LOADTEST_BASE_URL` (padrão `http://localhost:8080`), `LOADTEST_KEYCLOAK_URL` (padrão `http://localhost:8180`), `LOADTEST_USERS` (padrão `student,moderator,admin`, senha = nome) | arquivo de propriedades no repo: valores por ambiente não devem ir para o git |
 | Limites do rate limit sobrescritos por um compose próprio | `packages/loadtest/docker-compose.yml` que só adiciona o `environment` da API; sobe com `-f packages/infra/docker-compose.yml -f packages/loadtest/docker-compose.yml --profile full up -d` | editar o compose do infra: afrouxaria o stack de dev; flag no código da API: mudaria produção para servir a um teste |
 
 - Nothing else in this change is hard to reverse
@@ -148,7 +148,7 @@ Um teste só do login, para medir o Keycloak sem a API no caminho.
 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Alvo da carga | stack `--profile full` via Caddy em `http://localhost:5173` | a API não publica porta e o Caddy preserva as URLs assinadas do RustFS | n |
+| Alvo da carga | stack `--profile full`, API direto em `http://localhost:8080` (porta publicada pelo override do loadtest) | o teste mede a API, sem o proxy; o upload continua na URL assinada que a API devolve | y |
 | Quem escreve | `student` escreve, `moderator` cria categorias e modera | as regras de papel e o rate limit das escritas valem para estudante | n |
 | Versão do Gatling | a última estável compatível com o Gradle 9.x do projeto | o projeto usa as versões mais recentes possíveis (AD-007) | n |
 | Tamanho do seed | 3 categorias, 200 posts, 5 comentários por post | grande o bastante para paginar o feed, pequeno para semear em segundos | n |
