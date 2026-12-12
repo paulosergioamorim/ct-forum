@@ -16,5 +16,8 @@ object Config {
     val keycloakAdmin = env("LOADTEST_KEYCLOAK_ADMIN", "admin")
     val uploadsPerSecond = env("LOADTEST_UPLOADS_PER_SECOND", "2").toDouble()
     val reporters = env("LOADTEST_REPORTERS", "10").toInt()
+    val stressSteps = env("LOADTEST_STRESS_STEPS", "5").toInt()
+    val stressStepSeconds = env("LOADTEST_STRESS_STEP_SECONDS", "60").toLong()
+    val stressUsersPerSecond = env("LOADTEST_STRESS_USERS_PER_SECOND", "10").toDouble()
     val durationSeconds = env("LOADTEST_DURATION_SECONDS", "60").toLong()
 }
