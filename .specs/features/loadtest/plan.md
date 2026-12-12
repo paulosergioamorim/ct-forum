@@ -1,7 +1,7 @@
 # Loadtest
 
-**Approved**: pending
-**Settled mid-build:** none
+**Approved**: 2026-12-12 - user: "aprovado, pode começar pelo S1, faça commits pequenos e código enxuto, sem cerimônia"
+**Settled mid-build:** 2026-12-12, commits pequenos e código enxuto - user: "faça commits pequenos e código enxuto, sem cerimônia"
 **Review:** pending
 **Fix pass:** pending
 
