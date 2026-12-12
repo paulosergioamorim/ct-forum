@@ -10,6 +10,7 @@ Run from `packages/loadtest`:
 | --- | --- |
 | Start the stack with the rate limits lifted | `docker compose -f ../infra/docker-compose.yml -f docker-compose.yml --profile full up -d --build` |
 | Run a simulation | `./gradlew gatlingRun --simulation br.edu.ctforum.loadtest.simulations.SmokeSimulation` |
+| Read load (seeds first, fails above 1% failed requests) | `./gradlew gatlingRun --simulation br.edu.ctforum.loadtest.simulations.LoadSimulation` |
 | Report | `build/reports/gatling/<simulation>-<timestamp>/index.html` |
 
 A simulation exits non-zero when its assertion fails.
@@ -17,6 +18,9 @@ A simulation exits non-zero when its assertion fails.
 ## Conventions
 
 - Environment: `LOADTEST_BASE_URL` (default `http://localhost:5173`, Caddy), `LOADTEST_KEYCLOAK_URL` (default `http://localhost:8180`), `LOADTEST_USERS` (default `student,moderator,admin`; the password of a dev user is its name).
+- `LOADTEST_USERS_PER_SECOND` (default `20`) and `LOADTEST_DURATION_SECONDS` (default `60`) set the arrival rate of `LoadSimulation`.
+- The seed (`Seed.kt`) runs before the load as `admin` (only ADMIN creates categories): 3 categories, 200 posts, 5 comments per post, with slugs that carry the run time so a second run does not collide. Its ids stay in memory (`Seed`) for the scenarios. Each seed request has its own zero-failure assertion, because a failed seed is a few requests lost in the global percentage.
+- A request that Gatling cannot build (a missing session attribute) is not a failed request and no assertion sees it: look at the errors table of the run.
 - The token comes from the dev client `forum-e2e`, which the production realm does not have (AD-065): this runs against the local stack only.
 - `docker-compose.yml` only lifts the limits of AD-033 (`FORUM_RATELIMIT_<ACTION>_CAPACITY`), so a run measures the API, not the limiter. A 429 means the stack was started without it.
 - The `Authorization` header is set per request (`authorized`), not on the protocol: the login request has no token yet.
