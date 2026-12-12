@@ -1,7 +1,7 @@
 # Loadtest
 
 **Approved**: 2026-12-12 - user: "aprovado, pode começar pelo S1, faça commits pequenos e código enxuto, sem cerimônia"
-**Settled mid-build:** 2026-12-12, commits pequenos e código enxuto - user: "faça commits pequenos e código enxuto, sem cerimônia"; 2026-12-12, voters are different users - user: "Teria como criar mais usuários para testar votos de usuários diferentes"; token cache per user and a Keycloak-only simulation - user: "sim. seria possível também criar um teste apenas para exercitar o kc?"
+**Settled mid-build:** 2026-12-12, commits pequenos e código enxuto - user: "faça commits pequenos e código enxuto, sem cerimônia"; 2026-12-12, voters are different users - user: "Teria como criar mais usuários para testar votos de usuários diferentes"; token cache per user and a Keycloak-only simulation - user: "sim. seria possível também criar um teste apenas para exercitar o kc?"; the Keycloak simulation also reads the issuer's configuration and keys - user: "No keycloak simulation também inclua a validação de token (issuer uri), visto que é uma rota que a api frequentemente também chama"
 **Review:** pending
 **Fix pass:** pending
 
@@ -129,7 +129,7 @@ Um teste só do login, para medir o Keycloak sem a API no caminho.
 
 **Acceptance Criteria**
 
-20. WHEN a `KeycloakSimulation` roda THEN the system SHALL pedir `LOADTEST_KEYCLOAK_LOGINS_PER_SECOND` tokens por segundo (padrão 20) durante `LOADTEST_DURATION_SECONDS`, sem usar o cache de tokens e sem chamar a API
+20. WHEN a `KeycloakSimulation` roda THEN the system SHALL pedir `LOADTEST_KEYCLOAK_LOGINS_PER_SECOND` tokens por segundo (padrão 20) durante `LOADTEST_DURATION_SECONDS`, sem usar o cache de tokens e sem chamar a API, e SHALL ler também `/.well-known/openid-configuration` e `/protocol/openid-connect/certs` do realm, com 200, a cada token (o que a API lê para validar um token)
 21. IF mais de 1% dos logins falham THEN the system SHALL sair com código diferente de zero
    - 0 de 1000 falham → sai 0; Keycloak fora do ar → sai ≠ 0
 
