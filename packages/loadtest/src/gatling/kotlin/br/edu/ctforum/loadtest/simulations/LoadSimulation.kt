@@ -7,7 +7,9 @@ import br.edu.ctforum.loadtest.api
 import br.edu.ctforum.loadtest.login
 import br.edu.ctforum.loadtest.loginAs
 import br.edu.ctforum.loadtest.loginFrom
+import br.edu.ctforum.loadtest.scenarios.attachAFile
 import br.edu.ctforum.loadtest.scenarios.readFeed
+import br.edu.ctforum.loadtest.scenarios.reportAndResolve
 import br.edu.ctforum.loadtest.scenarios.voteOnTheSamePost
 import br.edu.ctforum.loadtest.scenarios.writePostAndComment
 import io.gatling.javaapi.core.CoreDsl.atOnceUsers
@@ -26,9 +28,18 @@ class LoadSimulation : Simulation() {
     private val voterNames = listFeeder(Config.voterNames.map { mapOf<String, Any>("username" to it) }).queue()
     private val voting = scenario("vote").exitBlockOnFail().on(loginFrom(voterNames).exec(voteOnTheSamePost))
 
+    private val reporterNames =
+        listFeeder(
+            Config.voterNames.take(Config.reporters).mapIndexed { i, name -> mapOf<String, Any>("username" to name, "index" to i + 1) },
+        ).queue()
+    private val attaching = scenario("attach").exitBlockOnFail().on(loginAs("student").exec(attachAFile))
+    private val moderating = scenario("moderate").exitBlockOnFail().on(loginFrom(reporterNames).exec(reportAndResolve))
+
     // A failed seed would be diluted in the global percentage, and what it does not create breaks what reads it.
-    private val seedFailsNothing =
-        Seed.requestNames.map { details(it).failedRequests().count().`is`(0L) }.toTypedArray()
+    // The same for the steps of the rare flows, whose few requests the 1% would let fail.
+    private val mustNotFail = Seed.requestNames + listOf("attachment upload", "report queue", "report resolution")
+    private val noFailures =
+        mustNotFail.map { details(it).failedRequests().count().`is`(0L) }.toTypedArray()
 
     init {
         val seeded =
@@ -40,9 +51,11 @@ class LoadSimulation : Simulation() {
         val reads = reading.injectOpen(constantUsersPerSec(Config.usersPerSecond).during(during))
         val writes = writing.injectOpen(constantUsersPerSec(Config.writesPerSecond).during(during))
         val votes = voting.injectOpen(atOnceUsers(Config.voters))
+        val uploads = attaching.injectOpen(constantUsersPerSec(Config.uploadsPerSecond).during(during))
+        val moderation = moderating.injectOpen(atOnceUsers(Config.reporters))
 
-        setUp(seeded.andThen(reads, writes, votes))
+        setUp(seeded.andThen(reads, writes, votes, uploads, moderation))
             .protocols(api)
-            .assertions(global().failedRequests().percent().lt(1.0), *seedFailsNothing)
+            .assertions(global().failedRequests().percent().lt(1.0), *noFailures)
     }
 }
