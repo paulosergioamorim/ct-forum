@@ -1,7 +1,7 @@
 # Loadtest
 
 **Approved**: 2026-12-12 - user: "aprovado, pode começar pelo S1, faça commits pequenos e código enxuto, sem cerimônia"
-**Settled mid-build:** 2026-12-12, commits pequenos e código enxuto - user: "faça commits pequenos e código enxuto, sem cerimônia"; 2026-12-12, voters are different users - user: "Teria como criar mais usuários para testar votos de usuários diferentes"
+**Settled mid-build:** 2026-12-12, commits pequenos e código enxuto - user: "faça commits pequenos e código enxuto, sem cerimônia"; 2026-12-12, voters are different users - user: "Teria como criar mais usuários para testar votos de usuários diferentes"; token cache per user and a Keycloak-only simulation - user: "sim. seria possível também criar um teste apenas para exercitar o kc?"
 **Review:** pending
 **Fix pass:** pending
 
@@ -122,6 +122,16 @@ Uma rampa até degradar, para achar o limite.
 
 18. WHEN a `StressSimulation` roda THEN the system SHALL subir a taxa de chegada em degraus (`LOADTEST_STRESS_STEPS`, padrão 5 degraus de 1 min, dobrando a taxa a cada degrau) sobre os cenários de leitura e escrita
 19. The `StressSimulation` SHALL terminar com código 0 mesmo com erros (o objetivo é achar o limite, não passar) e o relatório SHALL mostrar a taxa de erro por degrau
+
+### S6: Keycloak sozinho (P3)
+
+Um teste só do login, para medir o Keycloak sem a API no caminho.
+
+**Acceptance Criteria**
+
+20. WHEN a `KeycloakSimulation` roda THEN the system SHALL pedir `LOADTEST_KEYCLOAK_LOGINS_PER_SECOND` tokens por segundo (padrão 20) durante `LOADTEST_DURATION_SECONDS`, sem usar o cache de tokens e sem chamar a API
+21. IF mais de 1% dos logins falham THEN the system SHALL sair com código diferente de zero
+   - 0 de 1000 falham → sai 0; Keycloak fora do ar → sai ≠ 0
 
 ## Out of scope
 

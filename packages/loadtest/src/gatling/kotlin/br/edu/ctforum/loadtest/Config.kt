@@ -19,5 +19,6 @@ object Config {
     val stressSteps = env("LOADTEST_STRESS_STEPS", "5").toInt()
     val stressStepSeconds = env("LOADTEST_STRESS_STEP_SECONDS", "60").toLong()
     val stressUsersPerSecond = env("LOADTEST_STRESS_USERS_PER_SECOND", "10").toDouble()
+    val keycloakLoginsPerSecond = env("LOADTEST_KEYCLOAK_LOGINS_PER_SECOND", "20").toDouble()
     val durationSeconds = env("LOADTEST_DURATION_SECONDS", "60").toLong()
 }

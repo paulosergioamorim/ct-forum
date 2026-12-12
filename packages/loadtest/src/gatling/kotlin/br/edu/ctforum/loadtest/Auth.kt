@@ -57,4 +57,7 @@ fun loginFrom(feeder: FeederBuilder<Any>) = feed(feeder).exec(tokenOfUser)
 /** The next of `LOADTEST_USERS`, round robin. */
 val login = loginFrom(users)
 
+/** Always asks Keycloak, for the test of Keycloak itself. */
+val loginWithoutCache = feed(users).exec(requestToken)
+
 fun loginAs(username: String) = exec { it.set("username", username) }.exec(tokenOfUser)
