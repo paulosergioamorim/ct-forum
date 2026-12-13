@@ -22,9 +22,8 @@ import kotlin.test.assertEquals
 
 private const val IMAGE_MAX = 10485760L
 private const val VIDEO_MAX = 104857600L
-private const val QUOTA = 524288000L
 
-/** Types, sizes, content, counts, download headers and quota (plan attachments S2, criteria 11, 12, 14, 15, 16, 18). */
+/** Types, sizes, content, counts, download headers (plan attachments S2, criteria 11, 12, 14, 15, 16). */
 @StorageIntegrationTest
 class AttachmentLimitsServiceTest {
     @Autowired
@@ -208,70 +207,5 @@ class AttachmentLimitsServiceTest {
                 it.fileName,
             )
         }
-    }
-
-    @Test
-    fun `criterion 18 - a student fills the quota to the last byte and not beyond`() {
-        val owner = content.user()
-        hold(owner, QUOTA - 1000)
-        val before = rowsOf(owner)
-        assertRefused(422, "attachment_quota_exceeded") { ask(owner, 1001) }
-        assertEquals(before, rowsOf(owner))
-        ask(owner, 1000)
-        assertRefused(422, "attachment_quota_exceeded") { ask(owner, 1) }
-        ask(content.user(), 1001)
-    }
-
-    @Test
-    fun `criterion 18 - every row counts whatever its state, until it is deleted`() {
-        val owner = content.user()
-        val ids = hold(owner, QUOTA)
-        listOf("PENDING", "READY", "LINKED", "RETAINED", "DISCARDED").zip(ids).forEach { (status, id) ->
-            jdbc.update("UPDATE attachment SET status = ? WHERE id = ?", status, id)
-        }
-        assertRefused(422, "attachment_quota_exceeded") { ask(owner, 1) }
-        // What the cleanup does with a due file: only then are its bytes free.
-        jdbc.update("DELETE FROM attachment WHERE id = ?", ids.last())
-        ask(owner, VIDEO_MAX, "video/mp4")
-        assertRefused(422, "attachment_quota_exceeded") { ask(owner, 1) }
-    }
-
-    @Test
-    fun `criterion 18 - a moderator or an admin has no quota`() {
-        val owner = content.user()
-        hold(owner, QUOTA)
-        ask(owner, VIDEO_MAX, "video/mp4", isStaff = true)
-        assertRefused(422, "attachment_quota_exceeded") { ask(owner, 1) }
-    }
-
-    @Test
-    fun `criterion 18 - of two concurrent requests that fit only one at a time, one passes`() {
-        val owner = content.user()
-        hold(owner, QUOTA - 1000)
-        val before = rowsOf(owner)
-        val barrier = CyclicBarrier(2)
-        // Holds the first writer inside its transaction, so the second reads the bytes held meanwhile (AD-019).
-        jdbc.execute(
-            """
-            CREATE FUNCTION slow_upload() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep(0.5); RETURN NEW; END';
-            CREATE TRIGGER slow_upload BEFORE INSERT ON attachment FOR EACH ROW EXECUTE FUNCTION slow_upload();
-            """,
-        )
-        try {
-            Executors.newFixedThreadPool(2).use { pool ->
-                val results =
-                    List(2) {
-                        pool.submit<Result<Unit>> {
-                            barrier.await()
-                            runCatching { ask(owner, 1000) }.map { }
-                        }
-                    }.map { it.get() }
-                assertEquals(1, results.count { it.isSuccess }, "$results")
-                assertRefused(422, "attachment_quota_exceeded") { results.single { it.isFailure }.getOrThrow() }
-            }
-        } finally {
-            jdbc.execute("DROP TRIGGER slow_upload ON attachment; DROP FUNCTION slow_upload();")
-        }
-        assertEquals(before + 1, rowsOf(owner))
     }
 }

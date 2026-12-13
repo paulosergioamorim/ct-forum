@@ -86,24 +86,11 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         statuses: Collection<AttachmentStatus>,
     ): List<Attachment>
 
-    /**
-     * Held until the transaction ends, so the uploads of one owner read the bytes held and add to them one at a time
-     * (plan attachments criterion 18).
-     */
     @Query(
-        value = "SELECT count(*) FROM pg_advisory_xact_lock(hashtextextended('attachment-quota:' || CAST(:ownerSub AS text), 0))",
+        value = "SELECT count(*) FROM pg_advisory_xact_lock(hashtextextended(CAST(:ownerSub AS text), 0))",
         nativeQuery = true,
     )
     fun lockOwner(ownerSub: UUID): Long
-
-    /** The declared sizes of every file of this owner that still has a row, whatever its state. */
-    @Query(
-        """
-        SELECT COALESCE(SUM(a.size), 0) FROM Attachment a
-        WHERE a.ownerSub = :ownerSub AND a.purpose = 'POST'
-        """,
-    )
-    fun bytesHeldBy(ownerSub: UUID): Long
 
     /** Gives up a file that was never confirmed; the row stays until the cleanup takes it. */
     @Transactional

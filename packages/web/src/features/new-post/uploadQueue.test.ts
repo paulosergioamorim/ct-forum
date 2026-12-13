@@ -60,9 +60,6 @@ test('criterion 17 - each refusal has its sentence', () => {
   expect(uploadFailure(refused(422, 'attachment_too_large'))).toBe(
     'Arquivo grande demais para o seu tipo (attachment_too_large).',
   )
-  expect(uploadFailure(refused(422, 'attachment_quota_exceeded'))).toBe(
-    'Você atingiu o limite de armazenamento (attachment_quota_exceeded).',
-  )
   expect(uploadFailure(refused(422, 'attachment_content_mismatch'))).toBe(
     'O arquivo não é do tipo informado (attachment_content_mismatch).',
   )

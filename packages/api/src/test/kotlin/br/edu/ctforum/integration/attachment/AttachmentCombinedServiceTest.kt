@@ -21,10 +21,9 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-private const val QUOTA = 524288000L
 private const val VIDEO_MAX = 104857600L
 
-/** Rules that need the limits together with the edit or the cleanup (plan attachments criteria 14, 15 and 18). */
+/** Rules that need the limits together with the edit or the cleanup (plan attachments criteria 14 and 15). */
 @StorageIntegrationTest
 class AttachmentCombinedServiceTest {
     @Autowired
@@ -125,20 +124,5 @@ class AttachmentCombinedServiceTest {
         cleanup.run()
         assertNull(files.statusOf(upload.id))
         assertNull(storage.sizeOf(key))
-    }
-
-    @Test
-    fun `criterion 18 - after the cleanup deletes a file its bytes can be used again`() {
-        val owner = content.user()
-        repeat(5) { attachments.requestUpload(owner, "aula.mp4", "video/mp4", VIDEO_MAX, isStaff = false) }
-        assertEquals(QUOTA, 5 * VIDEO_MAX)
-        assertRefused(422, "attachment_quota_exceeded") {
-            attachments.requestUpload(owner, "foto.png", "image/png", 1, isStaff = false)
-        }
-
-        clock.advance(Duration.ofHours(24).plusSeconds(1))
-        cleanup.run()
-
-        attachments.requestUpload(owner, "foto.png", "image/png", 1, isStaff = false)
     }
 }

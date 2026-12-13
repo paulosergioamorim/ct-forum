@@ -26,7 +26,7 @@ class SecurityConfig(
     private val erasedAccounts: ErasedAccountGate,
     private val rateLimiter: RateLimiter,
     private val rateLimitRoutes: RateLimitRoutesImpl,
-    @Value($$"${forum.docs.enabled:false}") private val docsEnabled: Boolean,
+    @param:Value($$"${forum.docs.enabled:false}") private val docsEnabled: Boolean,
 ) {
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {

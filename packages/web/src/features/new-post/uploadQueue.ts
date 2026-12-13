@@ -74,8 +74,6 @@ export function uploadFailure(error: unknown): string {
     return 'Tipo de arquivo não permitido (attachment_type_not_allowed).'
   if (status === 422 && code === 'attachment_too_large')
     return 'Arquivo grande demais para o seu tipo (attachment_too_large).'
-  if (status === 422 && code === 'attachment_quota_exceeded')
-    return 'Você atingiu o limite de armazenamento (attachment_quota_exceeded).'
   if (status === 422 && code === 'attachment_content_mismatch')
     return 'O arquivo não é do tipo informado (attachment_content_mismatch).'
   if (status === 409 && code === 'attachment_not_uploaded')

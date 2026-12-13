@@ -12,7 +12,7 @@ import org.springframework.test.web.servlet.post
 import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 
-/** The limits of an upload request over HTTP (plan attachments S2, criteria 11, 12, 13 and 18). */
+/** The limits of an upload request over HTTP (plan attachments S2, criteria 11, 12, and 13). */
 @StorageIntegrationTest
 @Import(TestJwtConfig::class)
 class AttachmentLimitsControllerTest {
@@ -69,17 +69,5 @@ class AttachmentLimitsControllerTest {
             }
         listOf("a".repeat(255), "  ${"a".repeat(255)}  ", "relatório (final) \"v2\"..pdf")
             .forEach { name -> ask(fileName = name).andExpect { status { isCreated() } } }
-    }
-
-    @Test
-    fun `criterion 18 - the role of the token decides who has a quota`() {
-        listOf("STUDENT" to 422, "MODERATOR" to 201, "ADMIN" to 201).forEach { (role, last) ->
-            val auth = bearer(role)
-            repeat(5) { ask(contentType = "video/mp4", size = 104857600, auth = auth).andExpect { status { isCreated() } } }
-            ask(auth = auth).andExpect {
-                status { isEqualTo(last) }
-                if (last == 422) jsonPath("$.code") { value("attachment_quota_exceeded") }
-            }
-        }
     }
 }

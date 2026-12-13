@@ -45,13 +45,13 @@ class ProfileConcurrencyTest {
                     secondStarted.await(5, TimeUnit.SECONDS)
                     Thread.sleep(500) // keep the row uncommitted while the second insert is blocked on it
                     rows
-                }!!
+                }
             }
         firstInserted.await(5, TimeUnit.SECONDS)
         val second =
             pool.submit<Int> {
                 secondStarted.countDown()
-                tx.execute { repository.insertIfAbsent(sub, "race_nick_2") }!!
+                tx.execute { repository.insertIfAbsent(sub, "race_nick_2") }
             }
 
         assertEquals(1, first.get(10, TimeUnit.SECONDS))

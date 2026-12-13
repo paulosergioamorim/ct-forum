@@ -37,7 +37,6 @@ class AttachmentServiceImpl(
     ): UploadResponse {
         val type = AttachmentType.of(contentType) ?: throw refused("attachment_type_not_allowed", "This type of file is not accepted.")
         if (size > type.maxSize) throw refused("attachment_too_large", "A file of this type may have at most ${type.maxSize} bytes.")
-        if (!isStaff) requireWithinQuota(ownerSub, size)
         val now = now()
         val attachment =
             attachments.save(
@@ -73,7 +72,7 @@ class AttachmentServiceImpl(
         return ConfirmedAttachmentResponse(id, attachment.fileName, attachment.contentType, attachment.size)
     }
 
-    /** A `PENDING` avatar of its own, with the url its bytes go to. Not counted in the quota (plan profile criterion 22). */
+    /** A `PENDING` avatar of its own, with the url its bytes go to. (plan profile criterion 22). */
     @Transactional
     fun requestAvatarUpload(
         ownerSub: UUID,
@@ -264,17 +263,6 @@ class AttachmentServiceImpl(
         }
     }
 
-    /** Refuses [size] more bytes above the quota. The lock lasts until the caller's transaction, with the new row, ends. */
-    private fun requireWithinQuota(
-        ownerSub: UUID,
-        size: Long,
-    ) {
-        attachments.lockOwner(ownerSub)
-        if (attachments.bytesHeldBy(ownerSub) + size > QUOTA_BYTES) {
-            throw refused("attachment_quota_exceeded", "This file does not fit in your quota of $QUOTA_BYTES bytes.")
-        }
-    }
-
     /**
      * Discards a file that is not what was declared and answers 422. If the storage fails to delete the object, the row,
      * due at once, leaves it to the cleanup.
@@ -314,9 +302,6 @@ private val URL_LIFETIME: Duration = Duration.ofMinutes(5)
 
 /** How long a file that is on no post is kept. */
 private val UNUSED_LIFETIME: Duration = Duration.ofHours(24)
-
-/** The bytes a student may hold: 500 MiB. */
-private const val QUOTA_BYTES = 500L * 1024 * 1024
 
 /** What an avatar may be: the formats a browser draws, up to 2 MiB. */
 private val AVATAR_TYPES = setOf(AttachmentType.JPEG, AttachmentType.PNG, AttachmentType.WEBP)
