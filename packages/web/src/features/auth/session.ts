@@ -1,5 +1,6 @@
 import type { UserManager } from 'oidc-client-ts'
 import { configureClient } from '@/api/client'
+import { accountStatus } from './accountStatus'
 import { createTokenSource } from './tokenSource'
 
 type Manager = Pick<UserManager, 'getUser' | 'signinSilent' | 'removeUser' | 'signinRedirect'> & {
@@ -29,6 +30,9 @@ export function startSession(
       }),
     now: Date.now,
   })
-  ;({ sessionLost } = configureClient({ accessToken, restartLogin }, storage))
+  ;({ sessionLost } = configureClient(
+    { accessToken, restartLogin, accountDeleted: accountStatus.markDeleted },
+    storage,
+  ))
   manager.events.addSilentRenewError(() => sessionLost())
 }

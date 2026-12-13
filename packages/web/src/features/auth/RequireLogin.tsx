@@ -1,10 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { Outlet, useLocation } from 'react-router'
+import { AccountDeleted } from './AccountDeleted'
+import { accountStatus } from './accountStatus'
 
 export function RequireLogin() {
   const auth = useAuth()
   const location = useLocation()
+  const deleted = useSyncExternalStore(accountStatus.subscribe, accountStatus.isDeleted)
   const { isLoading, isAuthenticated, activeNavigator, error, signinRedirect } = auth
   const mustLogin = !isLoading && !isAuthenticated && !activeNavigator && !error
 
@@ -16,6 +19,7 @@ export function RequireLogin() {
     }
   }, [mustLogin, signinRedirect, location])
 
+  if (deleted) return <AccountDeleted />
   if (error) {
     return (
       <main>

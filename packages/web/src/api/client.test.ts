@@ -5,15 +5,17 @@ import { configureClient } from './client'
 
 const fetchMock = vi.fn<typeof fetch>()
 const restartLogin = vi.fn()
+const accountDeleted = vi.fn()
 
 beforeEach(() => {
   window.sessionStorage.clear()
   vi.stubGlobal('fetch', fetchMock)
-  configureClient({ accessToken: async () => 'tok', restartLogin })
+  configureClient({ accessToken: async () => 'tok', restartLogin, accountDeleted })
 })
 afterEach(() => {
   fetchMock.mockReset()
   restartLogin.mockReset()
+  accountDeleted.mockReset()
   vi.unstubAllGlobals()
 })
 
@@ -78,5 +80,22 @@ test('a 401 restarts the login once; a second 401 is left to the page', async ()
   await failure()
   expect(restartLogin).toHaveBeenCalledTimes(1)
   await failure()
+  expect(restartLogin).toHaveBeenCalledTimes(1)
+})
+
+test('criterion 17 - a 401 account_deleted marks the account and never restarts the login', async () => {
+  answer(401, { status: 401, title: 'Unauthorized', code: 'account_deleted', detail: 'no' })
+  await failure()
+  await failure()
+  expect(accountDeleted).toHaveBeenCalled()
+  expect(restartLogin).not.toHaveBeenCalled()
+})
+
+test('criteria 17 and 19 - only a 401 marks the account, only for that code', async () => {
+  answer(401, { status: 401, title: 'Unauthorized', code: 'unauthenticated', detail: 'no' })
+  await failure()
+  answer(409, { status: 409, title: 'Conflict', code: 'account_deleted', detail: 'no' })
+  await failure()
+  expect(accountDeleted).not.toHaveBeenCalled()
   expect(restartLogin).toHaveBeenCalledTimes(1)
 })

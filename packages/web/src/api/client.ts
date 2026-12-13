@@ -8,6 +8,12 @@ type Session = {
   accessToken: () => Promise<string | undefined>
   /** Ends the stored session and starts the login. Called at most once per login attempt. */
   restartLogin: () => void
+  /** The API erased this account: a new login would not help, so the session is left as it is. */
+  accountDeleted: () => void
+}
+
+function isDeletedAccount(data: unknown) {
+  return (data as { code?: unknown } | null | undefined)?.code === 'account_deleted'
 }
 
 /**
@@ -16,7 +22,7 @@ type Session = {
  * the visitor to the login once, and does nothing while the last attempt has not been answered.
  */
 export function configureClient(
-  { accessToken, restartLogin }: Session,
+  { accessToken, restartLogin, accountDeleted }: Session,
   storage: Storage = window.sessionStorage,
 ) {
   const guard = createReauthGuard(storage)
@@ -29,7 +35,9 @@ export function configureClient(
     if (guard.tryRedirect()) restartLogin()
   }
   client.interceptors.error.use((error) => {
-    if (ResponseError.is(error) && error.status === 401) sessionLost()
+    if (!ResponseError.is(error) || error.status !== 401) return
+    if (isDeletedAccount(error.data)) accountDeleted()
+    else sessionLost()
   })
   return { sessionLost }
 }
