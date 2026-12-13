@@ -68,7 +68,6 @@ class ApiException(
                 "attachment_not_usable",
                 "attachment_too_large",
                 "attachment_limit_exceeded",
-                "attachment_quota_exceeded",
                 "method_not_allowed",
                 "not_acceptable",
                 "unsupported_media_type",

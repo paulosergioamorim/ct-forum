@@ -75,9 +75,7 @@ class AttachmentController(
     @ApiResponse(responseCode = "403", description = "Banned (`user_banned`)")
     @ApiResponse(
         responseCode = "422",
-        description =
-            "Type not accepted (`attachment_type_not_allowed`), file above the limit of its type (`attachment_too_large`) " +
-                "or above the quota of a student (`attachment_quota_exceeded`)",
+        description = "Type not accepted (`attachment_type_not_allowed`) or file above the limit of its type (`attachment_too_large`)",
     )
     fun requestUpload(
         @AuthenticationPrincipal jwt: Jwt,

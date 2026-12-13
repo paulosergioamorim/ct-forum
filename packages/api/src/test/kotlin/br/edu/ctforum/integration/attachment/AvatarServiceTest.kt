@@ -169,12 +169,10 @@ class AvatarServiceTest {
     }
 
     @Test
-    fun `criterion 22 - an avatar in use is kept by the cleanup and is not in the quota`() {
+    fun `criterion 22 - an avatar in use is kept by the cleanup`() {
         val owner = owner()
         val avatar = upload(owner)
         attachments.confirmAvatar(owner)
-        // 2 MiB of avatar and exactly the 500 MiB quota in videos: only fits when the avatar is not counted.
-        repeat(5) { attachments.requestUpload(owner, "v$it.mp4", "video/mp4", 100L * 1024 * 1024, isStaff = false) }
         clock.advance(Duration.ofDays(3))
         cleanup.run()
         assertEquals("LINKED", files.statusOf(avatar.id))

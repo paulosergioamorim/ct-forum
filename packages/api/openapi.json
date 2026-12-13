@@ -2274,7 +2274,7 @@
             }
           },
           "422" : {
-            "description" : "Type not accepted (`attachment_type_not_allowed`), file above the limit of its type (`attachment_too_large`) or above the quota of a student (`attachment_quota_exceeded`)",
+            "description" : "Type not accepted (`attachment_type_not_allowed`) or file above the limit of its type (`attachment_too_large`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -5382,7 +5382,7 @@
           },
           "code" : {
             "type" : "string",
-            "enum" : [ "validation_failed", "html_not_allowed", "image_not_allowed", "link_not_allowed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "notification_not_found", "rate_limited", "nickname_mismatch", "deletion_already_requested", "deletion_not_requested", "deletion_in_progress", "deletion_not_erased", "account_deleted", "attachment_not_found", "attachment_not_uploaded", "attachment_type_not_allowed", "attachment_content_mismatch", "attachment_not_usable", "attachment_too_large", "attachment_limit_exceeded", "attachment_quota_exceeded", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
+            "enum" : [ "validation_failed", "html_not_allowed", "image_not_allowed", "link_not_allowed", "unauthenticated", "forbidden", "not_found", "nickname_taken", "category_not_found", "category_name_taken", "category_slug_taken", "post_not_found", "comment_not_found", "user_not_found", "not_author", "user_banned", "content_removed", "max_depth_exceeded", "cannot_ban_self", "edit_window_closed", "course_not_found", "course_name_taken", "course_not_allowed", "invalid_cursor", "cannot_report_own", "already_reported", "report_not_found", "report_already_resolved", "notification_not_found", "rate_limited", "nickname_mismatch", "deletion_already_requested", "deletion_not_requested", "deletion_in_progress", "deletion_not_erased", "account_deleted", "attachment_not_found", "attachment_not_uploaded", "attachment_type_not_allowed", "attachment_content_mismatch", "attachment_not_usable", "attachment_too_large", "attachment_limit_exceeded", "method_not_allowed", "not_acceptable", "unsupported_media_type", "client_error", "internal_error" ]
           },
           "errors" : {
             "type" : "array",
