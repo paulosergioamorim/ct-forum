@@ -57,7 +57,6 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     )
     fun useAsAvatar(id: UUID): Int
 
-    /** Every file of this owner, oldest first. */
     fun findByOwnerSubOrderById(ownerSub: UUID): List<Attachment>
 
     /** How many files each post of [postIds] has in one of [statuses]. */

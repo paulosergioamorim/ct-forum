@@ -19,7 +19,6 @@ class ContentFixture(
         return categories.create("cat$id", "cat${id.take(20)}", "", null).id
     }
 
-    /** A user with a profile, as `WriteGateFilter` leaves every writer. */
     fun user(username: String? = null): UUID {
         val sub = UUID.randomUUID()
         profiles.ensureProfile(sub, username ?: "u_${sub.toString().take(8)}")

@@ -27,7 +27,6 @@ export function applyPostEditToPages<T extends Item>(
   }
 }
 
-/** The post itself with the edit applied. */
 export function applyPostEdit<T extends Item>(post: T | undefined, patch: PostPatch): T | undefined {
   return post ? { ...post, ...patch } : post
 }

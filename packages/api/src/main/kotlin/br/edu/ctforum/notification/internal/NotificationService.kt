@@ -22,7 +22,6 @@ import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 
-/** The content a batch of notifications is about, and who acted. */
 data class NotificationSource(
     val actorSub: UUID,
     val type: SourceType,
@@ -171,10 +170,8 @@ class NotificationService(
     }
 }
 
-/** The kind of the cursor of the notifications of a user. */
-enum class NotificationCursor { NOTIFICATIONS, }
+enum class NotificationCursor { NOTIFICATIONS }
 
-/** What a `REPLY` answers. */
 enum class ReplyTarget { POST, COMMENT }
 
 /** `actor` and `preview` are null once the source is not `ACTIVE` (criterion 7). */

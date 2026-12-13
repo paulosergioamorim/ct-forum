@@ -2,7 +2,6 @@ package br.edu.ctforum.content.category
 
 import java.util.UUID
 
-/** What the other slices may ask about categories. */
 interface CategoryService {
     /** 404 `category_not_found` when there is no category with this [id]. */
     fun requireExists(id: UUID)

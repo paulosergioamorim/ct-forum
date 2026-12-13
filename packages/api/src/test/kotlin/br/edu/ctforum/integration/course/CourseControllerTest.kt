@@ -17,7 +17,6 @@ import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 import kotlin.test.assertEquals
 
-/** `CourseController`: HTTP contract of courses. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class CourseControllerTest {

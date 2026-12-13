@@ -6,7 +6,6 @@ import br.edu.ctforum.content.VoteExportDto
 import org.springframework.modulith.NamedInterface
 import java.util.UUID
 
-/** What the other units may ask about comments and do to them. */
 @NamedInterface("comment")
 interface CommentService {
     /**

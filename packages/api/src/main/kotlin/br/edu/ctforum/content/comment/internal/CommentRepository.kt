@@ -22,7 +22,6 @@ interface CommentRepository : JpaRepository<Comment, UUID> {
     /** Every descendant of the given roots, so the tree is assembled in memory without recursion. */
     fun findByRootIdInAndParentIdIsNotNullOrderById(rootIds: Collection<UUID>): List<Comment>
 
-    /** Every comment of this author, in any state, oldest first. */
     fun findByAuthorSubOrderById(authorSub: UUID): List<Comment>
 
     /**

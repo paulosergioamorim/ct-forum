@@ -22,7 +22,6 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         page: Pageable,
     ): Slice<Notification>
 
-    /** Every notification of this recipient, oldest first. */
     fun findByRecipientSubOrderById(recipientSub: UUID): List<Notification>
 
     fun countByRecipientSubAndReadAtIsNull(recipientSub: UUID): Long

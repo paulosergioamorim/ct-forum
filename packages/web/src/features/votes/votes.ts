@@ -7,8 +7,6 @@ import { applyVoteToPages, applyVoteToTree, type Voted } from './voteCache'
 
 export type VoteKind = 'post' | 'comment'
 
-// The cache keys of `feed.ts`, `comments.ts` and the generated `getPost` (its key is spelled here so that
-// the module does not import the hook, which the screens' tests replace).
 const FEED = [{ url: '/api/v1/posts' }, 'feed']
 const COMMENTS = [{ url: '/api/v1/posts/comments' }]
 const postKey = (id: string) => [{ url: '/api/v1/posts/:id', params: { id } }]

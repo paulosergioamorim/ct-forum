@@ -13,7 +13,7 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Plan notificacao-mencao S3, criteria 17-23, over HTTP; the parsing cases are in `ContentPolicyMentionTest`. */
+/** Plan notificacao-mencao S3, criteria 17-23, over HTTP. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class NotificationListenerMentionTest : ServiceNotificationFixture() {

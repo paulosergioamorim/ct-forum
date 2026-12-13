@@ -20,7 +20,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** `ReportQueueController`: HTTP contract of the moderation queue. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class ReportQueueControllerTest {

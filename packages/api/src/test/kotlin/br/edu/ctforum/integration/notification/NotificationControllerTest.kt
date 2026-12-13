@@ -14,7 +14,6 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** `NotificationController`: HTTP contract of the list and of the marking routes. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class NotificationControllerTest : NotificationFixture() {

@@ -2,7 +2,6 @@ package br.edu.ctforum.profile
 
 import java.util.UUID
 
-/** What other modules may ask about users and do to them. */
 interface ProfileService {
     /** The profiles of many users, with one query. Subs without a profile are absent from the map. */
     fun findDtos(subs: Set<UUID>): Map<UUID, UserProfileDto>

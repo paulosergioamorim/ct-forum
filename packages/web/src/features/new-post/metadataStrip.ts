@@ -37,8 +37,6 @@ export function stripMetadata(bytes: Uint8Array, contentType: string): Uint8Arra
   return bytes
 }
 
-// ---- JPEG ----------------------------------------------------------------------------------------
-
 /** Orientation 2-8 from an EXIF payload (after "Exif\0\0"), or 1 when absent or unreadable. */
 function orientationOf(tiff: Uint8Array): number {
   if (tiff.length < 8) return 1
@@ -157,8 +155,6 @@ function scanEnd(bytes: Uint8Array, from: number, out: Uint8Array[]): number {
   }
 }
 
-// ---- PNG -----------------------------------------------------------------------------------------
-
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 const PNG_DROPPED = new Set(['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME'])
 
@@ -179,8 +175,6 @@ function stripPng(bytes: Uint8Array): Uint8Array {
   }
   return fail('PNG has no IEND')
 }
-
-// ---- WebP ----------------------------------------------------------------------------------------
 
 function stripWebp(bytes: Uint8Array): Uint8Array {
   if (bytes.length < 12 || ascii(bytes, 0, 4) !== 'RIFF' || ascii(bytes, 8, 4) !== 'WEBP')

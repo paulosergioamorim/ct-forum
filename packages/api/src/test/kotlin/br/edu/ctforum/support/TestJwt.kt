@@ -68,7 +68,7 @@ object TestTokens {
 
 /**
  * Replaces the discovery-based decoder (needs a live Keycloak) with one that applies the same default
- * production validator (expiry with zero skew, issuer) and checks the signature against the test public key.
+ * production validator (expiry with zero skew, issuer, audience) and checks the signature against the test public key.
  */
 @TestConfiguration
 class TestJwtConfig {

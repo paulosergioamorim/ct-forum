@@ -2,9 +2,7 @@ import { cn } from '@/lib/cn'
 
 type Props = {
   nickname?: string | undefined
-  /** The photo of the user; the initial of the nickname shows in its place. */
   avatarUrl?: string | undefined
-  /** Size, border and colours of the box. */
   className?: string
 }
 

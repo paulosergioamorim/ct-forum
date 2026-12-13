@@ -119,7 +119,6 @@ interface PostRepository : JpaRepository<Post, UUID> {
         page: Pageable,
     ): Slice<Post>
 
-    /** Every post of this author, in any state, oldest first. */
     fun findByAuthorSubOrderById(authorSub: UUID): List<Post>
 
     /**

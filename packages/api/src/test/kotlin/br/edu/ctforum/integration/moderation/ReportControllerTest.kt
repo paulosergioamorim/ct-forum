@@ -15,7 +15,6 @@ import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 import kotlin.test.assertEquals
 
-/** `ReportController`: HTTP contract of reports. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class ReportControllerTest {

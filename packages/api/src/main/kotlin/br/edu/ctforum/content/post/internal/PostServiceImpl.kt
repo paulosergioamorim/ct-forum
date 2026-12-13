@@ -387,5 +387,4 @@ private fun PostResponse.toSummary(
     preview: String,
 ) = PostSummary(id, categoryId, title, author, score, myVote, status, createdAt, editedAt, commentCount, attachmentCount, preview)
 
-/** The kind of the cursor of the search, whose keyset is a rank and not a [FeedSort]. */
-enum class SearchCursor { SEARCH, }
+enum class SearchCursor { SEARCH }

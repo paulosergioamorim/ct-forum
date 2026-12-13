@@ -17,7 +17,6 @@ import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 import kotlin.test.assertEquals
 
-/** `PostVoteController`: HTTP contract of post votes. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class PostVoteControllerTest {

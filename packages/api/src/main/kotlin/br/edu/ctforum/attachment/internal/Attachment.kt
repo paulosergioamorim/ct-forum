@@ -9,7 +9,6 @@ import jakarta.persistence.Table
 import java.time.Instant
 import java.util.UUID
 
-/** Where a file is in its life (plan attachments, states). */
 enum class AttachmentStatus {
     /** Upload asked, not confirmed. */
     PENDING,
@@ -17,7 +16,6 @@ enum class AttachmentStatus {
     /** Confirmed, on no post yet. */
     READY,
 
-    /** On a post. */
     LINKED,
 
     /** Its post was removed by a moderator: kept as evidence for a while. */
@@ -27,9 +25,7 @@ enum class AttachmentStatus {
     DISCARDED,
 }
 
-/** What a file is for (plan profile door 3). */
 enum class AttachmentPurpose {
-    /** A file of a post. */
     POST,
 
     /** The photo of its owner: no post, in use while `LINKED`. */

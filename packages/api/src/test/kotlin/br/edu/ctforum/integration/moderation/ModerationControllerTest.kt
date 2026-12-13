@@ -22,7 +22,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** `ModerationController`: HTTP contract of bans and removals. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class ModerationControllerTest {

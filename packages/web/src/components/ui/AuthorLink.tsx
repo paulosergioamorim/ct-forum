@@ -7,7 +7,6 @@ type Props = Omit<ComponentProps<typeof Link>, 'to'> & {
   author: { id: string } | null | undefined
 }
 
-/** The way to the public profile of an author. */
 export function AuthorLink({ author, className, children, ...rest }: Props) {
   if (!author) return <span className={className}>{children}</span>
   return (

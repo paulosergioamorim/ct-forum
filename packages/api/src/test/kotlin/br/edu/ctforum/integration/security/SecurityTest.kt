@@ -17,7 +17,7 @@ class SecurityTest {
     @Autowired
     lateinit var mvc: MockMvc
 
-    // RBAC proof (moved from the Phase 0 /admin/ping): POST /categories is ADMIN-only. The body is valid, so a 2xx
+    // RBAC proof: POST /categories is ADMIN-only. The body is valid, so a 2xx
     // answer means the role chain let the caller through, and 403 means it stopped before the controller.
     private fun ping(token: String? = null) =
         mvc.post("/api/v1/categories") {
