@@ -83,7 +83,7 @@ function CategorySummary({ category, courses, onEdit }: SummaryProps) {
           {category.slug}
         </span>
       </div>
-      <div className="mt-2 flex items-end gap-2">
+      <div className="mt-2 flex items-center gap-2">
         <p className="min-w-0 flex-1 font-mono text-xs text-muted-foreground">
           {accessText(category.allowedCourseIds, courses)}
         </p>
