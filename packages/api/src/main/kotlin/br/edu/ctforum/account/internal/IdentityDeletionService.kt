@@ -17,7 +17,7 @@ import java.util.UUID
 class IdentityDeletionService(
     private val repository: AccountDeletionRepository,
     private val clock: Clock,
-    @Value($$"${spring.security.oauth2.resourceserver.jwt.issuer-uri}") private val issuerUri: String,
+    @param:Value($$"${spring.security.oauth2.resourceserver.jwt.issuer-uri}") private val issuerUri: String,
 ) {
     /** What awaits an administrator, the longest waiting first. */
     @Transactional(readOnly = true)
