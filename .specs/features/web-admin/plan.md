@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-13 - user: "plano aprovado, implemente o plano por completo"
 **Settled mid-build:** none
-**Review:**
+**Review:** sent at 42c3c84
 **Fix pass:**
 
 ## Problem
