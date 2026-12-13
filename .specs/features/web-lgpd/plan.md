@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-13 - user: "@.specs/features/web-lgpd/ aprovado, implemente todo o plano"
 **Settled mid-build:** none
-**Review:**
+**Review:** sent at ab4bf0f
 **Fix pass:**
 
 ## Problem
