@@ -80,7 +80,7 @@ export const routes: RouteObject[] = [
         {
           path: '/admin/category',
           handle: { ownHeader: true },
-          lazy: placeholder('Categorias'),
+          lazy: async () => ({ Component: (await import('@/pages/AdminCategoryPage')).AdminCategoryPage }),
         },
         {
           path: '/admin/course',
