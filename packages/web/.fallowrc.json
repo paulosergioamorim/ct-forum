@@ -48,7 +48,8 @@
           "features/search",
           "features/notifications",
           "features/profile",
-          "features/admin"
+          "features/admin",
+          "features/account"
         ]
       },
       {
@@ -69,7 +70,8 @@
           "features/search",
           "features/notifications",
           "features/profile",
-          "features/admin"
+          "features/admin",
+          "features/account"
         ]
       },
       {
@@ -250,6 +252,10 @@
       },
       {
         "from": "features/profile",
+        "allow": ["ui", "shared"]
+      },
+      {
+        "from": "features/account",
         "allow": ["ui", "shared"]
       },
       {

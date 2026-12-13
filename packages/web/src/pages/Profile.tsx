@@ -5,12 +5,13 @@ import { useListCourses } from '@/api/generated/hooks/useListCourses'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ArrowLeftIcon } from '@/components/ui/icons'
 import { QueryState } from '@/components/ui/QueryState'
+import { DataCard } from '@/features/account'
 import { canAccess, ROUTE_ROLES } from '@/features/auth'
 import { ProfileEditor } from '@/features/profile'
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
 
-/** The prototype's `Perfil`: the card "Seu perfil" and, for staff, "Atalhos" (AD-094 leaves "Seus dados" and "Excluir conta" out). */
+/** The prototype's `Perfil`: "Seu perfil", "Atalhos" for staff, and the two LGPD cards (AD-101). */
 export function Profile() {
   const auth = useAuth()
   const me = useGetMe()
@@ -56,6 +57,7 @@ export function Profile() {
                 </div>
               </section>
             )}
+            <DataCard />
             <Button className="self-start" onClick={() => void auth.signoutRedirect()}>
               Sair
             </Button>
