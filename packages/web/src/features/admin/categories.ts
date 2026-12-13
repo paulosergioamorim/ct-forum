@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCreateCategory } from '@/api/generated/hooks/useCreateCategory'
+import { useUpdateCategory } from '@/api/generated/hooks/useUpdateCategory'
 import { notify } from '@/lib/notify'
 import { refusalSentence } from './refusals'
 
@@ -19,4 +20,8 @@ function useAnswer(success: string) {
 
 export function useNewCategory() {
   return useCreateCategory({ mutation: useAnswer('Categoria criada') })
+}
+
+export function useCategorySave() {
+  return useUpdateCategory({ mutation: useAnswer('Categoria salva') })
 }

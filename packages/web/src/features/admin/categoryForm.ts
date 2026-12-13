@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod/mini'
+import type { CategoryResponse } from '@/api/generated/types/CategoryResponse'
 import { createCategoryRequestSchema } from '@/api/generated/zod/createCategoryRequestSchema'
+import { updateCategoryRequestSchema } from '@/api/generated/zod/updateCategoryRequestSchema'
 import { lengthLimitsOf, sentencesOf } from '@/lib/formMessages'
 import { trimmed } from './trimmed'
 
@@ -15,6 +17,21 @@ const newCategoryForm = z.extend(createCategoryRequestSchema, {
 /** What the fields hold; what is sent is the schema's output. */
 export type NewCategoryValues = z.input<typeof newCategoryForm>
 
+const update = updateCategoryRequestSchema.shape
+
+/** The form of an existing category is the generated body of `updateCategory`: the slug never changes. */
+const categoryForm = z.extend(updateCategoryRequestSchema, {
+  name: trimmed(update.name),
+  description: trimmed(update.description),
+})
+
+export type CategoryValues = z.input<typeof categoryForm>
+
+/** What the form starts with: the category as the API has it. */
+export function valuesOf({ name, description, allowedCourseIds }: CategoryResponse): CategoryValues {
+  return { name, description, allowedCourseIds }
+}
+
 export const nameLimits = lengthLimitsOf(shape.name)
 const slugLimits = lengthLimitsOf(shape.slug)
 
@@ -28,3 +45,4 @@ const error = sentencesOf({
 })
 
 export const newCategoryResolver = zodResolver(newCategoryForm, { error })
+export const categoryResolver = zodResolver(categoryForm, { error })

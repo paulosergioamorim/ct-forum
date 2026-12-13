@@ -4,11 +4,17 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { CategoriesScreen } from './CategoriesScreen'
 import { answer, refused, show } from './testing'
 
-const api = vi.hoisted(() => ({ listCategories: vi.fn(), listCourses: vi.fn(), createCategory: vi.fn() }))
+const api = vi.hoisted(() => ({
+  listCategories: vi.fn(),
+  listCourses: vi.fn(),
+  createCategory: vi.fn(),
+  updateCategory: vi.fn(),
+}))
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('@/api/generated/clients/listCategories', () => ({ listCategories: api.listCategories }))
 vi.mock('@/api/generated/clients/listCourses', () => ({ listCourses: api.listCourses }))
 vi.mock('@/api/generated/clients/createCategory', () => ({ createCategory: api.createCategory }))
+vi.mock('@/api/generated/clients/updateCategory', () => ({ updateCategory: api.updateCategory }))
 vi.mock('@/lib/notify', () => ({ notify: toasts }))
 
 const ELETRICA = { id: '0192f3a0-7b5e-7c11-9a42-000000000001', name: 'Engenharia Elétrica' }
@@ -121,4 +127,90 @@ test('criterion 27 - no category says "Nenhuma categoria" and keeps the form', a
   show(<CategoriesScreen />)
   expect(await screen.findByText('Nenhuma categoria')).toBeTruthy()
   expect(await form()).toBeTruthy()
+})
+
+async function edit(name: string) {
+  await userEvent.click(await screen.findByRole('button', { name: `Editar ${name}` }))
+}
+
+/** The form of the card being edited: the one with "Salvar". */
+const editor = () => {
+  const button = screen.getByRole('button', { name: 'Salvar' })
+  return within(button.closest('form') as HTMLFormElement)
+}
+const input = (label: string) => editor().getByLabelText(label) as HTMLInputElement
+const save = () => userEvent.click(editor().getByRole('button', { name: 'Salvar' }))
+
+test('criterion 28 - "Editar" opens the form filled, the slug read only, closing the other one', async () => {
+  api.listCategories.mockReturnValue(answer([CANTINA, { ...LAB, description: 'Bancadas' }]))
+  show(<CategoriesScreen />)
+  await edit('Cantina')
+  await edit('Laboratório de Física')
+  expect(screen.getAllByRole('button', { name: 'Salvar' })).toHaveLength(1)
+  expect(input('Nome (3 a 60)').value).toBe('Laboratório de Física')
+  expect(input('Descrição').value).toBe('Bancadas')
+  expect(input('Slug (não muda)').value).toBe('lab-fisica')
+  expect(input('Slug (não muda)').readOnly).toBe(true)
+  const on = editor().getAllByRole('button', { pressed: true })
+  expect(on.map((chip) => chip.textContent)).toEqual(['Engenharia Elétrica', 'Física'])
+  expect(api.updateCategory).not.toHaveBeenCalled()
+})
+
+test('criterion 29 - all chips off and no description send [] and "", close and say "Categoria salva"', async () => {
+  api.listCategories.mockReturnValue(answer([{ ...LAB, description: 'Bancadas' }]))
+  show(<CategoriesScreen />)
+  await edit('Laboratório de Física')
+  await userEvent.click(editor().getByRole('button', { name: 'Física' }))
+  await userEvent.click(editor().getByRole('button', { name: 'Engenharia Elétrica' }))
+  await userEvent.clear(input('Descrição'))
+  api.updateCategory.mockReturnValue(answer({ ...LAB, allowedCourseIds: [] }))
+  api.listCategories.mockReturnValue(answer([{ ...LAB, allowedCourseIds: [] }]))
+  await save()
+  expect(await screen.findByText('Aberta a todos os cursos')).toBeTruthy()
+  expect(api.updateCategory.mock.calls[0]?.[0]).toMatchObject({
+    path: { id: LAB.id },
+    body: { name: 'Laboratório de Física', description: '', allowedCourseIds: [] },
+  })
+  expect(api.updateCategory.mock.calls[0]?.[0].body).not.toHaveProperty('slug')
+  expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
+  expect(toasts.success).toHaveBeenCalledWith('Categoria salva')
+})
+
+test('criterion 30 - "Cancelar" closes without sending', async () => {
+  show(<CategoriesScreen />)
+  await edit('Cantina')
+  await userEvent.type(input('Nome (3 a 60)'), ' central')
+  await userEvent.click(editor().getByRole('button', { name: 'Cancelar' }))
+  expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
+  expect(screen.getByText('Cantina')).toBeTruthy()
+  expect(api.updateCategory).not.toHaveBeenCalled()
+})
+
+test('criterion 31 - an invalid name and description keep the edit open with their sentences', async () => {
+  show(<CategoriesScreen />)
+  await edit('Cantina')
+  await userEvent.clear(input('Nome (3 a 60)'))
+  await userEvent.click(input('Descrição'))
+  await userEvent.paste('x'.repeat(301))
+  await save()
+  await waitFor(() =>
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
+      'O nome precisa de 3 a 60 caracteres.',
+      'A descrição tem no máximo 300 caracteres.',
+    ]),
+  )
+  expect(api.updateCategory).not.toHaveBeenCalled()
+})
+
+test('criterion 31 - a taken name is a toast and keeps the edit open', async () => {
+  show(<CategoriesScreen />)
+  await edit('Cantina')
+  api.updateCategory.mockReturnValue(refused(409, 'category_name_taken'))
+  await save()
+  await waitFor(() =>
+    expect(toasts.error).toHaveBeenCalledWith(
+      'Já existe uma categoria com esse nome ou slug (category_name_taken).',
+    ),
+  )
+  expect(input('Nome (3 a 60)').value).toBe('Cantina')
 })
