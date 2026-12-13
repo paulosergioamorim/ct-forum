@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCreateCourse } from '@/api/generated/hooks/useCreateCourse'
+import { useUpdateCourse } from '@/api/generated/hooks/useUpdateCourse'
 import { notify } from '@/lib/notify'
 import { refusalSentence } from './refusals'
 
@@ -19,4 +20,8 @@ function useAnswer(success: string) {
 
 export function useNewCourse() {
   return useCreateCourse({ mutation: useAnswer('Curso criado') })
+}
+
+export function useCourseRename() {
+  return useUpdateCourse({ mutation: useAnswer('Curso salvo') })
 }

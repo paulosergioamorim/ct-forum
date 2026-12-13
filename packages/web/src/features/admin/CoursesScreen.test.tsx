@@ -4,10 +4,11 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { CoursesScreen } from './CoursesScreen'
 import { answer, refused, show } from './testing'
 
-const api = vi.hoisted(() => ({ listCourses: vi.fn(), createCourse: vi.fn() }))
+const api = vi.hoisted(() => ({ listCourses: vi.fn(), createCourse: vi.fn(), updateCourse: vi.fn() }))
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('@/api/generated/clients/listCourses', () => ({ listCourses: api.listCourses }))
 vi.mock('@/api/generated/clients/createCourse', () => ({ createCourse: api.createCourse }))
+vi.mock('@/api/generated/clients/updateCourse', () => ({ updateCourse: api.updateCourse }))
 vi.mock('@/lib/notify', () => ({ notify: toasts }))
 
 const FISICA = { id: '0192f3a0-7b5e-7c11-9a42-000000000001', name: 'Física' }
@@ -97,4 +98,77 @@ test('criterion 14 - the list and the form are two columns only from 1024 px', (
   expect(grid?.className.split(' ')).toContain('lg:grid')
   expect(grid?.className.split(' ')).not.toContain('grid')
   expect(grid?.lastElementChild).toBe(field().closest('form'))
+})
+
+const editing = () => screen.queryAllByLabelText('Nome do curso') as HTMLInputElement[]
+
+async function edit(course: string) {
+  await userEvent.click(await screen.findByRole('button', { name: `Editar ${course}` }))
+}
+
+async function rename(name: string) {
+  const [input] = editing()
+  if (!input) throw new Error('nothing is being edited')
+  await userEvent.clear(input)
+  if (name) await userEvent.type(input, name)
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+}
+
+test('criterion 15 - "Editar" opens the card with the name, and closes the other one unsaved', async () => {
+  show(<CoursesScreen />)
+  await edit('Física')
+  expect(editing().map((input) => input.value)).toEqual(['Física'])
+  await userEvent.type(editing()[0] as HTMLInputElement, ' teórica')
+  await edit('Engenharia Civil')
+  expect(editing().map((input) => input.value)).toEqual(['Engenharia Civil'])
+  expect(screen.getByText('Física')).toBeTruthy()
+  expect(api.updateCourse).not.toHaveBeenCalled()
+})
+
+test('criterion 16 - "Salvar" renames, closes, reads the list again and says "Curso salvo"', async () => {
+  show(<CoursesScreen />)
+  await edit('Física')
+  api.updateCourse.mockReturnValue(answer({ ...FISICA, name: 'Física Médica' }))
+  api.listCourses.mockReturnValue(answer([{ ...FISICA, name: 'Física Médica' }, CIVIL]))
+  await rename(' Física Médica ')
+  expect(await screen.findByText('Física Médica')).toBeTruthy()
+  expect(api.updateCourse.mock.calls[0]?.[0]).toMatchObject({
+    path: { id: FISICA.id },
+    body: { name: 'Física Médica' },
+  })
+  expect(editing()).toEqual([])
+  expect(toasts.success).toHaveBeenCalledWith('Curso salvo')
+})
+
+test('criterion 17 - "Cancelar" closes without sending, with the name from before', async () => {
+  show(<CoursesScreen />)
+  await edit('Física')
+  await userEvent.type(editing()[0] as HTMLInputElement, ' teórica')
+  await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  expect(editing()).toEqual([])
+  expect(screen.getByText('Física')).toBeTruthy()
+  expect(api.updateCourse).not.toHaveBeenCalled()
+})
+
+test.each([
+  ['', 'O nome do curso não pode ficar vazio.'],
+  ['ab', 'O nome do curso precisa de 3 a 80 caracteres.'],
+])('criterion 18 - "%s" keeps the edit open with its sentence', async (name, sentence) => {
+  show(<CoursesScreen />)
+  await edit('Física')
+  await rename(name)
+  expect((await screen.findByRole('alert')).textContent).toBe(sentence)
+  expect(editing()).toHaveLength(1)
+  expect(api.updateCourse).not.toHaveBeenCalled()
+})
+
+test('criterion 18 - a taken name is a toast and keeps the edit open', async () => {
+  show(<CoursesScreen />)
+  await edit('Física')
+  api.updateCourse.mockReturnValue(refused(409, 'course_name_taken'))
+  await rename('Engenharia Civil')
+  await waitFor(() =>
+    expect(toasts.error).toHaveBeenCalledWith('Já existe um curso com esse nome (course_name_taken).'),
+  )
+  expect(editing().map((input) => input.value)).toEqual(['Engenharia Civil'])
 })

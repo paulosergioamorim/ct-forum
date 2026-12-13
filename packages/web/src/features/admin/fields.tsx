@@ -1,4 +1,5 @@
 import { type ComponentProps, useId } from 'react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 
 export const inputClass =
@@ -29,6 +30,20 @@ export function TextField({ label, error, className, ...input }: Props) {
       </label>
       <input id={id} type="text" className={cn(inputClass, 'h-12', className)} {...input} />
       <FieldError message={error} />
+    </div>
+  )
+}
+
+/** "Cancelar" and "Salvar" of a card being edited. */
+export function EditActions({ pending, onCancel }: { pending: boolean; onCancel: () => void }) {
+  return (
+    <div className="flex gap-2.5">
+      <Button className="h-12" onClick={onCancel}>
+        Cancelar
+      </Button>
+      <Button type="submit" variant="primary" className="h-12 flex-1" disabled={pending}>
+        Salvar
+      </Button>
     </div>
   )
 }
