@@ -81,7 +81,7 @@ services:
   api:
     profiles: ["full"]
     build: ../api
-    mem_limit: 768m
+    mem_limit: 1200m
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/forum
       # The issuer is the address in the tokens (the browser's); the keys are fetched inside the network.
