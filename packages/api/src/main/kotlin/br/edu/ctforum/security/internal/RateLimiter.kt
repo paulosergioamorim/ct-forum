@@ -49,7 +49,6 @@ class RateLimiter(
         return decision
     }
 
-    /** How many buckets the map holds right now. */
     fun activeBuckets(): Int = buckets.size
 
     /** Drops the buckets that are full again: a user with a full bucket behaves like one who never acted (plan criterion 18). */

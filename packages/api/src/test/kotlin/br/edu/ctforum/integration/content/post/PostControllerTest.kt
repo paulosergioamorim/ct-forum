@@ -20,7 +20,6 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** `PostController`: HTTP contract of posts, feed and search. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class PostControllerTest {

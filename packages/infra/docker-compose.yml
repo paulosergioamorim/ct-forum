@@ -55,7 +55,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8
-    mem_limit: 512m
+    mem_limit: 1200m
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -81,7 +81,7 @@ services:
   api:
     profiles: ["full"]
     build: ../api
-    mem_limit: 768m
+    mem_limit: 1200m
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/forum
       # The issuer is the address in the tokens (the browser's); the keys are fetched inside the network.

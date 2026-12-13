@@ -3,7 +3,6 @@ package br.edu.ctforum.attachment
 import java.time.Instant
 import java.util.UUID
 
-/** What the other units may do with the files of posts. */
 interface AttachmentService {
     /**
      * Puts the files [ids] of [ownerSub] on the post [postId], in the order given. Every id must be a `READY` file of that

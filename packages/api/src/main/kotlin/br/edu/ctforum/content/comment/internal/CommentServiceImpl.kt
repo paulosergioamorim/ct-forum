@@ -265,5 +265,4 @@ class CommentServiceImpl(
     }
 }
 
-/** The kind of the cursor of the roots of a post. */
-enum class CommentCursor { COMMENTS, }
+enum class CommentCursor { COMMENTS }

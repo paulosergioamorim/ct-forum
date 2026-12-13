@@ -4,7 +4,6 @@ import { useRemovePost } from '@/api/generated/hooks/useRemovePost'
 import { notify } from '@/lib/notify'
 import { removalFailure } from './queueRules'
 
-// The cache keys of `feed.ts`, `comments.ts` and the generated `getPost` (spelled here as in `edits.ts`).
 const FEED = [{ url: '/api/v1/posts' }, 'feed']
 const COMMENTS = [{ url: '/api/v1/posts/comments' }]
 const postKey = (id: string) => [{ url: '/api/v1/posts/:id', params: { id } }]

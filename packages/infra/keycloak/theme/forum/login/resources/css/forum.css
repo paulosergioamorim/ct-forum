@@ -260,7 +260,6 @@ body,
   display: none;
 }
 
-/* the primary button */
 .pf-v5-c-button.pf-m-primary {
   min-height: 54px;
   border: 2px solid var(--f-ink);
@@ -278,7 +277,6 @@ body,
   transform: translateY(1px);
 }
 
-/* links */
 a {
   color: var(--f-ink);
   font-weight: 600;
@@ -334,7 +332,6 @@ input:focus-visible {
   color: var(--f-ink);
 }
 
-/* field errors */
 .forum-field-error,
 .pf-v5-c-helper-text__item.pf-m-error .pf-v5-c-helper-text__item-text {
   display: block;

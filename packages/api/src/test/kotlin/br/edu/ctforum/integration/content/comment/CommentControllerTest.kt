@@ -21,7 +21,6 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** `CommentController`: HTTP contract of comments. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class CommentControllerTest {

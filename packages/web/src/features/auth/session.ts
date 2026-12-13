@@ -19,7 +19,6 @@ export function startSession(
   const restartLogin = () => {
     void manager.removeUser().then(() => manager.signinRedirect({ state: { returnTo: where() } }))
   }
-  // `sessionLost` exists only after configureClient; the closures below run later.
   let sessionLost = () => {}
   const accessToken = createTokenSource({
     getUser: () => manager.getUser(),

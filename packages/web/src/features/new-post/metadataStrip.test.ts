@@ -6,7 +6,6 @@ const bytes = (...parts: (number[] | Uint8Array)[]) => new Uint8Array(parts.flat
 const has = (haystack: Uint8Array, needle: string) =>
   Buffer.from(haystack).includes(Buffer.from(needle, 'latin1'))
 
-// ---- JPEG builders
 const seg = (marker: number, payload: number[]) => [
   0xff,
   marker,
@@ -98,7 +97,6 @@ test('criterion 28 - a text file with a jpg name is an error', () => {
   expect(() => stripMetadata(bytes(text('isto não é uma imagem')), 'image/jpeg')).toThrow(MetadataError)
 })
 
-// ---- PNG builders
 const chunk = (type: string, data: number[]) => [
   (data.length >> 24) & 255,
   (data.length >> 16) & 255,
@@ -139,7 +137,6 @@ test('criterion 28 - a PNG with a chunk length past the end of the file is an er
   expect(() => stripMetadata(bytes(SIGNATURE, ihdr, idat), 'image/png')).toThrow(MetadataError) // no IEND
 })
 
-// ---- WebP builders
 const le = (n: number) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >> 24) & 255]
 const wchunk = (type: string, data: number[]) => [
   ...text(type),

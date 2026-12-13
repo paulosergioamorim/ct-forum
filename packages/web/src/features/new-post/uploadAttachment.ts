@@ -36,7 +36,6 @@ async function prepare(file: Blob, contentType: string): Promise<Blob> {
   return clean === bytes ? file : new Blob([clean as BlobPart], { type: contentType })
 }
 
-/** The steps of one attachment: clean it, ask for the address, send the bytes, confirm. Answers its id. */
 export async function uploadAttachment(
   file: { name: string; contentType: string; blob: Blob },
   onProgress: (percent: number) => void,

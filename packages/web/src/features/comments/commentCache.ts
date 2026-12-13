@@ -35,7 +35,6 @@ export function addComment<T extends Node>(
   }
 }
 
-/** The post with one more comment in its `commentCount`. */
 export function countComment<T extends { commentCount: number }>(post: T | undefined): T | undefined {
   return post ? { ...post, commentCount: post.commentCount + 1 } : post
 }

@@ -1,0 +1,16 @@
+# Overlay for the load test: lifts the rate limits (AD-033) so the run measures the API, not the limiter,
+# and publishes the API port so the load skips the reverse proxy.
+# docker compose -f ../infra/docker-compose.yml -f docker-compose.yml --profile full up -d --build
+services:
+  api:
+    ports:
+      - "8080:8080"
+    environment:
+      FORUM_RATELIMIT_POST_CAPACITY: "1000000"
+      FORUM_RATELIMIT_COMMENT_CAPACITY: "1000000"
+      FORUM_RATELIMIT_VOTE_CAPACITY: "1000000"
+      FORUM_RATELIMIT_REPORT_CAPACITY: "1000000"
+      FORUM_RATELIMIT_UPLOAD_CAPACITY: "1000000"
+      FORUM_RATELIMIT_EXPORT_CAPACITY: "1000000"
+      FORUM_RATELIMIT_READ_CAPACITY: "1000000"
+      FORUM_RATELIMIT_SEARCH_CAPACITY: "1000000"

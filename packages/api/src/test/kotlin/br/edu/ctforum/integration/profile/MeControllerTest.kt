@@ -17,7 +17,6 @@ import tools.jackson.databind.json.JsonMapper
 import java.util.UUID
 import kotlin.test.assertEquals
 
-/** `MeController`: HTTP contract of the caller's own profile. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class MeControllerTest {

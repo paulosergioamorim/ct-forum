@@ -3,7 +3,6 @@ import { useCreateComment } from '@/api/generated/hooks/useCreateComment'
 import type { CommentResponse } from '@/api/generated/types/CommentResponse'
 import { addComment, countComment } from './commentCache'
 
-// Keys as in `votes.ts`: the comment pages and the generated `getPost`.
 const COMMENTS = [{ url: '/api/v1/posts/comments' }]
 const postKey = (id: string) => [{ url: '/api/v1/posts/:id', params: { id } }]
 

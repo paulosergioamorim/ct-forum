@@ -15,7 +15,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The pure rules of `ContentPolicy`, no Spring. */
 class ContentPolicyTest {
     private val policy = ContentPolicyImpl()
 

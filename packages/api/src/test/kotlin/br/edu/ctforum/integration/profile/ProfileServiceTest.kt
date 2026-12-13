@@ -20,7 +20,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** `ProfileService`: creating, changing and reading profiles. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
 class ProfileServiceTest {

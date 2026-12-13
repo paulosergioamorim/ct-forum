@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals
 
-/** The pure rules of mentions, no Spring. */
 class MentionRulesTest {
     private val markdown = MarkdownImpl()
 

@@ -34,7 +34,6 @@ data class RateLimitProperties(
         }
 }
 
-/** What spending a token answers. */
 sealed interface RateDecision {
     data object Allowed : RateDecision
 
