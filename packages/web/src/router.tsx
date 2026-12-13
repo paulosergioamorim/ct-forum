@@ -10,12 +10,11 @@ const placeholder = (title: string) => async () => {
   return { element: <Placeholder title={title} /> }
 }
 
-type Screen = { handle?: RouteObject['handle']; lazy: NonNullable<RouteObject['lazy']> }
-
-function guarded(path: keyof typeof ROUTE_ROLES, route: Screen): RouteObject {
+/** The pages of a guarded area: the roles are asked once, before the shell. */
+function guarded(area: keyof typeof ROUTE_ROLES, pages: RouteObject[]): RouteObject {
   return {
-    element: <RoleGuard required={ROUTE_ROLES[path]} />,
-    children: [{ element: <AppShell />, children: [{ path, ...route }] }],
+    element: <RoleGuard required={ROUTE_ROLES[area]} />,
+    children: [{ element: <AppShell />, children: pages }],
   }
 }
 
@@ -65,11 +64,35 @@ export const routes: RouteObject[] = [
           },
         ],
       },
-      guarded('/moderation', {
-        handle: { ownChrome: true },
-        lazy: async () => ({ Component: (await import('@/pages/ModerationPage')).ModerationPage }),
-      }),
-      guarded('/admin', { lazy: placeholder('Administração') }),
+      guarded('/moderation', [
+        {
+          path: '/moderation',
+          handle: { ownChrome: true },
+          lazy: async () => ({ Component: (await import('@/pages/ModerationPage')).ModerationPage }),
+        },
+      ]),
+      guarded('/admin', [
+        {
+          path: '/admin',
+          handle: { ownHeader: true },
+          lazy: async () => ({ Component: (await import('@/pages/AdminPage')).AdminPage }),
+        },
+        {
+          path: '/admin/category',
+          handle: { ownHeader: true },
+          lazy: placeholder('Categorias'),
+        },
+        {
+          path: '/admin/course',
+          handle: { ownHeader: true },
+          lazy: async () => ({ Component: (await import('@/pages/AdminCoursePage')).AdminCoursePage }),
+        },
+        {
+          path: '/admin/exclusion',
+          handle: { ownHeader: true },
+          lazy: placeholder('Exclusões'),
+        },
+      ]),
       { path: '*', lazy: async () => ({ Component: (await import('@/pages/NotFound')).NotFound }) },
     ],
   },

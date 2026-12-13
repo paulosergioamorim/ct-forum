@@ -2,16 +2,19 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { notify } from '@/lib/notify'
 import { AppShell } from './AppShell'
 
-vi.mock('@/api/generated/hooks/useGetMe', () => ({
-  useGetMe: () => ({ data: { nickname: 'student', roles: ['STUDENT'] } }),
-}))
+const me = vi.hoisted(() => ({ nickname: 'student', roles: ['STUDENT'] }))
+vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me }) }))
 vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({
   useGetUnreadNotificationCount: () => ({ data: { count: 3 } }),
 }))
+
+beforeEach(() => {
+  me.roles = ['STUDENT']
+})
 
 function renderAt(path: string) {
   const router = createMemoryRouter(
@@ -170,3 +173,21 @@ test('the Perfil destination shows the initial of the user, and no photo without
   expect(profile.textContent).toContain('S')
   expect(profile.querySelector('img')).toBeNull()
 })
+
+test.each([[['STUDENT']], [['STUDENT', 'MODERATOR']]])('criterion 2 - %s has no "Admin" item', (roles) => {
+  me.roles = roles
+  renderAt('/')
+  expect(nav().queryByRole('link', { name: 'Admin' })).toBeNull()
+})
+
+test.each(['/admin', '/admin/course'])(
+  'criterion 1 - ADMIN has "Admin" after "Perfil", current on %s',
+  (path) => {
+    me.roles = ['ADMIN']
+    renderAt(path)
+    const links = nav().getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('aria-label')).slice(-2)).toEqual(['Perfil', 'Admin'])
+    expect(links.at(-1)?.getAttribute('href')).toBe('/admin')
+    expect(links.at(-1)?.getAttribute('aria-current')).toBe('page')
+  },
+)

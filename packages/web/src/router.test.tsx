@@ -24,8 +24,13 @@ const auth = vi.hoisted(() => ({
 vi.mock('react-oidc-context', () => ({ useAuth: () => auth.current }))
 vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me.current }) }))
 vi.mock('@/api/generated/hooks/useListCourses', () => ({
-  useListCourses: () => ({ data: [], error: null, isPending: false, refetch: vi.fn() }),
+  useListCourses: () => {
+    areaCalls()
+    return { data: [], error: null, isPending: false, refetch: vi.fn() }
+  },
 }))
+const areaCalls = vi.hoisted(() => vi.fn(() => ({ unwrap: () => Promise.resolve([]) })))
+vi.mock('@/api/generated/clients/listCourses', () => ({ listCourses: areaCalls }))
 vi.mock('@/features/feed/feed', () => ({
   useFeed: () => ({
     data: { pages: [{ items: [], nextCursor: null }] },
@@ -94,6 +99,7 @@ vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({
 }))
 
 beforeEach(() => {
+  areaCalls.mockClear()
   auth.signinRedirect.mockReset()
   auth.signoutRedirect.mockReset()
   me.current = { id: 'u0', nickname: 'bia', roles: ['STUDENT'], courseId: null, about: null, bio: null }
@@ -168,14 +174,46 @@ test.each([
 ])('%s on %s: open is %s', async (role, path, open) => {
   me.current = { nickname: 'x', roles: [role] }
   renderAt(path)
-  const screenOfPath = path === '/moderation' ? 'Moderação' : 'Em construção'
+  const heading = { name: path === '/moderation' ? 'Moderação' : 'Admin', level: 1 }
   if (open) {
-    expect(await screen.findByText(screenOfPath)).toBeTruthy()
+    expect(await screen.findByRole('heading', heading)).toBeTruthy()
     expect(screen.queryByText('403')).toBeNull()
   } else {
     expect(await screen.findByText('403')).toBeTruthy()
-    expect(screen.queryByText(screenOfPath)).toBeNull()
+    expect(screen.queryByRole('heading', heading)).toBeNull()
   }
+})
+
+const AREA = ['/admin', '/admin/category', '/admin/course', '/admin/exclusion']
+
+test.each(AREA)(
+  'web-admin criterion 3 - a MODERATOR on %s gets the admin-only page and no call',
+  async (path) => {
+    me.current = { ...me.current, roles: ['STUDENT', 'MODERATOR'] }
+    renderAt(path)
+    expect(await screen.findByText(/Esta área é só para administradores/)).toBeTruthy()
+    expect(areaCalls).not.toHaveBeenCalled()
+  },
+)
+
+test('web-admin criterion 4 - /admin is titled "Admin" and only links to the three areas', async () => {
+  me.current = { ...me.current, roles: ['ADMIN'] }
+  renderAt('/admin')
+  const links = await screen.findByRole('navigation', { name: 'Áreas de administração' })
+  expect(screen.getByRole('heading', { name: 'Admin', level: 1 })).toBeTruthy()
+  expect([...links.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    ['Exclusões', '/admin/exclusion'],
+    ['Categorias', '/admin/category'],
+    ['Cursos', '/admin/course'],
+  ])
+  expect(screen.queryByRole('link', { name: 'Voltar' })).toBeNull()
+})
+
+test('web-admin criterion 6 - the back arrow of a subpage goes to /admin', async () => {
+  me.current = { ...me.current, roles: ['ADMIN'] }
+  const { router } = renderAt('/admin/course')
+  await userEvent.click(await screen.findByRole('link', { name: 'Voltar' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/admin'))
 })
 
 test('/admin asks for ADMIN and /moderation for MODERATOR or ADMIN, each its own text', async () => {

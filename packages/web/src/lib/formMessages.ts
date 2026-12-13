@@ -1,6 +1,12 @@
 import * as z from 'zod/mini'
 
-type Issue = { code: string; path?: readonly PropertyKey[]; minimum?: unknown; maximum?: unknown }
+type Issue = {
+  code: string
+  path?: readonly PropertyKey[]
+  input?: unknown
+  minimum?: unknown
+  maximum?: unknown
+}
 type Sentence = string | ((issue: Issue) => string)
 
 /** The sentence for each kind of issue (`too_small`, `too_big`, `invalid_type`...) of each field. */

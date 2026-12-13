@@ -47,7 +47,8 @@
           "features/new-post",
           "features/search",
           "features/notifications",
-          "features/profile"
+          "features/profile",
+          "features/admin"
         ]
       },
       {
@@ -67,7 +68,8 @@
           "features/new-post",
           "features/search",
           "features/notifications",
-          "features/profile"
+          "features/profile",
+          "features/admin"
         ]
       },
       {
@@ -249,6 +251,10 @@
       {
         "from": "features/profile",
         "allow": ["ui", "shared"]
+      },
+      {
+        "from": "features/admin",
+        "allow": ["features/theme", "ui", "shared"]
       }
     ]
   },

@@ -1,6 +1,6 @@
 # web-admin
 
-**Approved**:
+**Approved**: 2026-12-13 - user: "plano aprovado, implemente o plano por completo"
 **Settled mid-build:** none
 **Review:**
 **Fix pass:**

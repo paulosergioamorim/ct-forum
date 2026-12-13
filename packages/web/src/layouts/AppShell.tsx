@@ -5,17 +5,29 @@ import { useGetUnreadNotificationCount } from '@/api/generated/hooks/useGetUnrea
 import type { MeResponse } from '@/api/generated/types/MeResponse'
 import { Avatar } from '@/components/ui/Avatar'
 import { buttonVariants } from '@/components/ui/button'
-import { BellIcon, HomeIcon, PlusIcon, SearchIcon, UserIcon } from '@/components/ui/icons'
+import { BellIcon, HomeIcon, PlusIcon, SearchIcon, ShieldIcon, UserIcon } from '@/components/ui/icons'
 import { Toaster } from '@/components/ui/Toaster'
+import { canAccess, ROUTE_ROLES } from '@/features/auth'
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
 
-const destinations: { to: string; label: string; icon: ReactNode; end?: boolean; create?: boolean }[] = [
+type Destination = {
+  to: string
+  label: string
+  icon: ReactNode
+  end?: boolean
+  create?: boolean
+  /** Shown only to these roles; without it, to everyone. */
+  required?: readonly string[]
+}
+
+const destinations: Destination[] = [
   { to: '/', label: 'Início', icon: <HomeIcon />, end: true },
   { to: '/search', label: 'Buscar', icon: <SearchIcon /> },
   { to: '/new', label: 'Criar post', icon: <PlusIcon />, create: true },
   { to: '/notifications', label: 'Notificações', icon: <BellIcon /> },
   { to: '/profile', label: 'Perfil', icon: <UserIcon /> },
+  { to: '/admin', label: 'Admin', icon: <ShieldIcon />, required: ROUTE_ROLES['/admin'] },
 ]
 
 function Header({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
@@ -66,6 +78,8 @@ function iconOf(destination: (typeof destinations)[number], me: MeResponse | und
 
 function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
   const { data: me } = useGetMe()
+  const roles = me?.roles ?? []
+  const visible = destinations.filter(({ required }) => !required || canAccess(required, roles))
   return (
     <nav
       aria-label="Navegação principal"
@@ -74,7 +88,7 @@ function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
         hiddenOnPhone && 'max-lg:hidden',
       )}
     >
-      {destinations.map((destination) => {
+      {visible.map((destination) => {
         const { to, label, end, create } = destination
         return (
           <NavLink
