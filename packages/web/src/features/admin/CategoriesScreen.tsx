@@ -27,10 +27,12 @@ import { ListWithForm } from './ListWithForm'
 export function CategoriesScreen() {
   const categories = useListCategories()
   const courses = useListCourses()
+  // a failed re-read keeps the courses already read, so the form keeps what was typed
+  const coursesRead = { ...courses, error: courses.data ? null : courses.error }
 
   return (
     <AdminFrame title="Categorias" backTo="/admin">
-      <QueryState query={courses}>
+      <QueryState query={coursesRead}>
         {(courseList) => (
           <ListWithForm
             list={
@@ -84,7 +86,7 @@ function CategorySummary({ category, courses, onEdit }: SummaryProps) {
         </span>
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <p className="min-w-0 flex-1 font-mono text-xs text-muted-foreground">
+        <p className="min-w-0 flex-1 font-mono text-xs wrap-anywhere text-muted-foreground">
           {accessText(category.allowedCourseIds, courses)}
         </p>
         <Button aria-label={`Editar ${category.name}`} onClick={onEdit}>

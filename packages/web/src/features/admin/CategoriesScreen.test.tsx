@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { CategoriesScreen } from './CategoriesScreen'
@@ -213,4 +213,39 @@ test('criterion 31 - a taken name is a toast and keeps the edit open', async () 
     ),
   )
   expect(input('Nome (3 a 60)').value).toBe('Cantina')
+})
+
+const never = { unwrap: () => new Promise(() => {}) }
+
+test('criterion 13 - "Criar categoria" is disabled while the creation is on its way', async () => {
+  api.createCategory.mockReturnValue(never)
+  show(<CategoriesScreen />)
+  await fill('Cálculo', 'calculo')
+  await send()
+  expect((await form()).getByRole('button', { name: 'Criar categoria' })).toHaveProperty('disabled', true)
+})
+
+test('criterion 13 - "Salvar" is disabled while the edit is on its way', async () => {
+  api.updateCategory.mockReturnValue(never)
+  show(<CategoriesScreen />)
+  await edit('Cantina')
+  await save()
+  expect(editor().getByRole('button', { name: 'Salvar' })).toHaveProperty('disabled', true)
+})
+
+test('criterion 14 - the categories are two columns only from 1024 px, the form last', async () => {
+  show(<CategoriesScreen />)
+  const creation = (await screen.findByRole('button', { name: 'Criar categoria' })).closest('form')
+  const grid = creation?.parentElement
+  expect(grid?.className.split(' ')).toContain('lg:grid-cols-[minmax(0,1fr)_18rem]')
+  expect(grid?.className).not.toMatch(/(^| )((sm|md):)?grid/)
+  expect(grid?.lastElementChild).toBe(creation)
+})
+
+test('a re-read of the courses that fails keeps the form and what was typed', async () => {
+  const client = show(<CategoriesScreen />)
+  await fill('Cálculo', 'calculo')
+  api.listCourses.mockReturnValue(refused(500, 'internal_error'))
+  await act(() => client.invalidateQueries({ queryKey: [{ url: '/api/v1/courses' }] }))
+  expect((await field('Nome (3 a 60)')).value).toBe('Cálculo')
 })

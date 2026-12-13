@@ -26,9 +26,10 @@ export function show(screen: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
-  return render(
+  render(
     <QueryClientProvider client={client}>
       <MemoryRouter>{screen}</MemoryRouter>
     </QueryClientProvider>,
   )
+  return client
 }

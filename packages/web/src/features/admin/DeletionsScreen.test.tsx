@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { localDateTime } from './adminRules'
 import { DeletionsScreen } from './DeletionsScreen'
 import { answer, refused, show } from './testing'
 
@@ -102,4 +103,28 @@ test('criterion 40 - a list that does not load shows the error with a retry', as
   show(<DeletionsScreen />)
   expect((await screen.findByRole('alert')).textContent).toContain('Detalhe.')
   expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeTruthy()
+})
+
+test.each([
+  [3, 'há 3 h', 'bg-highlight', 'bg-cat-4'],
+  [96, 'há 4 dias', 'bg-cat-4', 'bg-highlight'],
+])(
+  'criteria 32-33 - waiting %s h the band reads "%s", in %s, with the date',
+  async (hours, text, tone, other) => {
+    const erasedAt = new Date(Date.now() - hours * 3_600_000).toISOString()
+    api.list.mockReturnValue(answer({ items: [{ ...ANA, erasedAt }] }))
+    show(<DeletionsScreen />)
+    const band = (await screen.findByText(`apagada na API ${text}`)).parentElement
+    expect(band?.className.split(' ')).toContain(tone)
+    expect(band?.className.split(' ')).not.toContain(other)
+    expect(band?.textContent).toContain(localDateTime(erasedAt))
+  },
+)
+
+test('criterion 13 - "Sim, confirmar" is disabled while the confirmation is on its way', async () => {
+  api.confirm.mockReturnValue({ unwrap: () => new Promise(() => {}) })
+  show(<DeletionsScreen />)
+  await ask(ANA.sub)
+  await userEvent.click(screen.getByRole('button', { name: 'Sim, confirmar' }))
+  expect(screen.getByRole('button', { name: 'Sim, confirmar' })).toHaveProperty('disabled', true)
 })

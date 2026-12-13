@@ -96,7 +96,8 @@ test('criterion 14 - the list and the form are two columns only from 1024 px', (
   show(<CoursesScreen />)
   const grid = field().closest('form')?.parentElement
   expect(grid?.className.split(' ')).toContain('lg:grid')
-  expect(grid?.className.split(' ')).not.toContain('grid')
+  expect(grid?.className.split(' ')).toContain('lg:grid-cols-[minmax(0,1fr)_18rem]')
+  expect(grid?.className).not.toMatch(/(^| )((sm|md):)?grid/)
   expect(grid?.lastElementChild).toBe(field().closest('form'))
 })
 
@@ -171,4 +172,12 @@ test('criterion 18 - a taken name is a toast and keeps the edit open', async () 
     expect(toasts.error).toHaveBeenCalledWith('Já existe um curso com esse nome (course_name_taken).'),
   )
   expect(editing().map((input) => input.value)).toEqual(['Engenharia Civil'])
+})
+
+test('criterion 13 - "Salvar" is disabled while the rename is on its way', async () => {
+  api.updateCourse.mockReturnValue({ unwrap: () => new Promise(() => {}) })
+  show(<CoursesScreen />)
+  await edit('Física')
+  await rename('Física Médica')
+  expect(screen.getByRole('button', { name: 'Salvar' })).toHaveProperty('disabled', true)
 })

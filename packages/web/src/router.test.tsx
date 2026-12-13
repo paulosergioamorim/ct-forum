@@ -31,6 +31,12 @@ vi.mock('@/api/generated/hooks/useListCourses', () => ({
 }))
 const areaCalls = vi.hoisted(() => vi.fn(() => ({ unwrap: () => Promise.resolve([]) })))
 vi.mock('@/api/generated/clients/listCourses', () => ({ listCourses: areaCalls }))
+vi.mock('@/api/generated/clients/listPendingIdentityDeletions', () => ({
+  listPendingIdentityDeletions: () => {
+    areaCalls()
+    return { unwrap: () => Promise.resolve({ items: [] }) }
+  },
+}))
 vi.mock('@/features/feed/feed', () => ({
   useFeed: () => ({
     data: { pages: [{ items: [], nextCursor: null }] },
@@ -209,10 +215,14 @@ test('web-admin criterion 4 - /admin is titled "Admin" and only links to the thr
   expect(screen.queryByRole('link', { name: 'Voltar' })).toBeNull()
 })
 
-test('web-admin criterion 6 - the back arrow of a subpage goes to /admin', async () => {
+test.each(AREA.slice(1))('web-admin criterion 6 - the back arrow of %s goes to /admin', async (path) => {
   me.current = { ...me.current, roles: ['ADMIN'] }
-  const { router } = renderAt('/admin/course')
-  await userEvent.click(await screen.findByRole('link', { name: 'Voltar' }))
+  const { router } = renderAt(path)
+  const back = await screen.findByRole('link', { name: 'Voltar' })
+  // shown on a phone, hidden only from lg
+  expect(back.className.split(' ')).not.toContain('hidden')
+  expect(back.className.split(' ')).toContain('lg:hidden')
+  await userEvent.click(back)
   await waitFor(() => expect(router.state.location.pathname).toBe('/admin'))
 })
 

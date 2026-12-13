@@ -24,7 +24,9 @@ export function DeletionsScreen() {
       <QueryState
         query={pending}
         isEmpty={(answer) => answer.items.length === 0}
-        emptyMessage="Nenhuma exclusão pendente"
+        emptyMessage={
+          <span className="font-sans text-xl font-semibold tracking-tight">Nenhuma exclusão pendente</span>
+        }
       >
         {(answer) => <PendingList items={answer.items} />}
       </QueryState>

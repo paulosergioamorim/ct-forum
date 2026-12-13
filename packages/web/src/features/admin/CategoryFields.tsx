@@ -30,7 +30,7 @@ export function CourseChips({ courses, selected, onChange }: ChipsProps) {
     onChange(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id])
 
   return (
-    <fieldset className="flex flex-col border-0 p-0">
+    <fieldset className="flex min-w-0 flex-col border-0 p-0">
       <legend className="mb-2 p-0 text-[13px] font-semibold">Cursos permitidos</legend>
       <div className="flex flex-wrap gap-2">
         {courses.map((course) => {
@@ -42,7 +42,7 @@ export function CourseChips({ courses, selected, onChange }: ChipsProps) {
               aria-pressed={on}
               onClick={() => toggle(course.id)}
               className={cn(
-                'min-h-11 cursor-pointer border-2 border-foreground px-3 py-1 text-left text-xs font-semibold',
+                'min-h-11 max-w-full cursor-pointer wrap-anywhere border-2 border-foreground px-3 py-1 text-left text-xs font-semibold',
                 on ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground shadow-1',
               )}
             >

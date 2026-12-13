@@ -3,7 +3,7 @@
 **Approved**: 2026-12-13 - user: "plano aprovado, implemente o plano por completo"
 **Settled mid-build:** none
 **Review:** sent at 42c3c84
-**Fix pass:**
+**Fix pass:** done - testes dos critérios 6, 13, 14, 32 e 33; estado vazio das exclusões como na captura; falha ao reler os cursos não apaga o formulário de categoria; nome sem espaços quebra a linha. Foco após abrir e fechar edição (achado 4) não mudou: fora do spec
 
 ## Problem
 

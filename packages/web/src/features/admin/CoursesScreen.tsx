@@ -41,7 +41,7 @@ function CourseList({ courses }: { courses: readonly CourseDto[] }) {
             <RenameCourse course={course} onClose={close} />
           ) : (
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 text-base font-semibold break-words">{course.name}</span>
+              <span className="min-w-0 flex-1 text-base font-semibold wrap-anywhere">{course.name}</span>
               <Button aria-label={`Editar ${course.name}`} onClick={() => setEditingId(course.id)}>
                 Editar
               </Button>
