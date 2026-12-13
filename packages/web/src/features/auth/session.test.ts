@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest'
+import { accountStatus } from './accountStatus'
 import { startSession } from './session'
 
 const removeUser = vi.fn()
@@ -52,5 +53,19 @@ test('a renewal that fails while a call waits for the token also restarts the lo
   await expect(getMe()).rejects.toThrow()
   await settle()
   expect(signinRedirect).toHaveBeenCalledOnce()
+  vi.unstubAllGlobals()
+})
+
+test('criterion 17 - a call refused with account_deleted marks the account, with no new login', async () => {
+  manager.getUser.mockResolvedValue({ access_token: 'tok', expires_at: Date.now() / 1000 + 600 })
+  startSession(manager as never, () => '/')
+  const { getMe } = await import('@/api/generated/clients/getMe')
+  const problem = { status: 401, title: 'Unauthorized', code: 'account_deleted', detail: 'no' }
+  const headers = { 'Content-Type': 'application/problem+json' }
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(problem, { status: 401, headers })))
+  await expect(getMe().unwrap()).rejects.toThrow()
+  await settle()
+  expect(accountStatus.isDeleted()).toBe(true)
+  expect(signinRedirect).not.toHaveBeenCalled()
   vi.unstubAllGlobals()
 })

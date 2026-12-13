@@ -32,7 +32,13 @@ const ask = async () => userEvent.click(await button('Pedir exclusão da conta')
 test('criteria 7 and 8 - no request: the rules, the option off, the field and the button', async () => {
   open()
   expect((await field()).value).toBe('')
-  expect(screen.getAllByRole('listitem')).toHaveLength(4)
+  const rules = screen.getAllByRole('listitem').map((rule) => rule.textContent)
+  expect(rules).toEqual([
+    'Você tem 7 dias para mudar de ideia. Até lá a conta funciona normalmente.',
+    'Seus posts e comentários ficam como “usuário removido”, a menos que você marque apagar os textos.',
+    'Seus arquivos, votos e notificações são apagados.',
+    'O que a moderação removeu fica guardado por até 90 dias.',
+  ])
   const option = await eraseOption()
   expect(option.getAttribute('aria-pressed')).toBe('false')
   expect(option.textContent).not.toContain('✓')

@@ -3,7 +3,7 @@
 **Approved**: 2026-12-13 - user: "@.specs/features/web-lgpd/ aprovado, implemente todo o plano"
 **Settled mid-build:** none
 **Review:** sent at ab4bf0f
-**Fix pass:**
+**Fix pass:** done - os quatro achados: teste da ligação do 401 `account_deleted` (critério 17), fuso fixado nos testes de data (2 e 12), texto das quatro regras conferido (7) e `leading-tight` na opção de apagar os textos
 
 ## Problem
 

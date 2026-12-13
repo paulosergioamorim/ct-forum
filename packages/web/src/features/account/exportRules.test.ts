@@ -1,7 +1,10 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { ResponseError } from '@/api/client'
 import type { AccountExportResponse } from '@/api/generated/types/AccountExportResponse'
 import { exportCounts, exportFileName, exportRefusal } from './exportRules'
+
+// off UTC, so that reading the date in UTC instead of the local one fails on CI too
+vi.stubEnv('TZ', 'America/Sao_Paulo')
 
 const list = (length: number) => Array.from({ length }, () => ({})) as never[]
 

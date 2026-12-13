@@ -60,7 +60,7 @@ function RequestForm({ nickname }: { nickname: string }) {
         type="button"
         aria-pressed={erase}
         onClick={() => setValue('eraseContent', !erase)}
-        className="flex min-h-13 cursor-pointer items-center gap-3 border-2 border-foreground bg-card px-3 py-1.5 text-left text-[15px] font-semibold text-foreground"
+        className="flex min-h-13 cursor-pointer items-center gap-3 border-2 border-foreground bg-card px-3 py-1.5 text-left text-[15px] leading-tight font-semibold text-foreground"
       >
         <span
           aria-hidden="true"

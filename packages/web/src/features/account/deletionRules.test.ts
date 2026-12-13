@@ -1,5 +1,8 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { longDate, scheduledSentence, toDeletionRequest } from './deletionRules'
+
+// off UTC, so that reading the date in UTC instead of the local one fails on CI too
+vi.stubEnv('TZ', 'America/Sao_Paulo')
 
 test('criterion 9 - sends the nickname without the spaces at its ends, in the case typed', () => {
   expect(toDeletionRequest({ nickname: '  Bia_Rocha ', eraseContent: true })).toEqual({
