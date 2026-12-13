@@ -5,11 +5,6 @@ import { RequireLogin, ROUTE_ROLES, RoleGuard } from '@/features/auth'
 import { AppShell } from '@/layouts/AppShell'
 
 // Pages are loaded on demand: each route's chunk is fetched the first time it is opened.
-const placeholder = (title: string) => async () => {
-  const { Placeholder } = await import('@/pages/Placeholder')
-  return { element: <Placeholder title={title} /> }
-}
-
 /** The pages of a guarded area: the roles are asked once, before the shell. */
 function guarded(area: keyof typeof ROUTE_ROLES, pages: RouteObject[]): RouteObject {
   return {
@@ -90,7 +85,7 @@ export const routes: RouteObject[] = [
         {
           path: '/admin/exclusion',
           handle: { ownHeader: true },
-          lazy: placeholder('Exclusões'),
+          lazy: async () => ({ Component: (await import('@/pages/AdminExclusionPage')).AdminExclusionPage }),
         },
       ]),
       { path: '*', lazy: async () => ({ Component: (await import('@/pages/NotFound')).NotFound }) },
