@@ -106,3 +106,12 @@ Verificado por mutação em uma cópia de `packages/web` fora do repositório: 3
 ## O que a revisão tocou
 
 Nenhum código nem commit; só este arquivo no repositório. No app: logins dos usuários de desenvolvimento, uma exportação do `admin` (sem limite para `ADMIN`), um `POST` recusado com 422 (não cria pedido) e logouts das próprias sessões. Scripts e imagens em `/home/paulosergio/.claude/jobs/e18aa33d/tmp/review/`.
+
+## Validação com o Playwright MCP (2026-12-13, depois do fix pass)
+
+Subagente novo, só com as ferramentas do Playwright MCP, a 390 px (e desktop no critério 1). **Critérios 1 a 19: PASS.**
+
+- Na API e no Keycloak reais: exportação e o limite (429) depois de três, pedido com o apelido em outra caixa (`STUDENT`, `StUdEnT`), apelido errado e vazio (422), cancelamento, e as recusas "já foi pedida" e "não há pedido" em duas abas.
+- Com resposta simulada no navegador: usuário banido, contagens zeradas, 500, carregando, `deletion_in_progress`, `account_deleted` e 401 com outro código.
+- Todo pedido de exclusão feito com `student` foi cancelado; `GET /me/deletion` terminou em 404.
+- Observação, fora desta feature: no novo login do critério 19 saem duas navegações a `/auth`, e a segunda aborta a primeira. O código que refaz o login não mudou nesta branch; não foi conferido no `main`.
