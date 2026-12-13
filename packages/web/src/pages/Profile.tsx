@@ -5,7 +5,7 @@ import { useListCourses } from '@/api/generated/hooks/useListCourses'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ArrowLeftIcon } from '@/components/ui/icons'
 import { QueryState } from '@/components/ui/QueryState'
-import { DataCard } from '@/features/account'
+import { DataCard, DeletionCard } from '@/features/account'
 import { canAccess, ROUTE_ROLES } from '@/features/auth'
 import { ProfileEditor } from '@/features/profile'
 import { ThemeToggle } from '@/features/theme'
@@ -58,6 +58,7 @@ export function Profile() {
               </section>
             )}
             <DataCard />
+            <DeletionCard nickname={self.nickname} />
             <Button className="self-start" onClick={() => void auth.signoutRedirect()}>
               Sair
             </Button>
