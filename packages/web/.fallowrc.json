@@ -87,8 +87,7 @@
           "features/edits",
           "features/reports",
           "features/new-post",
-          "features/search",
-          "features/profile"
+          "features/search"
         ]
       },
       {

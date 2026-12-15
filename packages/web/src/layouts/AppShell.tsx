@@ -9,11 +9,11 @@ import { buttonVariants } from '@/components/ui/button'
 import { BellIcon, HomeIcon, PlusIcon, SearchIcon, ShieldIcon, UserIcon } from '@/components/ui/icons'
 import { Toaster } from '@/components/ui/Toaster'
 import { canAccess, ROUTE_ROLES } from '@/features/auth'
-import { ProfileCard } from '@/features/profile'
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
 import { FADE, SLIDE } from '@/lib/motion'
 import { Brand } from './Brand'
+import { ProfileCard } from './ProfileCard'
 
 type Destination = {
   to: string
