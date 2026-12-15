@@ -3,7 +3,7 @@
 **Approved**: 2026-12-15 - user: "Aprovado, pode começar a implementar o plano todo"
 **Settled mid-build:** none
 **Review:** sent at 87a8fa5
-**Fix pass:** not done
+**Fix pass:** done - a failed next page keeps the list (`firstPageOf`); the last case of the queue fades out; the focus returns after "Descartar este post?"; exits only fade, and the upload bar stands still, under reduced motion; darker hover of the primary button; the nickname fits at 320 px; a page opens at its top; tests wait for the focus
 
 ## Problem
 

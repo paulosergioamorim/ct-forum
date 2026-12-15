@@ -12,13 +12,13 @@ type Props = { user: UserProfileResponse; courseName: string | null; isMine: boo
 export function PublicProfile({ user, courseName, isMine }: Props) {
   return (
     <article className={boxClass}>
-      <div className="flex items-center gap-4 p-4">
+      <div className="flex flex-wrap items-center gap-4 p-4">
         <Avatar
           nickname={user.nickname}
           avatarUrl={user.avatarUrl}
           className="size-16 text-2xl md:size-20 md:text-3xl"
         />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-36 flex-1 flex-col gap-1">
           <h1 className="truncate text-xl font-semibold">@{user.nickname}</h1>
           <p className="text-sm text-muted-foreground">
             {courseName && <span>{courseName} · </span>}

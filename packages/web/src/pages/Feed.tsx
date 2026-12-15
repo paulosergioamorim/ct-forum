@@ -9,6 +9,7 @@ import { boxClass, listClass } from '@/components/ui/styles'
 import { categoryOfSlug, FEED_SORTS, PostCard, SORT_LABELS, useFeed } from '@/features/feed'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
+import { firstPageOf } from '@/lib/firstPage'
 
 const choiceParsers = { cat: parseAsString, sort: parseAsStringLiteral(FEED_SORTS).withDefault('new') }
 
@@ -46,7 +47,7 @@ export function Feed() {
         />
 
         <QueryState
-          query={feed}
+          query={firstPageOf(feed)}
           isEmpty={(data) => data.pages[0]?.items.length === 0}
           emptyMessage={
             <>

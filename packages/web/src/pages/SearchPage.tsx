@@ -23,6 +23,7 @@ import {
 import { ThemeToggle } from '@/features/theme'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
+import { firstPageOf } from '@/lib/firstPage'
 
 const params = { q: parseAsString, cat: parseAsString }
 
@@ -113,16 +114,9 @@ function Results({ q, category }: { q: string; category?: Category }) {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
   }
   const endRef = useNearEnd(loadMore)
-  // a failed later page leaves the cards on screen; only a failed first page replaces them with the error
-  const firstPage = {
-    data: search.data,
-    error: isFetchNextPageError ? null : search.error,
-    isPending: search.isPending,
-    refetch: search.refetch,
-  }
 
   return (
-    <QueryState query={firstPage} errorMessage={searchErrorMessage}>
+    <QueryState query={firstPageOf(search)} errorMessage={searchErrorMessage}>
       {(data) =>
         data.pages[0]?.items.length === 0 ? (
           <div role="status" className={emptyClass}>

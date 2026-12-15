@@ -12,7 +12,7 @@ type Props = {
   children: ReactNode
 }
 
-const AWAY = { opacity: 0, scale: 0.97, y: 12, '--backdrop-opacity': 0 }
+const FADED = { opacity: 0, '--backdrop-opacity': 0 }
 const PRESENT = { opacity: 1, scale: 1, y: 0, '--backdrop-opacity': 1 }
 
 /**
@@ -35,9 +35,10 @@ export function Modal({ label, onClose, className, children }: Props) {
         onClose()
       }}
       onClose={onClose}
-      initial={AWAY}
+      initial={{ ...FADED, scale: 0.97, y: 12 }}
       animate={{ ...PRESENT, transition: ENTER }}
-      exit={{ ...AWAY, transition: LEAVE }}
+      // only fades: with reduced motion a change of size or place would show as a jump
+      exit={{ ...FADED, transition: LEAVE }}
       className={cn(
         'max-h-[90dvh] overflow-y-auto border border-border bg-card p-0 text-foreground shadow-2',
         className,

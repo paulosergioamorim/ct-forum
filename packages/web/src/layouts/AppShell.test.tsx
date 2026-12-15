@@ -214,3 +214,11 @@ test.each(['/admin', '/admin/course'])(
     expect(links.at(-1)?.getAttribute('aria-current')).toBe('page')
   },
 )
+
+test('a page that comes in starts at the top of the scroll root', async () => {
+  const { container } = renderAt('/')
+  const root = container.querySelector('[data-scroll-root]') as HTMLElement
+  root.scrollTop = 900
+  await userEvent.click(nav().getByRole('link', { name: 'Buscar' }))
+  await waitFor(() => expect(root.scrollTop).toBe(0))
+})

@@ -32,6 +32,7 @@ import { ThemeToggle } from '@/features/theme'
 import { VoteBox } from '@/features/votes'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
+import { firstPageOf } from '@/lib/firstPage'
 import { relativeTime } from '@/lib/relativeTime'
 import { NotFound } from './NotFound'
 
@@ -171,7 +172,7 @@ export function PostPage() {
               <span className="text-[13px] text-muted-foreground">antigos primeiro</span>
             </div>
             <QueryState
-              query={comments}
+              query={firstPageOf(comments)}
               isEmpty={(data) => data.pages.every((page) => page.items.length === 0)}
               emptyMessage="Sem comentários ainda. Seja o primeiro."
             >

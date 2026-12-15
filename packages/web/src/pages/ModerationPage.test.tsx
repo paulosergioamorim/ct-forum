@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -228,4 +228,19 @@ test('criterion 18 - only one card has the reason form open', async () => {
   await userEvent.click(first as HTMLElement)
   await userEvent.click(second as HTMLElement)
   expect(screen.getAllByRole('textbox', { name: 'Motivo da remoção' })).toHaveLength(1)
+})
+
+test('web-redesign 29 - the last case fades out while the empty state comes in', async () => {
+  ready([reportCase(1)])
+  const page = () => (
+    <MemoryRouter>
+      <ModerationPage />
+    </MemoryRouter>
+  )
+  const { rerender } = render(page())
+  ready([])
+  rerender(page())
+  expect(screen.getByRole('article')).toBeTruthy()
+  expect(screen.getByRole('status')).toBeTruthy()
+  await waitFor(() => expect(screen.queryByRole('article')).toBeNull())
 })

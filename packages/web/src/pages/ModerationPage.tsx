@@ -19,6 +19,7 @@ import {
 import { ThemeToggle } from '@/features/theme'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
+import { firstPageOf } from '@/lib/firstPage'
 import { SLIDE } from '@/lib/motion'
 
 const TABS: { value: QueueStatus; label: string }[] = [
@@ -70,19 +71,11 @@ function Queue({ status }: { status: QueueStatus }) {
   }
   const endRef = useNearEnd(loadMore)
   const [actingId, setActingId] = useState<string | null>(null)
-  // a failed later page leaves the cases on screen; only a failed first page replaces them with the error
-  const firstPage = {
-    data: queue.data,
-    error: isFetchNextPageError ? null : queue.error,
-    isPending: queue.isPending,
-    refetch: queue.refetch,
-  }
 
   return (
-    <QueryState query={firstPage} errorMessage={queueErrorMessage}>
+    <QueryState query={firstPageOf(queue)} errorMessage={queueErrorMessage}>
       {(data) => {
         const reports = data.pages.flatMap((page) => page.items)
-        if (reports.length === 0) return <EmptyQueue status={status} />
         return (
           <div className="flex flex-col gap-4">
             <AnimatePresence>
@@ -99,6 +92,13 @@ function Queue({ status }: { status: QueueStatus }) {
                   </EnterItem>
                 </motion.div>
               ))}
+              {reports.length === 0 && (
+                <motion.div key="empty" layout="position" transition={SLIDE}>
+                  <EnterItem>
+                    <EmptyQueue status={status} />
+                  </EnterItem>
+                </motion.div>
+              )}
             </AnimatePresence>
             {isFetchNextPageError && (
               <div role="alert" className={cn(boxClass, 'flex flex-col gap-3 p-4 text-sm')}>

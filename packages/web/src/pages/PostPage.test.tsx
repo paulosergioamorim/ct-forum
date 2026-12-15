@@ -409,3 +409,13 @@ test('web-moderation criterion 27 - a moderator has "Mais opções do comentári
   // the one of the viewer's own comment is the owner menu; the removed one has none
   expect(screen.getAllByRole('button', { name: 'Mais opções do comentário' })).toHaveLength(2)
 })
+
+test('web-redesign 20 - a failed next page keeps the comments already on screen', () => {
+  commentsOf([{ items: [comment('1', 1), comment('2', 1)], nextCursor: 'n' }], {
+    error: new Error('500'),
+    isFetchNextPageError: true,
+  })
+  renderPost()
+  expect(document.querySelectorAll('[data-depth]')).toHaveLength(2)
+  expect(screen.getByText('Não foi possível carregar mais comentários.')).toBeTruthy()
+})

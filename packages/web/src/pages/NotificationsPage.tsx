@@ -22,6 +22,7 @@ import {
 import { ThemeToggle } from '@/features/theme'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
+import { firstPageOf } from '@/lib/firstPage'
 import { notify } from '@/lib/notify'
 
 export function NotificationsPage() {
@@ -81,16 +82,9 @@ function NotificationList({ tab }: { tab: NotificationTab }) {
     if (result.isError) notify.error(nextPageErrorMessage(result.error))
   }
   const endRef = useNearEnd(() => void loadMore())
-  // a failed later page leaves the cards on screen; only a failed first page replaces them with the error
-  const firstPage = {
-    data: notifications.data,
-    error: isFetchNextPageError ? null : notifications.error,
-    isPending: notifications.isPending,
-    refetch: notifications.refetch,
-  }
 
   return (
-    <QueryState query={firstPage} errorMessage={listErrorMessage}>
+    <QueryState query={firstPageOf(notifications)} errorMessage={listErrorMessage}>
       {(data) => {
         if (data.pages.every((page) => page.items.length === 0)) return <Empty {...emptyText(tab)} />
         return (

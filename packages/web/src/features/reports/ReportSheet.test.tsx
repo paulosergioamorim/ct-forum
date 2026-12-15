@@ -158,7 +158,7 @@ test.each(['Cancelar', 'Fechar'])(
     await user.click(screen.getByRole('button', { name }))
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(mocks.post).not.toHaveBeenCalled()
-    expect(document.activeElement).toBe(opener)
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener))
   },
 )
 
@@ -169,7 +169,7 @@ test('criterion 29 - Escape closes the sheet and returns the focus', async () =>
   // the browser answers Escape on a modal dialog with a cancel event
   screen.getByRole('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))
   await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(document.activeElement).toBe(opener)
+  await vi.waitFor(() => expect(document.activeElement).toBe(opener))
 })
 
 test('criterion 26 - opening the sheet again starts empty', async () => {

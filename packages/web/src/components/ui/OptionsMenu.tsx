@@ -16,8 +16,6 @@ type Props = {
 const ITEM =
   'flex min-h-11 w-full cursor-pointer items-center rounded-md px-3 text-left text-sm whitespace-nowrap text-foreground hover:bg-hover dense:min-h-8'
 
-const CLOSED = { opacity: 0, scale: 0.95 }
-
 /** The "Mais opções" button and its menu of items. Escape closes it and gives the focus back. */
 export function OptionsMenu({ label, items, buttonRef }: Props) {
   const [open, setOpen] = useState(false)
@@ -54,9 +52,9 @@ export function OptionsMenu({ label, items, buttonRef }: Props) {
             role="menu"
             aria-label={label}
             onKeyDown={onKeyDown}
-            initial={CLOSED}
+            initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1, transition: ENTER }}
-            exit={{ ...CLOSED, transition: LEAVE }}
+            exit={{ opacity: 0, transition: LEAVE }}
             className="absolute right-0 z-30 mt-1 flex min-w-40 origin-top-right flex-col rounded-lg border border-border bg-card p-1.5 shadow-2"
           >
             {items.map((item) => (

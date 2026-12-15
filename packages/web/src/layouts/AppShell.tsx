@@ -136,6 +136,12 @@ function SideColumn() {
   )
 }
 
+/** The scroll root outlives the pages it shows, so a page that comes in takes it back to the top. */
+function startAtTop(page: HTMLElement | null) {
+  const root = page?.closest('[data-scroll-root]')
+  if (root) root.scrollTop = 0
+}
+
 /**
  * A route with `handle: { ownChrome: true }` draws its own top bar and bottom bar on a phone (the Post
  * screen: back, title, theme, menu on top, the comment composer below), so the shell hides its header and
@@ -165,6 +171,7 @@ export function AppShell() {
             <main className="flex flex-col">
               <motion.div
                 key={pathname}
+                ref={startAtTop}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={FADE}

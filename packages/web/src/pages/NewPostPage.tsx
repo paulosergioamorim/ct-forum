@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence } from 'motion/react'
-import { useRef, useState } from 'react'
+import { type MouseEvent, useRef, useState } from 'react'
 import { type Control, useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { useCreatePost } from '@/api/generated/hooks/useCreatePost'
@@ -94,7 +94,9 @@ function Counter({
   )
 }
 
-function Header({ onClose }: { onClose: () => void }) {
+type Close = (event: MouseEvent<HTMLButtonElement>) => void
+
+function Header({ onClose }: { onClose: Close }) {
   return (
     <div className={pageBarClass}>
       <Button size="icon" variant="ghost" aria-label="Fechar e voltar ao feed" onClick={onClose}>
@@ -122,6 +124,8 @@ function Form() {
   const [asking, setAsking] = useState(false)
   const [files, setFiles] = useState<FileRow[]>([])
   const [videoMessage, setVideoMessage] = useState(false)
+  /** The button that asked to leave: the focus goes back to it when the question is closed. */
+  const opener = useRef<HTMLButtonElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const nextKey = useRef(0)
   const create = useCreatePost()
@@ -170,7 +174,11 @@ function Form() {
   const full = files.length >= MAX_FILES
 
   const leave = () => void navigate('/')
-  const close = () => (isDirty(getValues(), files.length) ? setAsking(true) : leave())
+  const close: Close = (event) => {
+    if (!isDirty(getValues(), files.length)) return leave()
+    opener.current = event.currentTarget
+    setAsking(true)
+  }
 
   function publish(values: NewPostValues) {
     if (create.isPending || uploading) return
@@ -313,7 +321,7 @@ function Form() {
                   className="mx-3 mb-3 h-1.5 overflow-hidden rounded-full bg-border"
                 >
                   <div
-                    className="h-full origin-left rounded-full bg-primary transition-transform duration-200"
+                    className="h-full origin-left rounded-full bg-primary transition-transform duration-200 motion-reduce:transition-none"
                     style={{ transform: `scaleX(${row.pct / 100})` }}
                   />
                 </div>
@@ -366,7 +374,7 @@ function Form() {
         </Button>
       </div>
 
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={() => opener.current?.focus()}>
         {asking && (
           <ConfirmDialog
             title="Descartar este post?"

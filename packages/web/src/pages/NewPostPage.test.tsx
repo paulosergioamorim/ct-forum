@@ -208,6 +208,7 @@ test('criterion 13 - Escape closes the dialog and keeps the form', async () => {
   fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect((screen.getByLabelText('2. Título') as HTMLInputElement).value).toBe('abc')
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' })))
 })
 
 const pick = (...files: File[]) => userEvent.upload(screen.getByLabelText('Arquivos'), files)
