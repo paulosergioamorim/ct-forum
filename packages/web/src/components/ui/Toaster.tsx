@@ -21,8 +21,8 @@ export function Toaster() {
     >
       <Sonner
         position="bottom-right"
-        offset={{ bottom: 'var(--toast-bottom)', right: 24 }}
-        mobileOffset={{ bottom: 'var(--toast-bottom)' }}
+        offset={{ bottom: 96, right: 24 }}
+        mobileOffset={{ bottom: 96 }}
         closeButton
         icons={{ close: <CloseIcon />, success: <CheckIcon />, error: <AlertIcon /> }}
         toastOptions={{

@@ -7,11 +7,13 @@ import { useListCategories } from '@/api/generated/hooks/useListCategories'
 import { AuthorLink } from '@/components/ui/AuthorLink'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { ArrowLeftIcon } from '@/components/ui/icons'
+import { CategoryLabel } from '@/components/ui/CategoryLabel'
+import { EnterItem } from '@/components/ui/EnterItem'
+import { ArrowLeftIcon, PaperclipIcon } from '@/components/ui/icons'
 import { Loading } from '@/components/ui/Loading'
 import { Markdown } from '@/components/ui/Markdown'
 import { QueryState } from '@/components/ui/QueryState'
-import { pageBarClass, pageTitleClass } from '@/components/ui/styles'
+import { boxClass, pageBarClass, pageTitleClass } from '@/components/ui/styles'
 import {
   CommentComposer,
   CommentItem,
@@ -83,40 +85,27 @@ export function PostPage() {
             const placeholder = placeholderOf(data.status)
             const nickname = data.author?.nickname
             return (
-              <article className="flex flex-col border border-border bg-card shadow-2">
-                <div
-                  className={cn(
-                    'flex items-center gap-2.5 border-b border-border px-3.5 py-3 text-cat-foreground',
-                    category ? categoryTone(category.slug) : 'bg-cat-5',
-                  )}
-                >
+              <article className={boxClass}>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-[5px] border-b border-border bg-muted px-4 py-3 text-[13px]">
                   <AuthorLink author={data.author} tabIndex={-1} aria-hidden="true">
                     <Avatar
                       nickname={nickname}
                       avatarUrl={data.author?.avatarUrl}
-                      className="size-9 border border-cat-foreground bg-cat-surface text-base font-semibold"
+                      className="size-8 text-sm"
                     />
                   </AuthorLink>
-                  <div className="min-w-0 flex-1 leading-tight">
-                    <div className="truncate font-mono text-sm font-bold">
-                      <AuthorLink author={data.author}>@{nickname ?? 'usuário removido'}</AuthorLink>
-                    </div>
-                    <div className="font-mono text-xs">
-                      {relativeTime(data.createdAt)}
-                      {data.editedAt && ' · editado'}
-                    </div>
-                  </div>
-                  {category && (
-                    <span className="border border-cat-foreground bg-cat-surface px-2 py-0.5 font-mono text-xs font-bold tracking-wide uppercase">
-                      {category.name}
-                    </span>
-                  )}
+                  <AuthorLink author={data.author} className="truncate font-semibold">
+                    @{nickname ?? 'usuário removido'}
+                  </AuthorLink>
+                  <span className="text-muted-foreground">
+                    {relativeTime(data.createdAt)}
+                    {data.editedAt && ' · editado'}
+                  </span>
+                  {category && <CategoryLabel name={category.name} tone={categoryTone(category.slug)} />}
                 </div>
-                <div className="flex flex-col gap-3 px-3.5 py-4">
+                <div className="flex flex-col gap-3 p-4">
                   {placeholder ? (
-                    <p className="font-mono text-[13px] font-bold text-muted-foreground line-through">
-                      {placeholder}
-                    </p>
+                    <p className="text-sm text-muted-foreground italic">{placeholder}</p>
                   ) : editing ? (
                     <PostEditor
                       id={data.id}
@@ -126,23 +115,26 @@ export function PostPage() {
                     />
                   ) : (
                     <>
-                      <h2 className="text-[27px] leading-tight font-semibold tracking-tight">{data.title}</h2>
-                      <div className="text-base leading-normal font-medium">
+                      <h2 className="text-2xl leading-tight font-semibold text-pretty wrap-anywhere">
+                        {data.title}
+                      </h2>
+                      <div className="max-w-[75ch] text-[15px]">
                         <Markdown>{data.body ?? ''}</Markdown>
                       </div>
                     </>
                   )}
                 </div>
                 {data.attachments.length > 0 && (
-                  <ul className="flex flex-col gap-2 px-3.5 pb-3.5">
+                  <ul className="flex flex-col gap-1 px-4 pb-3">
                     {data.attachments.map((file) => (
                       <li key={file.id}>
                         <a
                           href={file.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-11 items-center gap-2 font-mono text-sm font-bold"
+                          className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-medium wrap-anywhere text-accent underline-offset-2 hover:underline dense:min-h-8"
                         >
+                          <PaperclipIcon />
                           {file.fileName}{' '}
                           <span className="font-normal text-muted-foreground">({formatSize(file.size)})</span>
                         </a>
@@ -151,7 +143,7 @@ export function PostPage() {
                   </ul>
                 )}
                 {(!placeholder || data.status === 'ACTIVE') && (
-                  <div className="flex items-center px-3.5 pb-3.5">
+                  <div className="flex items-center px-4 pb-4">
                     {!placeholder && (
                       <VoteBox kind="post" id={data.id} score={data.score} myVote={data.myVote} />
                     )}
@@ -173,13 +165,10 @@ export function PostPage() {
         {post.data && (
           <section aria-labelledby="comments-heading" className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2.5">
-              <h2
-                id="comments-heading"
-                className="border-b-2 border-primary text-xl font-semibold tracking-tight"
-              >
+              <h2 id="comments-heading" className="text-base font-semibold">
                 {commentsLabel(post.data.commentCount)}
               </h2>
-              <span className="font-mono text-xs font-bold tracking-wide uppercase">antigos primeiro</span>
+              <span className="text-[13px] text-muted-foreground">antigos primeiro</span>
             </div>
             <QueryState
               query={comments}
@@ -190,28 +179,26 @@ export function PostPage() {
                 <>
                   <div className="flex flex-col gap-4">
                     {flatten(uniqueById(data.pages.flatMap((page) => page.items))).map((comment) => (
-                      <CommentItem
-                        key={comment.id}
-                        comment={comment}
-                        postAuthorId={post.data?.author?.id}
-                        viewerId={me?.id}
-                        viewerRoles={me?.roles}
-                        onReply={
-                          canComment
-                            ? (target) => {
-                                setReplyTo(target)
-                                composerRef.current?.focus()
-                              }
-                            : undefined
-                        }
-                      />
+                      <EnterItem key={comment.id}>
+                        <CommentItem
+                          comment={comment}
+                          postAuthorId={post.data?.author?.id}
+                          viewerId={me?.id}
+                          viewerRoles={me?.roles}
+                          onReply={
+                            canComment
+                              ? (target) => {
+                                  setReplyTo(target)
+                                  composerRef.current?.focus()
+                                }
+                              : undefined
+                          }
+                        />
+                      </EnterItem>
                     ))}
                   </div>
                   {isFetchNextPageError && (
-                    <div
-                      role="alert"
-                      className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2"
-                    >
+                    <div role="alert" className={cn(boxClass, 'flex flex-col gap-3 p-4 text-sm')}>
                       <p>Não foi possível carregar mais comentários.</p>
                       <Button className="self-start" onClick={() => void fetchNextPage()}>
                         Tentar novamente

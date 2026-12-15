@@ -131,8 +131,8 @@ test('criterion 22 - the menu button opens "Editar" and "Apagar" and Escape clos
   expect(screen.getByRole('menuitem', { name: 'Editar' })).toBeTruthy()
   expect(screen.getByRole('menuitem', { name: 'Apagar' })).toBeTruthy()
   await userEvent.keyboard('{Escape}')
-  expect(screen.queryByRole('menu')).toBeNull()
   expect(document.activeElement).toBe(menuButton())
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 })
 
 test('criterion 22 - a comment of someone else has no menu button', () => {
@@ -222,11 +222,13 @@ test('criterion 25 - "Apagar" asks first; "Cancelar" and Escape send nothing', a
   await userEvent.click(screen.getByRole('menuitem', { name: 'Apagar' }))
   expect(screen.getByRole('dialog', { name: 'Apagar este comentário?' })).toBeTruthy()
   await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
-  expect(screen.queryByRole('dialog')).toBeNull()
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(menuButton())
   await userEvent.click(menuButton())
   await userEvent.click(screen.getByRole('menuitem', { name: 'Apagar' }))
-  fireEvent(screen.getByRole('dialog'), new Event('close'))
-  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(menuButton())
   expect(calls.deleteComment).not.toHaveBeenCalled()
 })
 

@@ -1,18 +1,17 @@
 import { type Control, useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
+import { fieldClass, fieldErrorClass } from '@/components/ui/styles'
+import { cn } from '@/lib/cn'
 import { type CommentValues, commentResolver, type PostValues, postResolver } from './editForms'
 import { canSaveComment, changesOfPost } from './editRules'
 import { useEdits } from './edits'
 
-const FIELD = 'border-2 border-foreground bg-background px-3 py-2.5 text-[15px] font-medium text-foreground'
+const FIELD = cn(fieldClass, 'py-2')
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null
   return (
-    <p
-      role="alert"
-      className="border border-border bg-highlight px-3 py-2 font-mono text-[13px] font-bold text-highlight-foreground"
-    >
+    <p role="alert" className={fieldErrorClass}>
       {message}
     </p>
   )
@@ -28,7 +27,7 @@ function Actions({
   onCancel: () => void
 }) {
   return (
-    <div className="flex gap-2.5">
+    <div className="flex gap-2">
       <Button type="submit" variant="primary" disabled={!canSave || pending}>
         Salvar
       </Button>
@@ -99,14 +98,14 @@ export function PostEditor({
 
   return (
     <form noValidate className="flex flex-col gap-3" onSubmit={handleSubmit(save)}>
-      <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+      <label className="flex flex-col gap-2 text-sm font-semibold">
         Título
-        <input {...register('title')} className={FIELD} />
+        <input {...register('title')} className={cn(FIELD, 'font-normal')} />
       </label>
       <FieldError message={formState.errors.title?.message} />
-      <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+      <label className="flex flex-col gap-2 text-sm font-semibold">
         Texto
-        <textarea rows={8} {...register('body')} className={FIELD} />
+        <textarea rows={8} {...register('body')} className={cn(FIELD, 'font-normal')} />
       </label>
       <FieldError message={formState.errors.body?.message} />
       <PostActions control={control} original={original} pending={edits.pending} onCancel={onDone} />
