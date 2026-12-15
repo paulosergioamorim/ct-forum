@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-15 - user: "Aprovado, pode começar a implementar o plano todo"
 **Settled mid-build:** none
-**Review:** not sent
+**Review:** sent at 87a8fa5
 **Fix pass:** not done
 
 ## Problem
@@ -40,7 +40,7 @@ flowchart LR
 | --- | --- |
 | domain | none; the same screens, routes, roles and sentences |
 | stored data | nothing to migrate; the theme choice in `features/theme` keeps its key |
-| readers | every screen and the Keycloak login page show the new look; `tokens.test.ts` and `structure.test.ts` change with the tokens and fonts they assert |
+| readers | every screen and the Keycloak login page show the new look; `tokens.test.ts` changes with the tokens and fonts it asserts |
 
 Data: none - presentation only, the API and its `openapi.json` do not change.
 
@@ -54,7 +54,7 @@ None - nothing consumed outside (no route, no request, no response changes).
 | --- | --- | --- |
 | 1. New dependency | `"motion": "^15.0.2"`, imported only as `motion/react` (15.0.3 was 13 minutes old at install, under the age pnpm asks of a release) | `react-spring` 10: physics API with no layout or exit animation, heavier to write; `@formkit/auto-animate` 0.11: one line per list but no control of exit, layout or reduced motion; CSS only: cannot animate an item leaving the DOM or a layout change |
 
-- Tokens keep the shadcn names (`--background`, `--card`, `--primary`, ...), so `bg-card` and friends keep working; `--highlight` and `--cat-*` go away with the screens that used them
+- Tokens keep the shadcn names (`--background`, `--card`, `--primary`, ...), so `bg-card` and friends keep working; `--highlight` goes away with the screens that used it, and `--cat-*` become the tints of the category labels
 - Nothing else in this change is hard to reverse
 
 ## Criteria
