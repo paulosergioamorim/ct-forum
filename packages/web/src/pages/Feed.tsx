@@ -5,7 +5,7 @@ import { FilterRow, Tabs } from '@/components/ui/ChoiceBar'
 import { EnterItem } from '@/components/ui/EnterItem'
 import { Loading } from '@/components/ui/Loading'
 import { QueryState } from '@/components/ui/QueryState'
-import { boxClass } from '@/components/ui/styles'
+import { boxClass, listClass } from '@/components/ui/styles'
 import { categoryOfSlug, FEED_SORTS, PostCard, SORT_LABELS, useFeed } from '@/features/feed'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
@@ -58,7 +58,7 @@ export function Feed() {
         >
           {(data) => (
             <>
-              <div key={`${category?.id}-${sort}`} className={cn(boxClass, 'divide-y divide-border')}>
+              <div key={`${category?.id}-${sort}`} className={listClass}>
                 {data.pages.flatMap((page) =>
                   page.items.map((post, index) => (
                     <EnterItem key={post.id} index={index}>
