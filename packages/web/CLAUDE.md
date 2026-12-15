@@ -1,6 +1,6 @@
 # CLAUDE.md (packages/web)
 
-Web-only guidance: React 19 + Vite SPA (stack and its limits in AD-067, design source in AD-068). The monorepo context is in the root `CLAUDE.md` and the local stack in `packages/infra/CLAUDE.md`.
+Web-only guidance: React 19 + Vite SPA (stack and its limits in AD-067, design source in AD-068, its look in AD-102). The monorepo context is in the root `CLAUDE.md` and the local stack in `packages/infra/CLAUDE.md`.
 
 ## Commands
 
@@ -35,6 +35,8 @@ Typed and validated in `src/lib/env.ts` (zod/mini); read variables only through 
 - **A screen tells the user an outcome only through `notify` of `src/lib/notify.ts`** (AD-082): `notify.success(sentence)` or `notify.error(sentence)`, shown by the one `Toaster` in `AppShell`. Never import `sonner` or call `toast` elsewhere (a test fails on it). Every refusal of the server and every action that finishes is a toast; only a sentence about one input stays under that input, and the load error of a screen stays in place (`QueryState`).
 - Rules that change an outcome (access by role, token renewal, what Markdown may link) live in plain modules (in the feature that owns the domain, or `src/lib` when shared), tested without a browser; components only call them.
 - No colour literals in `.tsx`; use the theme tokens.
+- **The look is GitHub's** (AD-102). A box, a list, a field, a chip, a badge, the title bar of a screen take their classes from `src/components/ui/styles.ts`; a row of tabs or filters is `Tabs` or `FilterRow` (`ChoiceBar.tsx`); a dialog is `Modal`. `dense:` is the size of a control for a mouse from 768 px; without it a control keeps 44 px.
+- **Movement comes from `motion/react`, with the timings of `src/lib/motion.ts`**, never an effect. What leaves the page animates inside an `AnimatePresence`, so it stays in the DOM for a moment: a test waits for it to go (`waitFor`), and the focus goes back to the opener of a `Modal` in `onExitComplete`, because the page is inert until then. `AppShell` sets `reducedMotion="user"` for all of it.
 - Read roles only from `getMe`, never from token claims.
 - Pages are loaded on demand: a route uses `lazy: () => import(...)`, never a static import of a page (layouts like `AppShell` and guards may be static).
 - **A feature that touches screens, forms or anything visual is validated by a subagent using the Playwright MCP before it is called delivered.** After the last build commit, with the stack up (compose, API, `pnpm dev`), start a fresh subagent (never the author) and give it the criteria of the feature and the captures it binds, with the app's URL and the dev users (`student`, `moderator`, `admin`, password = username). It uses the Playwright MCP tools (not unit tests, not a script of yours) to do what each criterion says as a user would, at each capture's size, and reports pass or fail per criterion with evidence. Fix what fails and have it check again; its report goes in the feature's `review.md`. If the Playwright MCP is not available in the session, say so and ask the user; do not replace it silently with another tool.
