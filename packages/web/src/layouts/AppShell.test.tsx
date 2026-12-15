@@ -6,14 +6,18 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { notify } from '@/lib/notify'
 import { AppShell } from './AppShell'
 
-const me = vi.hoisted(() => ({ nickname: 'student', roles: ['STUDENT'] }))
-vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => ({ data: me }) }))
+const { me, getMe } = vi.hoisted(() => {
+  const me = { nickname: 'student', roles: ['STUDENT'] }
+  return { me, getMe: { data: me as typeof me | undefined } }
+})
+vi.mock('@/api/generated/hooks/useGetMe', () => ({ useGetMe: () => getMe }))
 vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({
   useGetUnreadNotificationCount: () => ({ data: { count: 3 } }),
 }))
 
 beforeEach(() => {
   me.roles = ['STUDENT']
+  getMe.data = me
 })
 
 function renderAt(path: string) {
@@ -62,10 +66,11 @@ test('the destination of the route is the current one', () => {
 
 test('the header shows the mark, the theme button, the notifications with their count and the nickname', () => {
   renderAt('/')
-  expect(screen.getByText('CT')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Alternar tema claro e escuro' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Notificações, 3 não lidas' })).toBeTruthy()
-  expect(screen.getByText('@student')).toBeTruthy()
+  const header = within(screen.getByRole('banner'))
+  expect(header.getByText('CT')).toBeTruthy()
+  expect(header.getByRole('button', { name: 'Alternar tema claro e escuro' })).toBeTruthy()
+  expect(header.getByRole('link', { name: 'Notificações, 3 não lidas' })).toBeTruthy()
+  expect(header.getByText('@student')).toBeTruthy()
 })
 
 test('axe finds no critical or serious violation (contrast is checked in the browser)', async () => {
@@ -90,12 +95,12 @@ test('post screen (F3) - a route with handle.ownChrome hides the shell header an
     { initialEntries: ['/own'] },
   )
   const { container, unmount } = render(<RouterProvider router={router} />)
-  expect(container.querySelector('header')?.className).toContain('max-lg:hidden')
-  expect(container.querySelector('nav')?.className).toContain('max-lg:hidden')
+  expect(container.querySelector('header')?.className).toContain('max-md:hidden')
+  expect(container.querySelector('nav')?.className).toContain('max-md:hidden')
   unmount()
   const { container: other } = renderAt('/')
-  expect(other.querySelector('header')?.className).not.toContain('max-lg:hidden')
-  expect(other.querySelector('nav')?.className).not.toContain('max-lg:hidden')
+  expect(other.querySelector('header')?.className).not.toContain('max-md:hidden')
+  expect(other.querySelector('nav')?.className).not.toContain('max-md:hidden')
 })
 
 test('search screen - a route with handle.ownHeader hides only the shell header on a phone, the tab bar stays', () => {
@@ -109,8 +114,8 @@ test('search screen - a route with handle.ownHeader hides only the shell header 
     { initialEntries: ['/own'] },
   )
   const { container } = render(<RouterProvider router={router} />)
-  expect(container.querySelector('header')?.className).toContain('max-lg:hidden')
-  expect(container.querySelector('nav')?.className).not.toContain('max-lg:hidden')
+  expect(container.querySelector('header')?.className).toContain('max-md:hidden')
+  expect(container.querySelector('nav')?.className).not.toContain('max-md:hidden')
 })
 
 test('criterion 6 - notify.success and notify.error show a toast with the sentence on any route', async () => {
@@ -155,16 +160,34 @@ test('criterion 6 - the "X" of a toast closes it', async () => {
   await waitFor(() => expect(screen.queryByText('Falhou de novo')).toBeNull())
 })
 
-test('AD-083 - the content is capped at 72ch only from lg, so the sticky bars reach the edge on a tablet', () => {
+test('AD-083, AD-102 - the content is capped only from md, so the sticky bars reach the edge on a phone', () => {
   const { container } = renderAt('/')
   const classes = container.querySelector('main > div')?.className.split(' ') ?? []
-  expect(classes).toContain('lg:max-w-[72ch]')
-  expect(classes).not.toContain('max-w-[72ch]')
+  expect(classes).toContain('md:max-w-[56rem]')
+  expect(classes.filter((name) => name.startsWith('max-w-'))).toEqual([])
 })
 
 test('the scroll root is positioned, so a sr-only (absolute) child cannot make the document scroll', () => {
   const { container } = renderAt('/')
-  expect(container.querySelector('main')?.className.split(' ')).toContain('relative')
+  expect(container.querySelector('[data-scroll-root]')?.className.split(' ')).toContain('relative')
+})
+
+const sideColumn = () => screen.getByRole('complementary', { name: 'Painel lateral' })
+
+test('criteria 2 and 7 - the right column shows the card of the viewer, from 1280 px only', () => {
+  renderAt('/')
+  expect(sideColumn().className.split(' ')).toEqual(expect.arrayContaining(['hidden', 'xl:block']))
+  expect(
+    within(sideColumn())
+      .getByRole('link', { name: /@student/ })
+      .getAttribute('href'),
+  ).toBe('/profile')
+})
+
+test('criterion 9 - with no answer of getMe the right column is empty', () => {
+  getMe.data = undefined
+  renderAt('/')
+  expect(sideColumn().textContent).toBe('')
 })
 
 test('the Perfil destination shows the initial of the user, and no photo without one', () => {

@@ -221,7 +221,7 @@ test.each(AREA.slice(1))('web-admin criterion 6 - the back arrow of %s goes to /
   const back = await screen.findByRole('link', { name: 'Voltar' })
   // shown on a phone, hidden only from lg
   expect(back.className.split(' ')).not.toContain('hidden')
-  expect(back.className.split(' ')).toContain('lg:hidden')
+  expect(back.className.split(' ')).toContain('md:hidden')
   await userEvent.click(back)
   await waitFor(() => expect(router.state.location.pathname).toBe('/admin'))
 })

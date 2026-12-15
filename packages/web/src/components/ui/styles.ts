@@ -1,0 +1,22 @@
+/** The bordered box every card, list and panel is drawn in. */
+export const boxClass = 'rounded-md border border-border bg-card'
+
+/** The grey title bar of a box. */
+export const boxTitleClass = 'rounded-t-md border-b border-border bg-muted px-4 py-3 text-sm font-semibold'
+
+/** An input or a textarea; 16 px on a phone, or iOS zooms into the field. */
+export const fieldClass =
+  'rounded-md border border-input bg-background px-3 text-base text-foreground placeholder:text-muted-foreground dense:text-sm'
+
+/** The sentence of a refused field, under it. */
+export const fieldErrorClass = 'text-[13px] font-medium text-destructive'
+
+/** A word about the state of something, in a pill. */
+export const badgeClass =
+  'inline-flex flex-none items-center rounded-full border px-2 text-xs leading-5 font-medium whitespace-nowrap'
+
+/** The title row of a screen: the top bar of the app on a phone, a plain heading from 768 px. */
+export const pageBarClass =
+  'sticky top-0 z-20 -mx-4 -mt-4 flex items-center gap-2 border-b border-border bg-muted px-4 py-2.5 md:static md:m-0 md:border-0 md:bg-transparent md:p-0'
+
+export const pageTitleClass = 'flex-1 text-xl font-semibold'

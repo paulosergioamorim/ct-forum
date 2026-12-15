@@ -11,6 +11,7 @@ import { ArrowLeftIcon } from '@/components/ui/icons'
 import { Loading } from '@/components/ui/Loading'
 import { Markdown } from '@/components/ui/Markdown'
 import { QueryState } from '@/components/ui/QueryState'
+import { pageBarClass, pageTitleClass } from '@/components/ui/styles'
 import {
   CommentComposer,
   CommentItem,
@@ -54,7 +55,7 @@ export function PostPage() {
     <>
       <title>Post · Fórum</title>
       <div className="flex flex-1 flex-col gap-5">
-        <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2.5 border-b border-border bg-card px-4 py-3 lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
+        <div className={pageBarClass}>
           <Link
             to={{ pathname: '/', search: state?.from ?? '' }}
             aria-label="Voltar ao feed"
@@ -62,8 +63,8 @@ export function PostPage() {
           >
             <ArrowLeftIcon />
           </Link>
-          <h1 className="flex-1 text-[22px] font-semibold tracking-tight">Post</h1>
-          <div className="lg:hidden">
+          <h1 className={pageTitleClass}>Post</h1>
+          <div className="md:hidden">
             <ThemeToggle />
           </div>
           {post.data?.status === 'ACTIVE' && me && post.data.author?.id === me.id && (

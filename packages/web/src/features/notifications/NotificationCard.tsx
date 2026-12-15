@@ -14,7 +14,7 @@ const ICON_BAND: Record<CardKind, string> = {
   removed: 'bg-forbidden',
 }
 
-const ICONS: Record<CardKind, () => ReactNode> = {
+const ICONS: Record<CardKind, (props: { size?: number }) => ReactNode> = {
   reply: CommentIcon,
   mention: MentionIcon,
   removed: BlockIcon,

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { CloseIcon, PlusIcon } from '@/components/ui/icons'
 import { QueryState } from '@/components/ui/QueryState'
+import { pageBarClass, pageTitleClass } from '@/components/ui/styles'
 import {
   ACCEPTED_TYPES,
   admit,
@@ -90,12 +91,12 @@ function Counter({
 
 function Header({ onClose }: { onClose: () => void }) {
   return (
-    <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2.5 border-b border-border bg-card px-4 py-3 lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
+    <div className={pageBarClass}>
       <Button size="icon" aria-label="Fechar e voltar ao feed" onClick={onClose}>
         <CloseIcon />
       </Button>
-      <h1 className="flex-1 text-[22px] font-semibold tracking-tight">Novo post</h1>
-      <div className="lg:hidden">
+      <h1 className={pageTitleClass}>Novo post</h1>
+      <div className="md:hidden">
         <ThemeToggle />
       </div>
     </div>
@@ -351,7 +352,7 @@ function Form() {
         <p className="font-mono text-xs leading-snug text-muted-foreground">{LOCATION_NOTICE}</p>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 lg:-mx-6 lg:-mb-6">
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 md:-mx-6 md:-mb-6">
         <div className="flex items-center gap-2.5">
           <Button className="h-13 px-4" onClick={close}>
             Cancelar

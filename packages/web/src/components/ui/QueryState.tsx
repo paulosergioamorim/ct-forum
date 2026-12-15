@@ -1,7 +1,9 @@
 import type { ComponentType, ReactNode } from 'react'
+import { cn } from '@/lib/cn'
 import { toProblem } from '@/lib/problem'
 import { Button } from './button'
 import { Loading } from './Loading'
+import { boxClass } from './styles'
 
 type Query<T> = { data: T | undefined; error: unknown; isPending: boolean; refetch: () => unknown }
 
@@ -30,7 +32,7 @@ export function QueryState<T>({
   if (query.error) {
     return (
       <Frame>
-        <div role="alert" className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2">
+        <div role="alert" className={cn(boxClass, 'flex flex-col gap-3 p-4 text-sm')}>
           <p>{errorMessage(query.error)}</p>
           <Button className="self-start" onClick={() => void query.refetch()}>
             Tentar novamente
@@ -48,9 +50,7 @@ export function QueryState<T>({
   }
   if (isEmpty?.(query.data)) {
     return (
-      <div className="border border-dashed border-foreground bg-card px-4 py-8 text-center font-mono text-[15px] font-bold">
-        {emptyMessage}
-      </div>
+      <div className={cn(boxClass, 'px-4 py-12 text-center text-base font-semibold')}>{emptyMessage}</div>
     )
   }
   return <>{children(query.data)}</>

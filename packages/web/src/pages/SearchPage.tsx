@@ -6,6 +6,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { ArrowLeftIcon } from '@/components/ui/icons'
 import { Loading } from '@/components/ui/Loading'
 import { QueryState } from '@/components/ui/QueryState'
+import { pageBarClass } from '@/components/ui/styles'
 import { categoryOfSlug } from '@/features/feed'
 import {
   INVALID_LENGTH_SENTENCE,
@@ -41,12 +42,12 @@ export function SearchPage() {
     <>
       <title>Buscar · Fórum</title>
       <div className="flex flex-1 flex-col gap-4.5">
-        <search className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2.5 border-b border-border bg-card px-4 py-3 lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
+        <search className={pageBarClass}>
           <form onSubmit={submit} className="contents">
             <Link
               to="/"
               aria-label="Voltar ao feed"
-              className={cn(buttonVariants({ size: 'icon' }), 'no-underline lg:hidden')}
+              className={cn(buttonVariants({ size: 'icon' }), 'no-underline md:hidden')}
             >
               <ArrowLeftIcon />
             </Link>
@@ -61,12 +62,12 @@ export function SearchPage() {
               placeholder="Buscar posts…"
               className={fieldClass}
             />
-            <div className="lg:hidden">
+            <div className="md:hidden">
               <ThemeToggle />
             </div>
           </form>
         </search>
-        <fieldset className="m-0 -mx-4 flex min-w-0 gap-2.5 overflow-x-auto border-0 px-4 pt-0 pb-1.5 lg:mx-0 lg:px-0">
+        <fieldset className="m-0 -mx-4 flex min-w-0 gap-2.5 overflow-x-auto border-0 px-4 pt-0 pb-1.5 md:mx-0 md:px-0">
           <legend className="sr-only">Categorias</legend>
           {[{ slug: null, name: 'Todas' }, ...categories].map((item) => {
             const on = (item.slug ?? null) === (category?.slug ?? null)

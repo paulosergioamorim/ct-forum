@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ThemeToggle } from '@/features/theme'
+import { Brand } from './Brand'
 
-/** A page without the navigation: the header of the prototype's 404/403 screens (logo to the feed, theme). */
+/** A page without the navigation: the 404 and 403 screens and the deleted account (logo to the feed, theme). */
 export function StandalonePage({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center gap-2.5 border-b border-border bg-card px-4 pt-3.5 pb-3">
-        <Link to="/" className="flex flex-1 items-center gap-2.5">
-          <span className="flex size-11 items-center justify-center border border-border bg-primary text-lg font-semibold tracking-tight text-primary-foreground shadow-1">
-            CT
-          </span>
-          <span className="text-[26px] font-semibold tracking-tight">Fórum</span>
-        </Link>
+      <header className="flex h-15 items-center gap-2 border-b border-border bg-muted px-4">
+        <div className="flex flex-1">
+          <Link to="/" className="rounded-md no-underline">
+            <Brand />
+          </Link>
+        </div>
         <ThemeToggle />
       </header>
-      <main className="w-full max-w-[72ch] flex-1 p-4 lg:p-6">{children}</main>
+      <main className="mx-auto w-full max-w-[36rem] flex-1 p-4 md:py-12">{children}</main>
     </div>
   )
 }
