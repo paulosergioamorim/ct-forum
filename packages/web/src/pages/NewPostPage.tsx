@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { AnimatePresence } from 'motion/react'
 import { useRef, useState } from 'react'
 import { type Control, useForm, useWatch } from 'react-hook-form'
 import { useNavigate } from 'react-router'
@@ -7,9 +8,18 @@ import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { EnterItem } from '@/components/ui/EnterItem'
 import { CloseIcon, PlusIcon } from '@/components/ui/icons'
 import { QueryState } from '@/components/ui/QueryState'
-import { pageBarClass, pageTitleClass } from '@/components/ui/styles'
+import {
+  badgeClass,
+  boxClass,
+  chipClass,
+  fieldClass,
+  fieldErrorClass,
+  pageBarClass,
+  pageTitleClass,
+} from '@/components/ui/styles'
 import {
   ACCEPTED_TYPES,
   admit,
@@ -38,11 +48,6 @@ import { notify } from '@/lib/notify'
 const POSTS = [{ url: '/api/v1/posts' }]
 const CATEGORY_POSTS = [{ url: '/api/v1/categories/:categoryId/posts' }]
 
-const fieldClass =
-  'border-2 border-foreground bg-card px-3.5 text-foreground shadow-1 placeholder:text-muted-foreground'
-const alertClass =
-  'border border-border bg-forbidden px-2.5 py-1.5 font-mono text-[13px] font-bold text-foreground'
-
 type FileRow = {
   key: number
   name: string
@@ -56,9 +61,9 @@ type FileRow = {
 }
 
 const badgeTone: Record<RowState, string> = {
-  ready: 'bg-cat-5',
-  uploading: 'bg-highlight',
-  error: 'bg-forbidden',
+  ready: 'border-success text-success',
+  uploading: 'border-border text-muted-foreground',
+  error: 'border-destructive text-destructive',
 }
 
 /** The Create post screen: the form; a 201 goes to the post with the toast "Publicado" (AD-082). */
@@ -83,7 +88,7 @@ function Counter({
 }) {
   const value = useWatch({ control, name })
   return (
-    <span className="font-mono text-xs text-muted-foreground">
+    <span className="text-xs text-muted-foreground tabular-nums">
       {(value ?? '').length}/{max}
     </span>
   )
@@ -92,7 +97,7 @@ function Counter({
 function Header({ onClose }: { onClose: () => void }) {
   return (
     <div className={pageBarClass}>
-      <Button size="icon" aria-label="Fechar e voltar ao feed" onClick={onClose}>
+      <Button size="icon" variant="ghost" aria-label="Fechar e voltar ao feed" onClick={onClose}>
         <CloseIcon />
       </Button>
       <h1 className={pageTitleClass}>Novo post</h1>
@@ -194,10 +199,10 @@ function Form() {
       <Header onClose={close} />
 
       <fieldset className="flex flex-col gap-2.5 border-0 p-0">
-        <legend className="mb-2.5 p-0 text-[13px] font-semibold">1. Categoria</legend>
+        <legend className="mb-2 p-0 text-sm font-semibold">1. Categoria</legend>
         <QueryState query={categories}>
           {(list) => (
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2">
               {list.map((category) => {
                 const on = category.id === categoryId
                 return (
@@ -209,10 +214,7 @@ function Form() {
                     onClick={() =>
                       setValue('categoryId', category.id, { shouldValidate: formState.isSubmitted })
                     }
-                    className={cn(
-                      'min-h-11 cursor-pointer border-2 border-foreground px-3.5 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-40',
-                      on ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground shadow-1',
-                    )}
+                    className={chipClass(on)}
                   >
                     {category.name}
                   </button>
@@ -222,7 +224,7 @@ function Form() {
           )}
         </QueryState>
         {errors.categoryId && (
-          <p role="alert" className={alertClass}>
+          <p role="alert" className={fieldErrorClass}>
             {errors.categoryId.message}
           </p>
         )}
@@ -230,7 +232,7 @@ function Form() {
 
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
-          <label htmlFor="titulo" className="text-[13px] font-semibold">
+          <label htmlFor="titulo" className="text-sm font-semibold">
             2. Título
           </label>
           <Counter control={control} name="title" max={TITLE_MAX} />
@@ -240,10 +242,10 @@ function Form() {
           type="text"
           {...register('title')}
           placeholder="Resuma em uma frase"
-          className={cn(fieldClass, 'h-13 text-lg font-semibold')}
+          className={cn(fieldClass, 'h-11 dense:h-9')}
         />
         {errors.title && (
-          <p role="alert" className={alertClass}>
+          <p role="alert" className={fieldErrorClass}>
             {errors.title.message}
           </p>
         )}
@@ -251,24 +253,24 @@ function Form() {
 
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
-          <label htmlFor="texto" className="text-[13px] font-semibold">
+          <label htmlFor="texto" className="text-sm font-semibold">
             3. Texto <span className="font-normal">(opcional)</span>
           </label>
           <Counter control={control} name="body" max={BODY_MAX} />
         </div>
         <textarea
           id="texto"
-          rows={6}
+          rows={8}
           {...register('body')}
           placeholder="Escreva em Markdown…"
-          className={cn(fieldClass, 'resize-none py-3 text-base leading-snug font-medium')}
+          className={cn(fieldClass, 'min-h-40 resize-y py-2')}
         />
         {errors.body && (
-          <p role="alert" className={alertClass}>
+          <p role="alert" className={fieldErrorClass}>
             {errors.body.message}
           </p>
         )}
-        <p className="font-mono text-xs leading-snug text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           Markdown: **negrito**, listas, tabelas e código. Sem HTML, sem imagens no texto (use anexos) e links
           só com http, https ou mailto.
         </p>
@@ -276,54 +278,54 @@ function Form() {
 
       <div className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between">
-          <span className="font-mono text-[13px] font-bold">
+          <span className="text-sm font-semibold">
             4. Anexos <span className="font-normal">(opcional)</span>
           </span>
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {files.length}/{MAX_FILES} · 1 vídeo no máximo
           </span>
         </div>
-        {files.map((row) => (
-          <div key={row.key} className="flex flex-col border border-border bg-card">
-            <div className="flex items-center gap-2.5 py-2 pr-2 pl-3">
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate font-mono text-sm font-bold">{row.name}</div>
-                <div className="font-mono text-xs text-muted-foreground">{formatFileSize(row.size)}</div>
+        <AnimatePresence>
+          {files.map((row) => (
+            <EnterItem key={row.key} className={cn(boxClass, 'flex flex-col')}>
+              <div className="flex items-center gap-2 py-2 pr-2 pl-3">
+                <div className="min-w-0 flex-1 text-sm">
+                  <div className="truncate font-medium">{row.name}</div>
+                  <div className="text-xs text-muted-foreground">{formatFileSize(row.size)}</div>
+                </div>
+                <span className={cn(badgeClass, badgeTone[row.state])}>{badgeOf(row)}</span>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Remover ${row.name}`}
+                  onClick={() => removeFile(row)}
+                >
+                  <CloseIcon />
+                </Button>
               </div>
-              <span
-                className={cn(
-                  'border border-foreground px-2 py-0.5 font-mono text-xs font-bold tracking-wide text-cat-foreground uppercase',
-                  badgeTone[row.state],
-                )}
-              >
-                {badgeOf(row)}
-              </span>
-              <Button size="icon" aria-label={`Remover ${row.name}`} onClick={() => removeFile(row)}>
-                <CloseIcon />
-              </Button>
-            </div>
-            {row.state === 'uploading' && (
-              <div
-                role="progressbar"
-                aria-label={`Envio de ${row.name}`}
-                aria-valuenow={row.pct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="h-3 border-t border-border bg-background"
-              >
-                <div className="h-full bg-primary" style={{ width: `${row.pct}%` }} />
-              </div>
-            )}
-            {row.state === 'error' && (
-              <p
-                role="alert"
-                className="border-t border-border bg-forbidden px-3 py-2 font-mono text-xs font-bold text-cat-foreground"
-              >
-                {row.error}
-              </p>
-            )}
-          </div>
-        ))}
+              {row.state === 'uploading' && (
+                <div
+                  role="progressbar"
+                  aria-label={`Envio de ${row.name}`}
+                  aria-valuenow={row.pct}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  className="mx-3 mb-3 h-1.5 overflow-hidden rounded-full bg-border"
+                >
+                  <div
+                    className="h-full origin-left rounded-full bg-primary transition-transform duration-200"
+                    style={{ transform: `scaleX(${row.pct / 100})` }}
+                  />
+                </div>
+              )}
+              {row.state === 'error' && (
+                <p role="alert" className={cn(fieldErrorClass, 'px-3 pb-3')}>
+                  {row.error}
+                </p>
+              )}
+            </EnterItem>
+          ))}
+        </AnimatePresence>
         <input
           ref={picker}
           type="file"
@@ -337,46 +339,44 @@ function Form() {
           }}
         />
         <Button
-          className="h-12 border-dashed bg-transparent shadow-none"
+          className="border-dashed bg-transparent"
           disabled={full}
           onClick={() => picker.current?.click()}
         >
-          {!full && <PlusIcon />}
+          {!full && <PlusIcon size={16} />}
           {full ? 'Limite de 5 anexos atingido' : 'Adicionar arquivo'}
         </Button>
         {videoMessage && (
-          <p role="alert" className="font-mono text-xs font-bold text-destructive">
+          <p role="alert" className={fieldErrorClass}>
             {ONE_VIDEO_MESSAGE}
           </p>
         )}
-        <p className="font-mono text-xs leading-snug text-muted-foreground">{LOCATION_NOTICE}</p>
+        <p className="text-[13px] text-muted-foreground">{LOCATION_NOTICE}</p>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 md:-mx-6 md:-mb-6">
-        <div className="flex items-center gap-2.5">
-          <Button className="h-13 px-4" onClick={close}>
-            Cancelar
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            className="h-13 flex-1"
-            disabled={create.isPending || uploading}
-          >
-            Publicar
-          </Button>
-        </div>
+      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex gap-2 border-t border-border bg-background px-4 py-3 md:mx-0 md:-mb-6 md:justify-end md:px-0 md:py-4">
+        <Button onClick={close}>Cancelar</Button>
+        <Button
+          type="submit"
+          variant="primary"
+          className="max-md:flex-1"
+          disabled={create.isPending || uploading}
+        >
+          Publicar
+        </Button>
       </div>
 
-      {asking && (
-        <ConfirmDialog
-          title="Descartar este post?"
-          cancelLabel="Voltar"
-          confirmLabel="Descartar"
-          onCancel={() => setAsking(false)}
-          onConfirm={leave}
-        />
-      )}
+      <AnimatePresence>
+        {asking && (
+          <ConfirmDialog
+            title="Descartar este post?"
+            cancelLabel="Voltar"
+            confirmLabel="Descartar"
+            onCancel={() => setAsking(false)}
+            onConfirm={leave}
+          />
+        )}
+      </AnimatePresence>
     </form>
   )
 }

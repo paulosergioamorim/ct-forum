@@ -13,7 +13,7 @@ export function AdminFrame({ title, backTo, children }: Props) {
   return (
     <>
       <title>{`${title} · Fórum`}</title>
-      <div className="flex flex-1 flex-col gap-4.5">
+      <div className="flex flex-1 flex-col gap-4">
         <div className={pageBarClass}>
           {backTo && (
             <Link

@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { useAuth } from 'react-oidc-context'
 import { Outlet, useLocation } from 'react-router'
+import { Button } from '@/components/ui/button'
 import { AccountDeleted } from './AccountDeleted'
 import { accountStatus } from './accountStatus'
 
@@ -22,15 +23,13 @@ export function RequireLogin() {
   if (deleted) return <AccountDeleted />
   if (error) {
     return (
-      <main>
-        <h1>Não foi possível entrar</h1>
-        <p>{error.message}</p>
-        <button type="button" onClick={() => void signinRedirect()}>
-          Tentar novamente
-        </button>
+      <main className="mx-auto flex max-w-[36rem] flex-col items-start gap-4 p-4 md:py-12">
+        <h1 className="text-2xl font-semibold">Não foi possível entrar</h1>
+        <p className="text-[15px]">{error.message}</p>
+        <Button onClick={() => void signinRedirect()}>Tentar novamente</Button>
       </main>
     )
   }
-  if (!isAuthenticated) return <main>Entrando…</main>
+  if (!isAuthenticated) return <main className="p-4 text-sm text-muted-foreground">Entrando…</main>
   return <Outlet />
 }

@@ -2,13 +2,12 @@ import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import type { ReportCaseResponse } from '@/api/generated/types/ReportCaseResponse'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { badgeClass, boxClass, boxTitleClass } from '@/components/ui/styles'
 import { cn } from '@/lib/cn'
 import { bandText, isAlreadyRemoved, outcomeText, previewText, reasonChips, whenText } from './queueRules'
 import { ReasonField } from './ReasonField'
 import { type ReasonValues, reasonResolver } from './reasonRules'
 import { useResolveCase } from './resolveCase'
-
-const BAND = { POST: 'bg-highlight', COMMENT: 'bg-cat-4', USER: 'bg-cat-5' } as const
 
 type Props = {
   report: ReportCaseResponse
@@ -18,36 +17,31 @@ type Props = {
   onStopActing: () => void
 }
 
-/** A case of the queue, as the prototype's `Moderacao` draws it. */
+/** A case of the queue. */
 export function CaseCard({ report, acting, onStartActing, onStopActing }: Props) {
   const outcome = outcomeText(report)
   return (
-    <article className="flex flex-col border border-border bg-card shadow-2">
-      <div
-        className={cn(
-          'flex items-center gap-2 border-b border-border px-3 py-2 font-mono text-xs font-bold tracking-wide text-cat-foreground uppercase',
-          BAND[report.targetType],
-        )}
-      >
+    <article className={boxClass}>
+      <div className={cn(boxTitleClass, 'flex flex-wrap items-center gap-2')}>
         <span className="flex-1">{bandText(report)}</span>
-        {outcome && <span className="border border-cat-foreground bg-white px-1.5">{outcome}</span>}
+        {outcome && <span className={cn(badgeClass, 'border-border text-muted-foreground')}>{outcome}</span>}
         {isAlreadyRemoved(report) && (
-          <span className="border border-cat-foreground bg-white px-1.5">já removido</span>
+          <span className={cn(badgeClass, 'border-destructive text-destructive')}>já removido</span>
         )}
       </div>
-      <div className="flex flex-col gap-2.5 px-3.5 py-3">
-        <p className="text-base leading-snug font-medium">{previewText(report)}</p>
+      <div className="flex flex-col gap-3 p-4">
+        <p className="text-[15px] wrap-anywhere">{previewText(report)}</p>
         <ul className="flex flex-wrap gap-1.5">
           {reasonChips(report).map((chip) => (
             <li
               key={chip.label}
-              className="border border-foreground bg-background px-2 py-0.5 font-mono text-xs font-bold"
+              className={cn(badgeClass, 'border-transparent bg-attention-muted text-attention')}
             >
               {chip.label} ×{chip.count}
             </li>
           ))}
         </ul>
-        <span className="font-mono text-xs text-muted-foreground">{whenText(report)}</span>
+        <span className="text-[13px] text-muted-foreground">{whenText(report)}</span>
         {report.status === 'OPEN' ? (
           <OpenActions
             report={report}
@@ -65,10 +59,7 @@ export function CaseCard({ report, acting, onStartActing, onStopActing }: Props)
 
 function SeeButton({ postId }: { postId: string }) {
   return (
-    <Link
-      to={`/posts/${postId}`}
-      className={cn(buttonVariants(), 'self-start px-3 text-[13px] no-underline')}
-    >
+    <Link to={`/posts/${postId}`} className={cn(buttonVariants(), 'self-start')}>
       Ver
     </Link>
   )
@@ -86,15 +77,15 @@ function OpenActions({ report, acting, onStartActing, onStopActing }: Props) {
 
   return (
     <>
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-2">
         <SeeButton postId={report.postId} />
-        <Button className="px-3 text-[13px]" disabled={resolution.pending} onClick={resolution.dismiss}>
+        <Button disabled={resolution.pending} onClick={resolution.dismiss}>
           Dispensar
         </Button>
         {canRemove && (
           <Button
-            variant="primary"
-            className="flex-1 px-3 text-[13px]"
+            variant="danger"
+            className="max-md:flex-1"
             disabled={resolution.pending}
             onClick={onStartActing}
           >
@@ -106,18 +97,14 @@ function OpenActions({ report, acting, onStartActing, onStopActing }: Props) {
         <form
           noValidate
           onSubmit={handleSubmit(confirmRemoval)}
-          className="flex flex-col gap-2 border border-border bg-background p-3"
+          className="flex flex-col gap-3 rounded-md bg-muted p-3"
         >
           <ReasonField field={register('reason')} message={formState.errors.reason?.message} />
-          <div className="flex gap-2.5">
-            <Button className="h-12" disabled={resolution.pending} onClick={onStopActing}>
+          <div className="flex gap-2">
+            <Button disabled={resolution.pending} onClick={onStopActing}>
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              className="h-12 flex-1 bg-cat-4 text-cat-foreground"
-              disabled={resolution.pending}
-            >
+            <Button type="submit" variant="danger" className="max-md:flex-1" disabled={resolution.pending}>
               Remover e resolver
             </Button>
           </div>

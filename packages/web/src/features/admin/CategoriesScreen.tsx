@@ -8,6 +8,7 @@ import type { CreateCategoryRequest } from '@/api/generated/types/CreateCategory
 import type { UpdateCategoryRequest } from '@/api/generated/types/UpdateCategoryRequest'
 import { Button } from '@/components/ui/button'
 import { QueryState } from '@/components/ui/QueryState'
+import { boxClass } from '@/components/ui/styles'
 import { cn } from '@/lib/cn'
 import { AdminFrame } from './AdminFrame'
 import { accessText } from './adminRules'
@@ -21,7 +22,7 @@ import {
   newCategoryResolver,
   valuesOf,
 } from './categoryForm'
-import { cardClass, EditActions, TextField } from './fields'
+import { EditActions, TextField } from './fields'
 import { ListWithForm } from './ListWithForm'
 
 export function CategoriesScreen() {
@@ -60,9 +61,9 @@ function CategoryList({ categories, courses }: ListProps) {
   const close = () => setEditingId(null)
 
   return (
-    <ul className="flex flex-col gap-4.5">
+    <ul className={cn(boxClass, 'divide-y divide-border')}>
       {categories.map((category) => (
-        <li key={category.id} className="border border-border bg-card px-3 py-2.5 shadow-1">
+        <li key={category.id} className="p-4">
           {category.id === editingId ? (
             <EditCategory category={category} courses={courses} onClose={close} />
           ) : (
@@ -80,13 +81,13 @@ function CategorySummary({ category, courses, onEdit }: SummaryProps) {
   return (
     <>
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 text-[17px] font-semibold break-words">{category.name}</span>
-        <span className="border border-foreground px-1.5 py-0.5 font-mono text-xs break-all">
+        <span className="min-w-0 flex-1 text-sm font-semibold break-words">{category.name}</span>
+        <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs break-all text-muted-foreground">
           {category.slug}
         </span>
       </div>
       <div className="mt-2 flex items-center gap-2">
-        <p className="min-w-0 flex-1 font-mono text-xs wrap-anywhere text-muted-foreground">
+        <p className="min-w-0 flex-1 text-[13px] wrap-anywhere text-muted-foreground">
           {accessText(category.allowedCourseIds, courses)}
         </p>
         <Button aria-label={`Editar ${category.name}`} onClick={onEdit}>
@@ -114,7 +115,7 @@ function EditCategory({ category, courses, onClose }: EditProps) {
     update.mutate({ path: { id: category.id }, body }, { onSuccess: onClose })
 
   return (
-    <form noValidate onSubmit={handleSubmit(save)} className="flex flex-col gap-2.5">
+    <form noValidate onSubmit={handleSubmit(save)} className="flex flex-col gap-4">
       <TextField
         label={`Nome (${nameLimits.min} a ${nameLimits.max})`}
         error={errors.name?.message}
@@ -154,8 +155,8 @@ function NewCategory({ courses }: { courses: readonly CourseDto[] }) {
   const create = (body: CreateCategoryRequest) => creation.mutate({ body }, { onSuccess: () => reset() })
 
   return (
-    <form noValidate onSubmit={handleSubmit(create)} className={cn(cardClass, 'flex flex-col gap-2.5 p-3.5')}>
-      <h2 className="font-mono text-[13px] font-bold">Nova categoria</h2>
+    <form noValidate onSubmit={handleSubmit(create)} className={cn(boxClass, 'flex flex-col gap-4 p-4')}>
+      <h2 className="text-base font-semibold">Nova categoria</h2>
       <TextField
         label={`Nome (${nameLimits.min} a ${nameLimits.max})`}
         error={errors.name?.message}
@@ -168,7 +169,7 @@ function NewCategory({ courses }: { courses: readonly CourseDto[] }) {
         selected={watch('allowedCourseIds') ?? []}
         onChange={(selected) => setValue('allowedCourseIds', selected)}
       />
-      <Button type="submit" variant="primary" className="h-12" disabled={creation.isPending}>
+      <Button type="submit" variant="primary" disabled={creation.isPending}>
         Criar categoria
       </Button>
     </form>

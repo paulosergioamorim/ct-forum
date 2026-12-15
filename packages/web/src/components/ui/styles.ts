@@ -1,3 +1,5 @@
+import { cn } from '@/lib/cn'
+
 /** The bordered box every card, list and panel is drawn in. */
 export const boxClass = 'rounded-md border border-border bg-card'
 
@@ -26,3 +28,12 @@ export const listClass = `${boxClass} divide-y divide-border [&>*:first-child>*]
 
 /** What a screen says when it has nothing to show. */
 export const emptyClass = `${boxClass} flex flex-col items-center gap-1 px-4 py-12 text-center text-sm text-muted-foreground`
+
+/** One option among many that are all in sight: a course, a category. */
+export const chipClass = (on: boolean) =>
+  cn(
+    'min-h-11 max-w-full cursor-pointer rounded-full border px-3.5 py-1 text-left text-sm wrap-anywhere disabled:cursor-not-allowed disabled:opacity-50 dense:min-h-8 dense:px-3',
+    on
+      ? 'border-accent bg-accent-muted font-medium text-accent'
+      : 'border-border bg-card text-foreground enabled:hover:bg-hover',
+  )

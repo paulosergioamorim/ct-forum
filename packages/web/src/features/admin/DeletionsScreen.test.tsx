@@ -106,8 +106,8 @@ test('criterion 40 - a list that does not load shows the error with a retry', as
 })
 
 test.each([
-  [3, 'há 3 h', 'bg-highlight', 'bg-cat-4'],
-  [96, 'há 4 dias', 'bg-cat-4', 'bg-highlight'],
+  [3, 'há 3 h', 'bg-attention-muted', 'bg-destructive-muted'],
+  [96, 'há 4 dias', 'bg-destructive-muted', 'bg-attention-muted'],
 ])(
   'criteria 32-33 - waiting %s h the band reads "%s", in %s, with the date',
   async (hours, text, tone, other) => {
