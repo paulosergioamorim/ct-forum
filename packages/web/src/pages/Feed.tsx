@@ -1,8 +1,11 @@
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
 import { Button } from '@/components/ui/button'
+import { FilterRow, Tabs } from '@/components/ui/ChoiceBar'
+import { EnterItem } from '@/components/ui/EnterItem'
 import { Loading } from '@/components/ui/Loading'
 import { QueryState } from '@/components/ui/QueryState'
+import { boxClass } from '@/components/ui/styles'
 import { categoryOfSlug, FEED_SORTS, PostCard, SORT_LABELS, useFeed } from '@/features/feed'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
@@ -24,43 +27,23 @@ export function Feed() {
     <>
       <title>Início · Fórum</title>
       <h1 className="sr-only">Início</h1>
-      <div className="flex flex-col gap-4.5">
-        <fieldset className="m-0 -mx-4 flex min-w-0 gap-2.5 overflow-x-auto border-0 px-4 pt-0 pb-1.5 lg:mx-0 lg:px-0">
-          <legend className="sr-only">Categorias</legend>
-          {[{ slug: null, name: 'Todas' }, ...categories].map((item) => {
-            const on = (item.slug ?? null) === (category?.slug ?? null)
-            return (
-              <Button
-                key={item.slug ?? 'todas'}
-                aria-pressed={on}
-                variant={on ? 'primary' : 'default'}
-                className={cn('shrink-0', on && 'shadow-none')}
-                onClick={() => void setChoice({ cat: item.slug })}
-              >
-                {item.name}
-              </Button>
-            )
-          })}
-        </fieldset>
-
-        <fieldset className="m-0 flex min-w-0 border border-border bg-card p-0 shadow-2">
-          <legend className="sr-only">Ordem</legend>
-          {FEED_SORTS.map((value, index) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={sort === value}
-              onClick={() => void setChoice({ sort: value })}
-              className={cn(
-                'h-11 flex-1 cursor-pointer text-sm font-semibold',
-                index > 0 && 'border-l border-border',
-                sort === value ? 'bg-selected text-selected-foreground' : 'text-foreground',
-              )}
-            >
-              {SORT_LABELS[value]}
-            </button>
-          ))}
-        </fieldset>
+      <div className="flex flex-col gap-3">
+        <FilterRow
+          legend="Categorias"
+          options={[
+            { value: null, label: 'Todas' },
+            ...categories.map(({ slug, name }) => ({ value: slug, label: name })),
+          ]}
+          chosen={category?.slug ?? null}
+          onChoose={(slug) => void setChoice({ cat: slug })}
+        />
+        <Tabs
+          legend="Ordem"
+          options={FEED_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }))}
+          chosen={sort}
+          onChoose={(value) => void setChoice({ sort: value })}
+          className="border-b border-border"
+        />
 
         <QueryState
           query={feed}
@@ -75,17 +58,17 @@ export function Feed() {
         >
           {(data) => (
             <>
-              {data.pages
-                .flatMap((page) => page.items)
-                .map((post) => (
-                  <PostCard
-                    key={post.id}
-                    post={post}
-                    category={categories.find((c) => c.id === post.categoryId)}
-                  />
-                ))}
+              <div key={`${category?.id}-${sort}`} className={cn(boxClass, 'divide-y divide-border')}>
+                {data.pages.flatMap((page) =>
+                  page.items.map((post, index) => (
+                    <EnterItem key={post.id} index={index}>
+                      <PostCard post={post} category={categories.find((c) => c.id === post.categoryId)} />
+                    </EnterItem>
+                  )),
+                )}
+              </div>
               {isFetchNextPageError && (
-                <div role="alert" className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2">
+                <div role="alert" className={cn(boxClass, 'flex flex-col gap-3 p-4 text-sm')}>
                   <p>Não foi possível carregar mais posts.</p>
                   <Button className="self-start" onClick={() => void fetchNextPage()}>
                     Tentar novamente

@@ -2,6 +2,8 @@ import { Link, useLocation } from 'react-router'
 import type { PostSummary } from '@/api/generated/types/PostSummary'
 import { AuthorLink } from '@/components/ui/AuthorLink'
 import { Avatar } from '@/components/ui/Avatar'
+import { buttonVariants } from '@/components/ui/button'
+import { CategoryLabel } from '@/components/ui/CategoryLabel'
 import { CommentIcon, PaperclipIcon } from '@/components/ui/icons'
 import { VoteBox } from '@/features/votes'
 import { cn } from '@/lib/cn'
@@ -10,66 +12,58 @@ import { attachmentsLabel, categoryTone, commentsLabel } from './feedParams'
 
 type Props = { post: PostSummary; category?: { name: string; slug: string } }
 
-/** A post of the Feed, as the prototype's `Main` draws it. */
+/** A post of the Feed: a row of the list. */
 export function PostCard({ post, category }: Props) {
   const nickname = post.author?.nickname
   const href = `/posts/${post.id}`
   const state = { from: useLocation().search }
   return (
-    <article className="flex flex-col border border-border bg-card shadow-2">
-      <div
-        className={cn(
-          'flex items-center gap-2.5 border-b border-border px-3.5 py-3 text-cat-foreground',
-          category ? categoryTone(category.slug) : 'bg-cat-5',
-        )}
-      >
-        <AuthorLink author={post.author} tabIndex={-1} aria-hidden="true">
-          <Avatar
-            nickname={nickname}
-            avatarUrl={post.author?.avatarUrl}
-            className="size-9 border border-cat-foreground bg-cat-surface text-base font-semibold"
-          />
-        </AuthorLink>
-        <div className="min-w-0 flex-1 leading-tight">
-          <div className="truncate font-mono text-sm font-bold">
-            <AuthorLink author={post.author}>@{nickname ?? 'usuário removido'}</AuthorLink>
-          </div>
-          <div className="font-mono text-xs">{relativeTime(post.createdAt)}</div>
+    <article className="flex gap-3 px-4 py-4 text-sm hover:bg-muted">
+      <AuthorLink author={post.author} tabIndex={-1} aria-hidden="true" className="flex-none self-start">
+        <Avatar nickname={nickname} avatarUrl={post.author?.avatarUrl} className="size-8 text-sm" />
+      </AuthorLink>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+          <AuthorLink author={post.author} className="truncate font-semibold text-foreground">
+            @{nickname ?? 'usuário removido'}
+          </AuthorLink>
+          <span>{relativeTime(post.createdAt)}</span>
+          {category && <CategoryLabel name={category.name} tone={categoryTone(category.slug)} />}
         </div>
-        {category && (
-          <span className="border border-cat-foreground bg-cat-surface px-2 py-0.5 font-mono text-xs font-bold tracking-wide uppercase">
-            {category.name}
-          </span>
-        )}
-      </div>
-      <Link to={href} state={state} className="flex flex-col gap-2 p-3.5 text-foreground no-underline">
-        <h2 className="text-[22px] leading-tight font-semibold tracking-tight">{post.title}</h2>
-        {post.preview && (
-          <p className="line-clamp-3 text-[15px] leading-snug font-medium text-muted-foreground">
-            {post.preview}
-          </p>
-        )}
-      </Link>
-      <div className="flex items-center gap-2.5 px-3.5 pb-3.5">
-        {post.status === 'ACTIVE' && (
-          <VoteBox kind="post" id={post.id} score={post.score} myVote={post.myVote} />
-        )}
         <Link
           to={href}
           state={state}
-          aria-label={commentsLabel(post.commentCount)}
-          className="inline-flex h-11 items-center gap-2 border-2 border-foreground bg-card px-3.5 text-[15px] font-semibold text-foreground no-underline active:translate-y-px"
+          className="group flex flex-col gap-1 rounded-sm text-foreground no-underline"
         >
-          <CommentIcon />
-          {post.commentCount}
+          <h2 className="text-base leading-snug font-semibold text-pretty wrap-anywhere group-hover:text-accent">
+            {post.title}
+          </h2>
+          {post.preview && (
+            <p className="line-clamp-3 max-w-[75ch] leading-normal wrap-anywhere text-muted-foreground">
+              {post.preview}
+            </p>
+          )}
         </Link>
-        <div className="flex-1" />
-        {post.attachmentCount > 0 && (
-          <span className="flex items-center gap-1.5 font-mono text-xs font-bold tracking-wide text-muted-foreground uppercase">
-            <PaperclipIcon />
-            {attachmentsLabel(post.attachmentCount)}
-          </span>
-        )}
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+          {post.status === 'ACTIVE' && (
+            <VoteBox kind="post" id={post.id} score={post.score} myVote={post.myVote} />
+          )}
+          <Link
+            to={href}
+            state={state}
+            aria-label={commentsLabel(post.commentCount)}
+            className={cn(buttonVariants({ variant: 'ghost' }), 'px-3 tabular-nums dense:px-2')}
+          >
+            <CommentIcon />
+            {post.commentCount}
+          </Link>
+          {post.attachmentCount > 0 && (
+            <span className="flex items-center gap-1.5 text-[13px]">
+              <PaperclipIcon />
+              {attachmentsLabel(post.attachmentCount)}
+            </span>
+          )}
+        </div>
       </div>
     </article>
   )

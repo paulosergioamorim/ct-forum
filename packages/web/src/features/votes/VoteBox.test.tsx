@@ -112,8 +112,7 @@ function renderCards(score: number, myVote: number) {
 }
 
 function scoreOf(section: string) {
-  const el = screen.getByRole('region', { name: section })
-  return el.querySelector('span.font-mono')?.textContent
+  return upOf(section).nextElementSibling?.textContent
 }
 const upOf = (section: string) =>
   within(screen.getByRole('region', { name: section })).getByRole('button', { name: 'Voto positivo' })
@@ -209,7 +208,7 @@ test('criterion 16 - a comment vote taken back sends DELETE on the comment', asy
   expect(calls.removeComment).toHaveBeenCalledWith({ path: { id: 'c1' } }, expect.anything())
 })
 
-test('criterion 16 - the buttons are 44 px', () => {
+test('criterion 16 - the buttons are 44 px, but for a mouse on a wide screen (AD-102)', () => {
   renderCards(1, 0)
   expect(upOf('card').className).toContain('size-11')
   expect(downOf('card').className).toContain('size-11')
