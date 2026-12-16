@@ -1,5 +1,13 @@
+import { parseAsString, parseAsStringLiteral } from 'nuqs'
+
 export const FEED_SORTS = ['new', 'top', 'hot'] as const
 export type FeedSort = (typeof FEED_SORTS)[number]
+
+/** `?cat=<slug>&sort=`: read by the Feed and by its route loader. */
+export const feedChoiceParsers = {
+  cat: parseAsString,
+  sort: parseAsStringLiteral(FEED_SORTS).withDefault('new'),
+}
 
 export const SORT_LABELS: Record<FeedSort, string> = { new: 'Novos', top: 'Top', hot: 'Em alta' }
 

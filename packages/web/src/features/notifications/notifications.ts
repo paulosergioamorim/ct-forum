@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
+import { infiniteQueryOptions, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { listNotifications } from '@/api/generated/clients/listNotifications'
 import { getUnreadNotificationCountQueryKey } from '@/api/generated/hooks/useGetUnreadNotificationCount'
 import { useMarkAllNotificationsRead } from '@/api/generated/hooks/useMarkAllNotificationsRead'
@@ -10,8 +10,8 @@ const PAGE_SIZE = 20
 const LISTS = [{ url: '/api/v1/notifications' }]
 
 /** The notifications of the caller (only the unread ones on that tab), a page at a time by `nextCursor`. */
-export function useNotifications(tab: NotificationTab) {
-  return useInfiniteQuery({
+export function notificationsQueryOptions(tab: NotificationTab) {
+  return infiniteQueryOptions({
     queryKey: [...LISTS, tab],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
@@ -22,6 +22,10 @@ export function useNotifications(tab: NotificationTab) {
       }).unwrap(),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   })
+}
+
+export function useNotifications(tab: NotificationTab) {
+  return useInfiniteQuery(notificationsQueryOptions(tab))
 }
 
 /**

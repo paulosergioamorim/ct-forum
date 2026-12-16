@@ -1,7 +1,11 @@
+import { parseAsString } from 'nuqs'
 import { searchPostsQueryQSchema } from '@/api/generated/zod/searchPostsSchema'
 import { lengthLimitsOf, maxLengthOf } from '@/lib/formMessages'
 import { toProblem } from '@/lib/problem'
 import { rateLimitMessage } from '@/lib/rateLimit'
+
+/** `?q=<text>&cat=<slug>`: read by the Search screen and by its route loader. */
+export const searchParsers = { q: parseAsString, cat: parseAsString }
 
 export type SearchState =
   | { kind: 'initial' }

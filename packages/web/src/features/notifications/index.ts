@@ -6,4 +6,9 @@ export {
   nextPageErrorMessage,
   unreadTabLabel,
 } from './notificationRules'
-export { useNotifications, useReadAllNotifications, useReadNotification } from './notifications'
+export {
+  notificationsQueryOptions,
+  useNotifications,
+  useReadAllNotifications,
+  useReadNotification,
+} from './notifications'

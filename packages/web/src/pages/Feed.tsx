@@ -1,4 +1,4 @@
-import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs'
+import { useQueryStates } from 'nuqs'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
 import { Button } from '@/components/ui/button'
 import { FilterRow, Tabs } from '@/components/ui/ChoiceBar'
@@ -6,15 +6,20 @@ import { EnterItem } from '@/components/ui/EnterItem'
 import { Loading } from '@/components/ui/Loading'
 import { QueryState } from '@/components/ui/QueryState'
 import { boxClass, listClass } from '@/components/ui/styles'
-import { categoryOfSlug, FEED_SORTS, PostCard, SORT_LABELS, useFeed } from '@/features/feed'
+import {
+  categoryOfSlug,
+  FEED_SORTS,
+  feedChoiceParsers,
+  PostCard,
+  SORT_LABELS,
+  useFeed,
+} from '@/features/feed'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
 import { firstPageOf } from '@/lib/firstPage'
 
-const choiceParsers = { cat: parseAsString, sort: parseAsStringLiteral(FEED_SORTS).withDefault('new') }
-
 export function Feed() {
-  const [{ cat, sort }, setChoice] = useQueryStates(choiceParsers)
+  const [{ cat, sort }, setChoice] = useQueryStates(feedChoiceParsers)
   const categories = useListCategories().data ?? []
   const category = categoryOfSlug(categories, cat)
   const feed = useFeed({ categoryId: category?.id, sort })

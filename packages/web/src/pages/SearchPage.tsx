@@ -1,4 +1,4 @@
-import { parseAsString, useQueryStates } from 'nuqs'
+import { useQueryStates } from 'nuqs'
 import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
@@ -17,6 +17,7 @@ import {
   queryOfSubmit,
   SearchResultCard,
   searchErrorMessage,
+  searchParsers,
   searchStateOf,
   useSearch,
 } from '@/features/search'
@@ -25,10 +26,8 @@ import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
 import { firstPageOf } from '@/lib/firstPage'
 
-const params = { q: parseAsString, cat: parseAsString }
-
 export function SearchPage() {
-  const [{ q, cat }, setParams] = useQueryStates(params)
+  const [{ q, cat }, setParams] = useQueryStates(searchParsers)
   const categories = useListCategories().data ?? []
   const category = categoryOfSlug(categories, cat)
   const state = searchStateOf(q)
