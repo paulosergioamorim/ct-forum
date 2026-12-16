@@ -34,7 +34,6 @@ class AttachmentServiceImpl(
         contentType: String,
         size: Long,
         isStaff: Boolean,
-        altText: String? = null,
     ): UploadResponse {
         val type = AttachmentType.of(contentType) ?: throw refused("attachment_type_not_allowed", "This type of file is not accepted.")
         if (size > type.maxSize) throw refused("attachment_too_large", "A file of this type may have at most ${type.maxSize} bytes.")
@@ -47,7 +46,6 @@ class AttachmentServiceImpl(
                     fileName = fileName,
                     contentType = contentType,
                     size = size,
-                    altText = altText.takeIf { type.isImage },
                     createdAt = now,
                     uploadExpiresAt = now.plus(URL_LIFETIME),
                     purgeAt = now.plus(UNUSED_LIFETIME),
@@ -74,6 +72,21 @@ class AttachmentServiceImpl(
         return ConfirmedAttachmentResponse(id, attachment.fileName, attachment.contentType, attachment.size)
     }
 
+    /**
+     * Sets what an image shows, while its file is on no post; a file that is not an image keeps none. 404
+     * `attachment_not_found` for one that is not the owner's, 422 `attachment_not_usable` once it is on a post.
+     */
+    @Transactional
+    fun describe(
+        id: UUID,
+        ownerSub: UUID,
+        altText: String?,
+    ) {
+        val attachment = find(id, ownerSub)
+        val text = altText.takeIf { attachment.type.isImage }
+        if (attachments.describe(id, text) == 0) throw notUsable()
+    }
+
     /** A `PENDING` avatar of its own, with the url its bytes go to. (plan profile criterion 22). */
     @Transactional
     fun requestAvatarUpload(
@@ -93,7 +106,6 @@ class AttachmentServiceImpl(
                     fileName = AVATAR_FILE_NAME,
                     contentType = contentType,
                     size = size,
-                    altText = null,
                     createdAt = now,
                     uploadExpiresAt = now.plus(URL_LIFETIME),
                     purgeAt = now.plus(UNUSED_LIFETIME),

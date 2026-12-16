@@ -1,12 +1,12 @@
 package br.edu.ctforum.attachment
 
-import br.edu.ctforum.attachment.internal.CreateAttachmentRequest
+import br.edu.ctforum.attachment.internal.UpdateAttachmentRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class CreateAttachmentRequestTest {
-    private fun requestWith(altText: String?) = CreateAttachmentRequest("foto.png", "image/png", 64, altText)
+class UpdateAttachmentRequestTest {
+    private fun requestWith(altText: String?) = UpdateAttachmentRequest(altText)
 
     @Test
     fun `the description is trimmed`() {

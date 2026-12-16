@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -32,7 +33,6 @@ class CreateAttachmentRequest(
     fileName: String?,
     contentType: String?,
     size: Long?,
-    altText: String? = null,
 ) {
     @field:NotNull
     @field:Size(min = 1, max = 255)
@@ -46,7 +46,12 @@ class CreateAttachmentRequest(
     @field:NotNull
     @field:Positive
     val size: Long? = size
+}
 
+/** The description is trimmed before the rules apply; blank is none. */
+class UpdateAttachmentRequest(
+    altText: String?,
+) {
     @field:Schema(description = "What an image shows, for those who cannot see it; kept only for an image, blank is none")
     @field:Size(max = 300)
     val altText: String? = altText?.trim()?.ifEmpty { null }
@@ -93,8 +98,20 @@ class AttachmentController(
             requireNotNull(request.contentType),
             requireNotNull(request.size),
             authentication.isStaff(),
-            request.altText,
         )
+
+    @PatchMapping("/attachments/{id}")
+    @Operation(operationId = "describeAttachment")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ApiResponse(responseCode = "400", description = "Invalid body (`validation_failed`)")
+    @ApiResponse(responseCode = "403", description = "Banned (`user_banned`)")
+    @ApiResponse(responseCode = "404", description = "Unknown or someone else's (`attachment_not_found`)")
+    @ApiResponse(responseCode = "422", description = "Already on a post (`attachment_not_usable`)")
+    fun describe(
+        @PathVariable id: UUID,
+        @AuthenticationPrincipal jwt: Jwt,
+        @Valid @RequestBody request: UpdateAttachmentRequest,
+    ) = attachments.describe(id, jwt.subjectId, request.altText)
 
     @PostMapping("/attachments/{id}/confirm", produces = ["application/json"])
     @Operation(operationId = "confirmAttachmentUpload")

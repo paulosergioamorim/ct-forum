@@ -9,7 +9,7 @@ import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** The description of an image (plan web-image-preview criteria 1 and 3): what is stored, read from the row. */
+/** The description of an image (plan web-image-preview criteria 1-3): what is stored, read from the row. */
 @StorageIntegrationTest
 class AttachmentAltTextServiceTest {
     @Autowired
@@ -22,7 +22,9 @@ class AttachmentAltTextServiceTest {
         contentType: String,
         altText: String?,
     ): String? {
-        val upload = attachments.requestUpload(UUID.randomUUID(), "arquivo", contentType, 64, isStaff = false, altText = altText)
+        val owner = UUID.randomUUID()
+        val upload = attachments.requestUpload(owner, "arquivo", contentType, 64, isStaff = false)
+        attachments.describe(upload.id, owner, altText)
         return jdbc.queryForList("SELECT alt_text FROM attachment WHERE id = ?", String::class.java, upload.id).single()
     }
 

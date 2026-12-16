@@ -56,6 +56,16 @@ class AttachmentControllerTest {
                 .response.contentAsString,
         )
 
+    private fun describe(
+        id: String,
+        auth: String,
+        body: String,
+    ) = mvc.patch("/api/v1/attachments/$id") {
+        header("Authorization", auth)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
     private fun category(): String {
         val slug =
             UUID
@@ -68,16 +78,15 @@ class AttachmentControllerTest {
 
     private val ask = """{"fileName":" foto.png ","contentType":"image/png","size":64}"""
 
-    private val askWithAlt = """{"fileName":"foto.png","contentType":"image/png","size":64,"altText":"  Gráfico de limites  "}"""
-
     @Test
     fun `upload, confirm, publish and read go through HTTP`() {
         val auth = bearer("STUDENT")
-        val upload = json("/api/v1/attachments", auth, askWithAlt, 201)
+        val upload = json("/api/v1/attachments", auth, ask, 201)
         val id = upload["id"].asString()
         val headers = upload["uploadHeaders"].properties().associate { it.key to it.value.asString() }
         assertEquals(200, Uploads.put(upload["uploadUrl"].asString(), headers, SampleFiles.png()))
         assertEquals("foto.png", json("/api/v1/attachments/$id/confirm", auth, "{}", 200)["fileName"].asString())
+        describe(id, auth, """{"altText":"  Gráfico de limites  "}""").andExpect { status { isNoContent() } }
         val post = json("/api/v1/categories/${category()}/posts", auth, """{"title":"Com foto","attachmentIds":["$id"]}""", 201)
         assertEquals(id, post["attachments"][0]["id"].asString())
         mvc
@@ -93,9 +102,24 @@ class AttachmentControllerTest {
     }
 
     @Test
-    fun `a description of 301 characters is refused`() {
-        val body = """{"fileName":"foto.png","contentType":"image/png","size":64,"altText":"${"a".repeat(301)}"}"""
-        send("/api/v1/attachments", bearer("STUDENT"), body).andExpect { status { isBadRequest() } }
+    fun `a description is refused when too long, someone else's, or once the file is on a post`() {
+        val auth = bearer("STUDENT")
+        val id = json("/api/v1/attachments", auth, ask, 201)["id"].asString()
+        describe(id, auth, """{"altText":"${"a".repeat(301)}"}""").andExpect { status { isBadRequest() } }
+        describe(id, bearer("STUDENT"), """{"altText":"x"}""").andExpect {
+            status { isNotFound() }
+            jsonPath("$.code") { value("attachment_not_found") }
+        }
+        val upload = json("/api/v1/attachments", auth, ask, 201)
+        val headers = upload["uploadHeaders"].properties().associate { it.key to it.value.asString() }
+        assertEquals(200, Uploads.put(upload["uploadUrl"].asString(), headers, SampleFiles.png()))
+        val linked = upload["id"].asString()
+        json("/api/v1/attachments/$linked/confirm", auth, "{}", 200)
+        json("/api/v1/categories/${category()}/posts", auth, """{"title":"Com foto","attachmentIds":["$linked"]}""", 201)
+        describe(linked, auth, """{"altText":"tarde"}""").andExpect {
+            status { isUnprocessableContent() }
+            jsonPath("$.code") { value("attachment_not_usable") }
+        }
     }
 
     @Test

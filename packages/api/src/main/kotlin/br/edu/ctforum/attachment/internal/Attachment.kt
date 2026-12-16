@@ -47,8 +47,6 @@ class Attachment(
     val contentType: String,
     @Column(name = "size", nullable = false, updatable = false)
     val size: Long,
-    @Column(name = "alt_text", updatable = false)
-    val altText: String?,
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: Instant,
     @Column(name = "upload_expires_at", nullable = false, updatable = false)
@@ -66,6 +64,11 @@ class Attachment(
 
     @Column(name = "post_id", insertable = false, updatable = false)
     var postId: UUID? = null
+        protected set
+
+    /** What the author says an image shows; written by [AttachmentRepository.describe]. */
+    @Column(name = "alt_text", insertable = false, updatable = false)
+    var altText: String? = null
         protected set
 
     /** The order of the file among those of its post. */

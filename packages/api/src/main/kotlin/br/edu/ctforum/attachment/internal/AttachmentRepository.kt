@@ -57,6 +57,19 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
     )
     fun useAsAvatar(id: UUID): Int
 
+    /** Sets the description of a file that is on no post yet; 0 when it is on one, or gone. */
+    @Modifying(clearAutomatically = true)
+    @Query(
+        """
+        UPDATE Attachment a SET a.altText = :altText
+        WHERE a.id = :id AND a.purpose = 'POST' AND a.status IN ('PENDING', 'READY')
+        """,
+    )
+    fun describe(
+        id: UUID,
+        altText: String?,
+    ): Int
+
     fun findByOwnerSubOrderById(ownerSub: UUID): List<Attachment>
 
     /** How many files each post of [postIds] has in one of [statuses]. */

@@ -3289,6 +3289,99 @@
         } ]
       }
     },
+    "/api/v1/attachments/{id}" : {
+      "patch" : {
+        "tags" : [ "attachments" ],
+        "operationId" : "describeAttachment",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateAttachmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "Invalid body (`validation_failed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Banned (`user_banned`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Unknown or someone else's (`attachment_not_found`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Already on a post (`attachment_not_usable`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Content"
+          },
+          "401" : {
+            "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Unexpected error (code `internal_error`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "keycloak" : [ ]
+        } ]
+      }
+    },
     "/health" : {
       "get" : {
         "tags" : [ "health" ],
@@ -4561,12 +4654,6 @@
             "format" : "int64",
             "description" : "Size of the file in bytes",
             "exclusiveMinimum" : 0
-          },
-          "altText" : {
-            "type" : [ "string", "null" ],
-            "description" : "What an image shows, for those who cannot see it; kept only for an image, blank is none",
-            "maxLength" : 300,
-            "minLength" : 0
           }
         },
         "required" : [ "contentType", "fileName", "size" ]
@@ -4705,6 +4792,17 @@
               "type" : "string",
               "format" : "uuid"
             }
+          }
+        }
+      },
+      "UpdateAttachmentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "altText" : {
+            "type" : [ "string", "null" ],
+            "description" : "What an image shows, for those who cannot see it; kept only for an image, blank is none",
+            "maxLength" : 300,
+            "minLength" : 0
           }
         }
       },
