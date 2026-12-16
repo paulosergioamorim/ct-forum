@@ -3,6 +3,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { Loading } from '@/components/ui/Loading'
 import { RequireLogin, ROUTE_ROLES, RoleGuard } from '@/features/auth'
 import { AppShell } from '@/layouts/AppShell'
+import { Feed } from './pages/Feed'
 
 // Pages are loaded on demand: each route's chunk is fetched the first time it is opened.
 /** The pages of a guarded area: the roles are asked once, before the shell. */
@@ -27,7 +28,7 @@ export const routes: RouteObject[] = [
       {
         element: <AppShell />,
         children: [
-          { path: '/', lazy: async () => ({ Component: (await import('@/pages/Feed')).Feed }) },
+          { path: '/', Component: Feed },
           {
             path: '/search',
             handle: { ownHeader: true },
