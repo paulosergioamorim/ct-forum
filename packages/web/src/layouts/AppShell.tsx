@@ -1,6 +1,6 @@
 import { MotionConfig, motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { NavLink, Outlet, useLocation, useMatches } from 'react-router'
+import { NavLink, Outlet, useLocation, useMatches, useNavigation } from 'react-router'
 import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useGetUnreadNotificationCount } from '@/api/generated/hooks/useGetUnreadNotificationCount'
 import type { MeResponse } from '@/api/generated/types/MeResponse'
@@ -136,6 +136,25 @@ function SideColumn() {
   )
 }
 
+/** A thin bar on top while the router reads a route's data: the old page stays until then, and a click must show it was heard. Like `Loading`, it waits 200 ms, so a quick answer shows nothing. */
+function NavigationProgress() {
+  if (useNavigation().state !== 'loading') return null
+  return (
+    <div
+      role="progressbar"
+      aria-label="Abrindo a página"
+      className="loading-delay fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden"
+    >
+      <motion.div
+        className="h-full w-1/3 bg-primary"
+        initial={{ x: '-100%' }}
+        animate={{ x: '300%' }}
+        transition={{ duration: 1, ease: 'easeInOut', repeat: Infinity }}
+      />
+    </div>
+  )
+}
+
 /** The scroll root outlives the pages it shows, so a page that comes in takes it back to the top. */
 function startAtTop(page: HTMLElement | null) {
   const root = page?.closest('[data-scroll-root]')
@@ -153,6 +172,7 @@ export function AppShell() {
   const handles = useMatches().map(
     (match) => match.handle as { ownChrome?: boolean; ownHeader?: boolean } | undefined,
   )
+  const waiting = useNavigation().state === 'loading'
   const ownChrome = handles.some((handle) => handle?.ownChrome)
   const ownHeader = ownChrome || handles.some((handle) => handle?.ownHeader)
   return (
@@ -165,10 +185,11 @@ export function AppShell() {
           !ownHeader && 'grid-rows-[auto_1fr_auto]',
         )}
       >
+        <NavigationProgress />
         <Header hiddenOnPhone={ownHeader} />
         <div data-scroll-root className="relative min-h-0 overflow-y-auto md:col-start-2 md:row-start-2">
           <div className="mx-auto grid min-h-full w-full grid-cols-[minmax(0,1fr)] xl:max-w-[80rem] xl:grid-cols-[minmax(0,1fr)_18.5rem] xl:gap-8 xl:px-8">
-            <main className="flex flex-col">
+            <main aria-busy={waiting} className="flex flex-col">
               <motion.div
                 key={pathname}
                 ref={startAtTop}

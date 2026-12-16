@@ -222,3 +222,34 @@ test('a page that comes in starts at the top of the scroll root', async () => {
   await userEvent.click(nav().getByRole('link', { name: 'Buscar' }))
   await waitFor(() => expect(root.scrollTop).toBe(0))
 })
+
+test('while a route loader is still reading, a bar tells the click was heard and the old page stays', async () => {
+  let finish = () => {}
+  const router = createMemoryRouter(
+    [
+      {
+        element: <AppShell />,
+        children: [
+          { path: '/', element: <h1>início</h1> },
+          {
+            path: '/slow',
+            element: <h1>lenta</h1>,
+            loader: () => new Promise((resolve) => (finish = () => resolve(null))),
+          },
+        ],
+      },
+    ],
+    { initialEntries: ['/'] },
+  )
+  render(<RouterProvider router={router} />)
+  expect(screen.queryByRole('progressbar')).toBeNull()
+
+  void router.navigate('/slow')
+  expect(await screen.findByRole('progressbar', { name: 'Abrindo a página' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'início' })).toBeTruthy()
+  expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true')
+
+  finish()
+  expect(await screen.findByRole('heading', { name: 'lenta' })).toBeTruthy()
+  await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull())
+})
