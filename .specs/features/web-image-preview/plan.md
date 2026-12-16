@@ -3,7 +3,7 @@
 **Approved**: 2026-12-16 - user: "approved in plan mode (/plan: crie uma box de preview para a imagem, com alt e atributos de acessibilidade); alt: autor escreve o alt; preview: miniatura + ampliar em Modal"
 **Settled mid-build:** the upload starts when the file is picked, before the author types a description, so `altText` cannot ride on `POST /attachments`: user: "Endpoint PATCH do anexo (Recomendado)" - `PATCH /api/v1/attachments/{id}` carries it, called at publish (AD-105)
 **Review:** sent at 4df341a
-**Fix pass:** not made yet
+**Fix pass:** done - the description in the enlarged dialog now sits under the picture (criterion 11), test asserts the order; the other findings (description not in the caption, no tests for 14 and 15, boundary tested at service only) need no change: no criterion asks for them
 
 ## Problem
 

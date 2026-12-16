@@ -66,13 +66,13 @@ export function ImagePreview({ fileName, sizeLabel, url, altText }: Props) {
             className="m-auto w-[calc(100%-2rem)] max-w-4xl rounded-lg"
           >
             <div className="flex flex-col gap-3 p-4">
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-sm wrap-anywhere">{altText ?? 'Imagem sem descrição'}</p>
+              <div className="flex justify-end">
                 <Button size="icon" variant="ghost" aria-label="Fechar" onClick={() => setEnlarged(false)}>
                   <CloseIcon />
                 </Button>
               </div>
               <img src={url} alt={altText ?? ''} className="max-h-[70dvh] w-full object-contain" />
+              <p className="text-sm wrap-anywhere">{altText ?? 'Imagem sem descrição'}</p>
             </div>
           </Modal>
         )}

@@ -49,7 +49,9 @@ test('criterion 11 - the button opens a dialog with the picture and its descript
   await userEvent.click(screen.getByRole('button', { name: /Ampliar imagem/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Imagem: Gráfico de limites' })
   expect(dialog.querySelector('img')?.getAttribute('alt')).toBe('Gráfico de limites')
-  expect(dialog.textContent).toContain('Gráfico de limites')
+  const description = screen.getByText('Gráfico de limites', { selector: 'p' })
+  const picture = dialog.querySelector('img') as HTMLImageElement
+  expect(picture.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
 test('criterion 12 - "Fechar" closes the dialog and the focus goes back to the thumbnail', async () => {
