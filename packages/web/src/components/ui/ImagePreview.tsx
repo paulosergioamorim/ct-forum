@@ -22,7 +22,7 @@ export function ImagePreview({ fileName, sizeLabel, url, altText }: Props) {
   const name = altText ?? fileName
 
   return (
-    <figure className={`${boxClass} w-fit max-w-full overflow-hidden`}>
+    <figure className={`${boxClass} flex h-full w-fit max-w-full flex-col overflow-hidden`}>
       {failed ? (
         <p className="px-4 py-6 text-center text-sm text-muted-foreground">
           Não foi possível carregar a imagem
@@ -34,7 +34,7 @@ export function ImagePreview({ fileName, sizeLabel, url, altText }: Props) {
           aria-haspopup="dialog"
           aria-label={`Ampliar imagem: ${name}`}
           onClick={() => setEnlarged(true)}
-          className="block min-h-11 w-full cursor-pointer bg-muted dense:min-h-8"
+          className="flex h-48 w-full cursor-pointer items-center justify-center bg-muted"
         >
           <img
             src={url}
@@ -42,11 +42,11 @@ export function ImagePreview({ fileName, sizeLabel, url, altText }: Props) {
             loading="lazy"
             decoding="async"
             onError={() => setFailed(true)}
-            className="mx-auto block max-h-48 w-auto max-w-64 object-contain"
+            className="block max-h-full w-auto max-w-64 object-contain"
           />
         </button>
       )}
-      <figcaption className="flex flex-wrap items-center gap-x-2 border-t border-border px-3 py-2 text-sm">
+      <figcaption className="flex flex-1 flex-wrap items-center gap-x-2 border-t border-border px-3 py-2 text-sm">
         <a
           href={url}
           target="_blank"

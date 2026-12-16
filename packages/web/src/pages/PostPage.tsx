@@ -128,7 +128,7 @@ export function PostPage() {
                   )}
                 </div>
                 {data.attachments.length > 0 && (
-                  <ul className="flex flex-row flex-wrap items-start gap-2 px-4 pb-3">
+                  <ul className="flex flex-row flex-wrap items-stretch gap-2 px-4 pb-3">
                     {data.attachments.map((file) => (
                       <li key={file.id} className={isPreviewable(file.contentType) ? 'max-w-full' : 'w-full'}>
                         {isPreviewable(file.contentType) ? (
