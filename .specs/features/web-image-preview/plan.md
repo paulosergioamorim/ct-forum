@@ -2,7 +2,7 @@
 
 **Approved**: 2026-12-16 - user: "approved in plan mode (/plan: crie uma box de preview para a imagem, com alt e atributos de acessibilidade); alt: autor escreve o alt; preview: miniatura + ampliar em Modal"
 **Settled mid-build:** the upload starts when the file is picked, before the author types a description, so `altText` cannot ride on `POST /attachments`: user: "Endpoint PATCH do anexo (Recomendado)" - `PATCH /api/v1/attachments/{id}` carries it, called at publish (AD-105)
-**Review:** not sent yet
+**Review:** sent at 4df341a
 **Fix pass:** not made yet
 
 ## Problem
