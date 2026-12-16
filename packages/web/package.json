@@ -8,7 +8,7 @@
   "packageManager": "pnpm@12.26.0",
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",
-    "@tanstack/react-query": "^5.108.6",
+    "@tanstack/react-query": "^5.108.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "motion": "^15.0.2",
@@ -35,6 +35,7 @@
     "@kubb/plugin-zod": "^5.13.10",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query-devtools": "^5.108.7",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",

@@ -17,9 +17,9 @@ test('a refusal does not reject: the page shows it from its own query', async ()
   await expect(preload(options(() => Promise.reject(new Error('404'))))).resolves.toBeNull()
 })
 
-test('cached data answers at once and is read again behind it', async () => {
+test('stale cached data answers at once and is read again behind it', async () => {
   queryClient.setQueryData(['preload-test'], 'old')
   const queryFn = vi.fn(() => new Promise<string>(() => {}))
-  await expect(preload(options(queryFn))).resolves.toBe('old')
+  await expect(preload({ ...options(queryFn), staleTime: 0 })).resolves.toBe('old')
   expect(queryFn).toHaveBeenCalledOnce()
 })
