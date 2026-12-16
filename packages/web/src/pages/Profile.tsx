@@ -37,12 +37,12 @@ export function Profile() {
       <QueryState query={me}>
         {(self) => (
           <div className="flex flex-col gap-5">
-            <Link
-              to={`/users/${self.id}`}
-              className={cn(buttonVariants(), 'self-start no-underline')}
-            >
-              Ver como visitante
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Link to={`/users/${self.id}`} className={cn(buttonVariants(), 'no-underline')}>
+                Ver como visitante
+              </Link>
+              <Button onClick={() => void auth.signoutRedirect()}>Sair</Button>
+            </div>
             <QueryState query={courses}>
               {(list) => <ProfileEditor key={self.id} me={self} courses={list} />}
             </QueryState>
@@ -62,9 +62,6 @@ export function Profile() {
             )}
             <DataCard />
             <DeletionCard nickname={self.nickname} />
-            <Button className="self-start" onClick={() => void auth.signoutRedirect()}>
-              Sair
-            </Button>
           </div>
         )}
       </QueryState>

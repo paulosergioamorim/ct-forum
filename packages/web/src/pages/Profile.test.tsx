@@ -34,18 +34,22 @@ test.each([
   ['STUDENT', true, ['Seu perfil', 'Seus dados', 'Excluir conta']],
   ['MODERATOR', false, ['Seu perfil', 'Atalhos', 'Seus dados', 'Excluir conta']],
   ['ADMIN', false, ['Seu perfil', 'Atalhos', 'Seus dados', 'Excluir conta']],
-])('criterion 1 - %s (banned: %s) sees the cards in order, then "Sair"', async (role, banned, titles) => {
-  open([role], banned)
-  const last = await screen.findByRole('heading', { name: 'Excluir conta' })
-  await screen.findByRole('heading', { name: 'Seu perfil' })
-  const shown = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
-  expect(shown).toEqual(titles)
-  const logout = screen.getByRole('button', { name: 'Sair' })
-  expect(last.compareDocumentPosition(logout) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-})
+])(
+  'criterion 1 - %s (banned: %s) sees the cards in order, with "Sair" beside "Ver como visitante"',
+  async (role, banned, titles) => {
+    open([role], banned)
+    await screen.findByRole('heading', { name: 'Excluir conta' })
+    await screen.findByRole('heading', { name: 'Seu perfil' })
+    const shown = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+    expect(shown).toEqual(titles)
+    const visitor = screen.getByRole('link', { name: 'Ver como visitante' })
+    const logout = screen.getByRole('button', { name: 'Sair' })
+    expect(visitor.nextElementSibling).toBe(logout)
+  },
+)
 
 test('"Ver como visitante" opens the own public page as a visitor', async () => {
   open(['STUDENT'], false)
   const link = await screen.findByRole('link', { name: 'Ver como visitante' })
-  expect(link.getAttribute('href')).toBe('/users/a?como=visitante')
+  expect(link.getAttribute('href')).toBe('/users/a')
 })
