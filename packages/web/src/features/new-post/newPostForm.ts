@@ -4,12 +4,15 @@ import * as z from 'zod/mini'
 import type { CreatePostRequest } from '@/api/generated/types/CreatePostRequest'
 import { createPostRequestSchema } from '@/api/generated/zod/createPostRequestSchema'
 import { createPostPathCategoryIdSchema } from '@/api/generated/zod/createPostSchema'
+import { updateAttachmentRequestSchema } from '@/api/generated/zod/updateAttachmentRequestSchema'
 import { lengthLimitsOf, maxLengthOf, sentencesOf } from '@/lib/formMessages'
+import { isPreviewable } from '@/lib/previewable'
 import { toProblem } from '@/lib/problem'
 
-/** The form of "Novo post": the category of the path and the title and text of the body (AD-081). */
+/** The form of "Novo post": the category of the path, the title and text of the body, and what each image shows (AD-081). */
 const newPostForm = z.extend(z.pick(createPostRequestSchema, { title: true, body: true }), {
   categoryId: createPostPathCategoryIdSchema,
+  alts: z.optional(z.record(z.string(), updateAttachmentRequestSchema.shape.altText)),
 })
 
 export type NewPostValues = z.infer<typeof newPostForm>
@@ -25,6 +28,7 @@ const sentences = sentencesOf({
   categoryId: { invalid_type: chooseCategory, invalid_format: chooseCategory },
   title: { too_small: titleSentence, too_big: titleSentence, invalid_type: titleSentence },
   body: { too_big: (issue) => `O texto pode ter no máximo ${issue.maximum} caracteres.` },
+  alts: { too_big: (issue) => `A descrição pode ter no máximo ${issue.maximum} caracteres.` },
 })
 
 const resolveNewPost = zodResolver(newPostForm, { error: sentences })
@@ -75,3 +79,24 @@ export function postRefusal(error: unknown): string {
   if (problem.status === 400) return problem.errors?.[0]?.detail ?? problem.detail
   return problem.detail
 }
+
+/** The name of the field that holds what the image of a row shows. */
+export const altFieldOf = (rowKey: number) => `alts.k${rowKey}` as const
+
+/** Whether a file of this type is described by its author: the images the post page shows as a picture. */
+export const takesDescription = isPreviewable
+
+type Listed = { key: number; id?: string; type: string }
+
+/** The images that are ready and have a description typed, as `describeAttachment` takes them. */
+export function descriptionsOf(
+  rows: readonly Listed[],
+  alts: Record<string, string | null | undefined> | undefined,
+): { id: string; altText: string }[] {
+  return rows.flatMap((row) => {
+    const altText = alts?.[`k${row.key}`]?.trim()
+    return row.id && takesDescription(row.type) && altText ? [{ id: row.id, altText }] : []
+  })
+}
+
+export const DESCRIPTION_FAILED = 'Não foi possível salvar a descrição das imagens. Tente publicar de novo.'

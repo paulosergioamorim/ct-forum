@@ -27,6 +27,9 @@ vi.mock('@/features/new-post/uploadAttachment', () => ({
     }),
 }))
 
+const described = vi.hoisted(() => ({ describe: vi.fn() }))
+vi.mock('@/features/new-post/describeAttachments', () => ({ describeAttachments: described.describe }))
+
 const mocks = vi.hoisted(() => ({
   me: { roles: ['STUDENT'], courseId: 'k2' } as Record<string, unknown>,
   mutate: vi.fn(),
@@ -74,6 +77,8 @@ beforeEach(() => {
   mocks.success.mockReset()
   mocks.error.mockReset()
   mocks.listed.mockReset()
+  described.describe.mockReset()
+  described.describe.mockResolvedValue(undefined)
   upload.calls = []
   // jsdom has no modal dialog
   HTMLDialogElement.prototype.showModal = function showModal() {
@@ -213,6 +218,7 @@ test('criterion 13 - Escape closes the dialog and keeps the form', async () => {
 
 const pick = (...files: File[]) => userEvent.upload(screen.getByLabelText('Arquivos'), files)
 const pdf = (name = 'a.pdf') => new File(['x'], name, { type: 'application/pdf' })
+const png = (name = 'g.png') => new File(['x'], name, { type: 'image/png' })
 const mp4 = (name = 'v.mp4') => new File(['x'], name, { type: 'video/mp4' })
 
 function problem(status: number, code: string) {
@@ -343,4 +349,75 @@ test('criterion 19 - rows with "erro" count toward the 5', async () => {
   expect(screen.getAllByText('erro')).toHaveLength(5)
   const add = screen.getByRole('button', { name: 'Limite de 5 anexos atingido' }) as HTMLButtonElement
   expect(add.disabled).toBe(true)
+})
+
+test('criterion 8 - an image row has a field "Descrição da imagem (alt)" and a PDF row has none', async () => {
+  renderNew()
+  await pick(png('g.png'), pdf('a.pdf'))
+  expect(screen.getAllByLabelText('Descrição da imagem (alt)')).toHaveLength(1)
+})
+
+test('criterion 8 - the typed description goes to the image before the post is created; a blank one is not sent', async () => {
+  const user = userEvent.setup()
+  mocks.mutate.mockImplementation((_vars, callbacks) => callbacks.onSuccess({ id: 'p9', title: 'Meu post' }))
+  renderNew()
+  await user.click(screen.getByRole('button', { name: 'Cálculo' }))
+  await user.type(screen.getByLabelText('2. Título'), 'Meu post')
+  await pick(png('g.png'), png('h.png'))
+  const fields = screen.getAllByLabelText('Descrição da imagem (alt)')
+  await user.type(fields[0] as HTMLElement, '  Gráfico de limites ')
+  await user.type(fields[1] as HTMLElement, '   ')
+  await act(async () => upload.calls[0]?.resolve('att-g'))
+  await act(async () => upload.calls[1]?.resolve('att-h'))
+  await user.click(screen.getByRole('button', { name: 'Publicar' }))
+  await waitFor(() => expect(mocks.mutate).toHaveBeenCalled())
+  expect(described.describe).toHaveBeenCalledWith([{ id: 'att-g', altText: 'Gráfico de limites' }])
+  expect(described.describe.mock.invocationCallOrder[0]).toBeLessThan(
+    mocks.mutate.mock.invocationCallOrder[0] ?? 0,
+  )
+})
+
+test('criterion 9 - a description above the limit shows its sentence and sends nothing', async () => {
+  const user = userEvent.setup()
+  renderNew()
+  await user.click(screen.getByRole('button', { name: 'Cálculo' }))
+  await user.type(screen.getByLabelText('2. Título'), 'Meu post')
+  await pick(png())
+  fireEvent.change(screen.getByLabelText('Descrição da imagem (alt)'), { target: { value: 'a'.repeat(301) } })
+  await act(async () => upload.calls[0]?.resolve('att-g'))
+  await user.click(screen.getByRole('button', { name: 'Publicar' }))
+  expect(await screen.findByText('A descrição pode ter no máximo 300 caracteres.')).toBeTruthy()
+  expect(described.describe).not.toHaveBeenCalled()
+  expect(mocks.mutate).not.toHaveBeenCalled()
+})
+
+test('criterion 10 - an image left without description is published without calling describe', async () => {
+  const user = userEvent.setup()
+  mocks.mutate.mockImplementation((_vars, callbacks) => callbacks.onSuccess({ id: 'p9', title: 'Meu post' }))
+  renderNew()
+  await user.click(screen.getByRole('button', { name: 'Cálculo' }))
+  await user.type(screen.getByLabelText('2. Título'), 'Meu post')
+  await pick(png())
+  await act(async () => upload.calls[0]?.resolve('att-g'))
+  await user.click(screen.getByRole('button', { name: 'Publicar' }))
+  await waitFor(() => expect(mocks.mutate).toHaveBeenCalled())
+  expect(described.describe).toHaveBeenCalledWith([])
+})
+
+test('criterion 8 - if the description cannot be saved the post is not created and a toast says so', async () => {
+  const user = userEvent.setup()
+  described.describe.mockRejectedValue(problem(422, 'attachment_not_usable'))
+  renderNew()
+  await user.click(screen.getByRole('button', { name: 'Cálculo' }))
+  await user.type(screen.getByLabelText('2. Título'), 'Meu post')
+  await pick(png())
+  await user.type(screen.getByLabelText('Descrição da imagem (alt)'), 'algo')
+  await act(async () => upload.calls[0]?.resolve('att-g'))
+  await user.click(screen.getByRole('button', { name: 'Publicar' }))
+  await waitFor(() =>
+    expect(mocks.error).toHaveBeenCalledWith(
+      'Não foi possível salvar a descrição das imagens. Tente publicar de novo.',
+    ),
+  )
+  expect(mocks.mutate).not.toHaveBeenCalled()
 })

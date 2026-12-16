@@ -23,10 +23,14 @@ import {
 import {
   ACCEPTED_TYPES,
   admit,
+  altFieldOf,
   BODY_MAX,
   badgeOf,
   canUse,
   contentTypeOf,
+  DESCRIPTION_FAILED,
+  describeAttachments,
+  descriptionsOf,
   formatFileSize,
   isDirty,
   LOCATION_NOTICE,
@@ -37,6 +41,7 @@ import {
   postRefusal,
   type RowState,
   TITLE_MAX,
+  takesDescription,
   toRequest,
   uploadAttachment,
   uploadFailure,
@@ -115,10 +120,11 @@ function Form() {
   const queryClient = useQueryClient()
   const categories = useListCategories()
   const me = useGetMe().data
-  const { register, handleSubmit, setValue, getValues, control, formState } = useForm<NewPostValues>({
-    resolver: newPostResolver,
-    defaultValues: { categoryId: '', title: '', body: '' },
-  })
+  const { register, handleSubmit, setValue, getValues, unregister, control, formState } =
+    useForm<NewPostValues>({
+      resolver: newPostResolver,
+      defaultValues: { categoryId: '', title: '', body: '', alts: {} },
+    })
   const { errors } = formState
   const categoryId = useWatch({ control, name: 'categoryId' })
   const [asking, setAsking] = useState(false)
@@ -165,6 +171,7 @@ function Form() {
 
   function removeFile(row: FileRow) {
     row.abort.abort()
+    unregister(altFieldOf(row.key))
     setFiles((rows) => rows.filter((other) => other.key !== row.key))
     setVideoMessage(false)
   }
@@ -180,8 +187,13 @@ function Form() {
     setAsking(true)
   }
 
-  function publish(values: NewPostValues) {
+  async function publish(values: NewPostValues) {
     if (create.isPending || uploading) return
+    try {
+      await describeAttachments(descriptionsOf(ready, values.alts))
+    } catch {
+      return notify.error(DESCRIPTION_FAILED)
+    }
     create.mutate(
       {
         path: { categoryId: values.categoryId },
@@ -311,6 +323,25 @@ function Form() {
                   <CloseIcon />
                 </Button>
               </div>
+              {takesDescription(row.type) && (
+                <div className="flex flex-col gap-1 px-3 pb-3">
+                  <label htmlFor={`alt-${row.key}`} className="text-xs font-medium">
+                    Descrição da imagem (alt)
+                  </label>
+                  <input
+                    id={`alt-${row.key}`}
+                    type="text"
+                    {...register(altFieldOf(row.key))}
+                    placeholder="O que a imagem mostra, para quem não a vê"
+                    className={cn(fieldClass, 'h-11 dense:h-9')}
+                  />
+                  {errors.alts?.[`k${row.key}`] && (
+                    <p role="alert" className={fieldErrorClass}>
+                      {errors.alts[`k${row.key}`]?.message}
+                    </p>
+                  )}
+                </div>
+              )}
               {row.state === 'uploading' && (
                 <div
                   role="progressbar"

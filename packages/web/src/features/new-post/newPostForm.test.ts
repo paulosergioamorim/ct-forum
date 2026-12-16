@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ResponseError } from '@/api/client'
-import { canUse, isDirty, newPostResolver, postRefusal, toRequest } from './newPostForm'
+import { canUse, descriptionsOf, isDirty, newPostResolver, postRefusal, toRequest } from './newPostForm'
 
 function refused(status: number, code: string, extra: Record<string, unknown> = {}) {
   return new ResponseError({
@@ -95,4 +95,25 @@ test('criteria 9, 10, 22 - each refusal has its sentence', () => {
     postRefusal(refused(400, 'validation_failed', { errors: [{ field: 'title', detail: 'primeiro' }] })),
   ).toBe('primeiro')
   expect(postRefusal(refused(400, 'validation_failed'))).toBe('detalhe')
+})
+
+test('criterion 9 - a description of 300 characters passes, 301 are stopped with the sentence of the schema number', async () => {
+  const values = { ...ok, title: 'abc' }
+  expect((await check({ ...values, alts: { k0: 'a'.repeat(300) } } as never)).errors.alts).toBeUndefined()
+  const refusedValues = await check({ ...values, alts: { k0: 'a'.repeat(301) } } as never)
+  expect((refusedValues.errors.alts as unknown as Record<string, { message: string }>).k0?.message).toBe(
+    'A descrição pode ter no máximo 300 caracteres.',
+  )
+})
+
+test('criterion 8 - only a ready image with a typed description is sent, trimmed', () => {
+  const rows = [
+    { key: 0, id: 'a', type: 'image/png' },
+    { key: 1, id: 'b', type: 'image/webp' },
+    { key: 2, id: 'c', type: 'application/pdf' },
+    { key: 3, type: 'image/png' },
+    { key: 4, id: 'e', type: 'image/jpeg' },
+  ]
+  const alts = { k0: '  um gráfico ', k1: '   ', k2: 'resumo', k3: 'sem id', k4: undefined }
+  expect(descriptionsOf(rows, alts)).toEqual([{ id: 'a', altText: 'um gráfico' }])
 })

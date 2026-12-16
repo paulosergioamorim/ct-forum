@@ -1,11 +1,16 @@
+export { describeAttachments } from './describeAttachments'
 export {
+  altFieldOf,
   BODY_MAX,
   canUse,
+  DESCRIPTION_FAILED,
+  descriptionsOf,
   isDirty,
   type NewPostValues,
   newPostResolver,
   postRefusal,
   TITLE_MAX,
+  takesDescription,
   toRequest,
 } from './newPostForm'
 export { uploadAttachment } from './uploadAttachment'
