@@ -7,7 +7,7 @@ import { QueryState } from '@/components/ui/QueryState'
 import { courseNameOf, PublicProfile } from '@/features/profile'
 import { NotFound } from './NotFound'
 
-/** `/users/:userId`: what anyone signed in sees of a user; `?como=visitante` hides the owner's own shortcuts. */
+/** `/users/:userId`: what anyone signed in sees of a user; `?como=visitante` hides the "Editar" button. */
 export function UserPage() {
   const { userId = '' } = useParams()
   const [search] = useSearchParams()
@@ -26,7 +26,8 @@ export function UserPage() {
           <PublicProfile
             user={data}
             courseName={courseNameOf(courses, data.courseId)}
-            isMine={me?.id === data.id && !seenAsVisitor}
+            isMine={me?.id === data.id}
+            hideEdit={seenAsVisitor}
           />
         )}
       </QueryState>

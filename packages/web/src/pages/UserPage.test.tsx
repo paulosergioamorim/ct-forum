@@ -54,8 +54,9 @@ test('criterion 29 - the own id shows "Editar"', () => {
   expect(screen.getByRole('link', { name: 'Editar' })).toBeTruthy()
 })
 
-test('the own id seen "como=visitante" shows no "Editar"', () => {
+test('the own id seen "como=visitante" shows no "Editar" but keeps the invite', () => {
   open('/users/u1?como=visitante')
+  expect(screen.getByRole('link', { name: 'Conte algo sobre você.' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: '@bia' })).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'Editar' })).toBeNull()
 })

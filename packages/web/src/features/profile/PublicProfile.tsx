@@ -6,10 +6,10 @@ import { Markdown } from '@/components/ui/Markdown'
 import { boxClass } from '@/components/ui/styles'
 import { invitesToFill, joinedLabel } from './profileRules'
 
-type Props = { user: UserProfileResponse; courseName: string | null; isMine: boolean }
+type Props = { user: UserProfileResponse; courseName: string | null; isMine: boolean; hideEdit?: boolean }
 
 /** What anyone signed in sees of a user: the photo, the nickname and what they filled in. */
-export function PublicProfile({ user, courseName, isMine }: Props) {
+export function PublicProfile({ user, courseName, isMine, hideEdit = false }: Props) {
   return (
     <article className={boxClass}>
       <div className="flex flex-wrap items-center gap-4 p-4">
@@ -25,7 +25,7 @@ export function PublicProfile({ user, courseName, isMine }: Props) {
             {joinedLabel(user.createdAt)}
           </p>
         </div>
-        {isMine && (
+        {isMine && !hideEdit && (
           <Link to="/profile" className={buttonVariants()}>
             Editar
           </Link>
