@@ -38,7 +38,7 @@ export function Profile() {
         {(self) => (
           <div className="flex flex-col gap-5">
             <Link
-              to={`/users/${self.id}?como=visitante`}
+              to={`/users/${self.id}`}
               className={cn(buttonVariants(), 'self-start no-underline')}
             >
               Ver como visitante
