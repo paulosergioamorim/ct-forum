@@ -373,7 +373,7 @@ class PostServiceImpl(
         )
     }
 
-    private fun AttachmentDto.toResponse() = PostAttachmentResponse(id, fileName, contentType, size, url, urlExpiresAt)
+    private fun AttachmentDto.toResponse() = PostAttachmentResponse(id, fileName, contentType, size, altText, url, urlExpiresAt)
 }
 
 /** The keyset of a first page: larger than the id of any post, as in the notifications and the report queue. */

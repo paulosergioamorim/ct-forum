@@ -4474,6 +4474,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "altText" : {
+            "type" : [ "string", "null" ]
+          },
           "url" : {
             "type" : "string"
           },
@@ -4482,7 +4485,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "contentType", "fileName", "id", "size", "url", "urlExpiresAt" ]
+        "required" : [ "altText", "contentType", "fileName", "id", "size", "url", "urlExpiresAt" ]
       },
       "PostResponse" : {
         "type" : "object",
@@ -4558,6 +4561,12 @@
             "format" : "int64",
             "description" : "Size of the file in bytes",
             "exclusiveMinimum" : 0
+          },
+          "altText" : {
+            "type" : [ "string", "null" ],
+            "description" : "What an image shows, for those who cannot see it; kept only for an image, blank is none",
+            "maxLength" : 300,
+            "minLength" : 0
           }
         },
         "required" : [ "contentType", "fileName", "size" ]
@@ -5101,6 +5110,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "altText" : {
+            "type" : [ "string", "null" ]
+          },
           "status" : {
             "type" : "string"
           },
@@ -5116,7 +5128,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "contentType", "createdAt", "fileName", "id", "postId", "size", "status", "url", "urlExpiresAt" ]
+        "required" : [ "altText", "contentType", "createdAt", "fileName", "id", "postId", "size", "status", "url", "urlExpiresAt" ]
       },
       "CommentExportDto" : {
         "type" : "object",

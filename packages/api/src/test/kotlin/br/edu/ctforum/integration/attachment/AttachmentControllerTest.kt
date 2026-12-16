@@ -68,10 +68,12 @@ class AttachmentControllerTest {
 
     private val ask = """{"fileName":" foto.png ","contentType":"image/png","size":64}"""
 
+    private val askWithAlt = """{"fileName":"foto.png","contentType":"image/png","size":64,"altText":"  Gráfico de limites  "}"""
+
     @Test
     fun `upload, confirm, publish and read go through HTTP`() {
         val auth = bearer("STUDENT")
-        val upload = json("/api/v1/attachments", auth, ask, 201)
+        val upload = json("/api/v1/attachments", auth, askWithAlt, 201)
         val id = upload["id"].asString()
         val headers = upload["uploadHeaders"].properties().associate { it.key to it.value.asString() }
         assertEquals(200, Uploads.put(upload["uploadUrl"].asString(), headers, SampleFiles.png()))
@@ -84,9 +86,16 @@ class AttachmentControllerTest {
                 status { isOk() }
                 jsonPath("$.attachments[0].contentType") { value("image/png") }
                 jsonPath("$.attachments[0].size") { value(64) }
+                jsonPath("$.attachments[0].altText") { value("Gráfico de limites") }
                 jsonPath("$.attachments[0].url") { exists() }
                 jsonPath("$.attachments[0].urlExpiresAt") { exists() }
             }
+    }
+
+    @Test
+    fun `a description of 301 characters is refused`() {
+        val body = """{"fileName":"foto.png","contentType":"image/png","size":64,"altText":"${"a".repeat(301)}"}"""
+        send("/api/v1/attachments", bearer("STUDENT"), body).andExpect { status { isBadRequest() } }
     }
 
     @Test

@@ -47,6 +47,8 @@ class Attachment(
     val contentType: String,
     @Column(name = "size", nullable = false, updatable = false)
     val size: Long,
+    @Column(name = "alt_text", updatable = false)
+    val altText: String?,
     @Column(name = "created_at", nullable = false, updatable = false)
     val createdAt: Instant,
     @Column(name = "upload_expires_at", nullable = false, updatable = false)

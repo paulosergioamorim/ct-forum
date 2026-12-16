@@ -32,6 +32,7 @@ class CreateAttachmentRequest(
     fileName: String?,
     contentType: String?,
     size: Long?,
+    altText: String? = null,
 ) {
     @field:NotNull
     @field:Size(min = 1, max = 255)
@@ -45,6 +46,10 @@ class CreateAttachmentRequest(
     @field:NotNull
     @field:Positive
     val size: Long? = size
+
+    @field:Schema(description = "What an image shows, for those who cannot see it; kept only for an image, blank is none")
+    @field:Size(max = 300)
+    val altText: String? = altText?.trim()?.ifEmpty { null }
 }
 
 /** Send the bytes with `PUT` to [uploadUrl], with [uploadHeaders], before [expiresAt]; then confirm. */
@@ -88,6 +93,7 @@ class AttachmentController(
             requireNotNull(request.contentType),
             requireNotNull(request.size),
             authentication.isStaff(),
+            request.altText,
         )
 
     @PostMapping("/attachments/{id}/confirm", produces = ["application/json"])

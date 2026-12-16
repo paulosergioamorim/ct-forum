@@ -34,6 +34,7 @@ class AttachmentServiceImpl(
         contentType: String,
         size: Long,
         isStaff: Boolean,
+        altText: String? = null,
     ): UploadResponse {
         val type = AttachmentType.of(contentType) ?: throw refused("attachment_type_not_allowed", "This type of file is not accepted.")
         if (size > type.maxSize) throw refused("attachment_too_large", "A file of this type may have at most ${type.maxSize} bytes.")
@@ -46,6 +47,7 @@ class AttachmentServiceImpl(
                     fileName = fileName,
                     contentType = contentType,
                     size = size,
+                    altText = altText.takeIf { type.isImage },
                     createdAt = now,
                     uploadExpiresAt = now.plus(URL_LIFETIME),
                     purgeAt = now.plus(UNUSED_LIFETIME),
@@ -91,6 +93,7 @@ class AttachmentServiceImpl(
                     fileName = AVATAR_FILE_NAME,
                     contentType = contentType,
                     size = size,
+                    altText = null,
                     createdAt = now,
                     uploadExpiresAt = now.plus(URL_LIFETIME),
                     purgeAt = now.plus(UNUSED_LIFETIME),
@@ -233,6 +236,7 @@ class AttachmentServiceImpl(
                 it.fileName,
                 it.contentType,
                 it.size,
+                it.altText,
                 it.status.name,
                 it.createdAt,
                 download?.url,
@@ -246,6 +250,7 @@ class AttachmentServiceImpl(
             fileName,
             contentType,
             size,
+            altText,
             storage.presignGet(storageKey, URL_LIFETIME, type.disposition(fileName)),
             now().plus(URL_LIFETIME),
         )

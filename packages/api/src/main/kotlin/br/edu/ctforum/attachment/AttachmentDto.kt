@@ -9,6 +9,7 @@ data class AttachmentDto(
     val fileName: String,
     val contentType: String,
     val size: Long,
+    val altText: String?,
     val url: String,
     val urlExpiresAt: Instant,
 )

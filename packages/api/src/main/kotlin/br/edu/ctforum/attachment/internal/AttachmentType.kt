@@ -18,6 +18,8 @@ enum class AttachmentType(
 
     val isVideo: Boolean get() = contentType.startsWith("video/")
 
+    val isImage: Boolean get() = contentType.startsWith("image/")
+
     /** The largest file of this type, in bytes: 100 MiB for a video, 10 MiB for the rest. */
     val maxSize: Long get() = if (isVideo) 100 * MIB else 10 * MIB
 

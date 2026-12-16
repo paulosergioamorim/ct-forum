@@ -10,6 +10,7 @@ data class AttachmentExportDto(
     val fileName: String,
     val contentType: String,
     val size: Long,
+    val altText: String?,
     val status: String,
     val createdAt: Instant,
     val url: String?,

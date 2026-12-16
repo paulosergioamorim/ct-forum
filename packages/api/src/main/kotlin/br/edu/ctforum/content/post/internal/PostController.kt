@@ -37,6 +37,8 @@ data class PostAttachmentResponse(
     val fileName: String,
     val contentType: String,
     val size: Long,
+    /** What the author says the image shows; `null` for a file that is not an image or has no description. */
+    val altText: String?,
     val url: String,
     val urlExpiresAt: Instant,
 )
