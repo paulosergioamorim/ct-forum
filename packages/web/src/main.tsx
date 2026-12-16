@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import type { User } from 'oidc-client-ts'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -8,13 +8,12 @@ import { startSession, userManager } from '@/features/auth'
 import './index.css'
 import { returnToOf } from '@/features/auth'
 import { themeStore } from '@/features/theme'
+import { queryClient } from '@/lib/queryClient'
 import { router } from './router'
 
 startSession(userManager)
 
 themeStore.apply()
-
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
 // biome-ignore lint/suspicious/noConfusingVoidType: the library's callback type is `User | void`
 function onSigninCallback(user: User | void) {
