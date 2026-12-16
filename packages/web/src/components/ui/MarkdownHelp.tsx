@@ -33,6 +33,7 @@ export function MarkdownHelp() {
         variant="ghost"
         aria-label="Como usar Markdown"
         aria-haspopup="dialog"
+        className="-my-3 -ml-1"
         onClick={() => setOpen(true)}
       >
         <HelpIcon />
