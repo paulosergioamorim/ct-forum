@@ -227,3 +227,16 @@ test('criterion 8 - the title and the comment button open the post', () => {
   expect(screen.getByRole('link', { name: /Título 7/ }).getAttribute('href')).toBe('/posts/p7')
   expect(screen.getByRole('link', { name: '6 comentários' }).getAttribute('href')).toBe('/posts/p7')
 })
+
+test('web-redesign 20 - a failed next page keeps the posts and offers to try it again', async () => {
+  ready([{ items: [post(1), post(2)], nextCursor: 'n' }], {
+    error: new Error('500'),
+    isFetchNextPageError: true,
+  })
+  renderFeed()
+  expect(screen.getAllByRole('article')).toHaveLength(2)
+  expect(screen.getByText('Não foi possível carregar mais posts.')).toBeTruthy()
+  feed.fetchNextPage.mockClear()
+  await userEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
+  expect(feed.fetchNextPage).toHaveBeenCalledOnce()
+})

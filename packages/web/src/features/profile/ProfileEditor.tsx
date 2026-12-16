@@ -7,6 +7,14 @@ import type { CourseDto } from '@/api/generated/types/CourseDto'
 import type { MeResponse } from '@/api/generated/types/MeResponse'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/button'
+import {
+  badgeClass,
+  boxClass,
+  boxTitleClass,
+  chipClass,
+  fieldClass,
+  fieldErrorClass,
+} from '@/components/ui/styles'
 import { cn } from '@/lib/cn'
 import { notify } from '@/lib/notify'
 import { toProblem } from '@/lib/problem'
@@ -26,20 +34,9 @@ import { uploadAvatar } from './uploadAvatar'
 const ME = [{ url: '/api/v1/me' }]
 const USER = [{ url: '/api/v1/users/:id' }]
 
-/** The colour of each role chip, as the prototype's `Perfil` draws them. */
-const ROLE_TONE: Record<string, string> = {
-  STUDENT: 'bg-cat-1',
-  MODERATOR: 'bg-cat-2',
-  ADMIN: 'bg-highlight text-highlight-foreground',
-}
-
-const inputClass = 'border-2 border-foreground bg-background px-3 text-foreground'
-const alertClass =
-  'border border-border bg-forbidden px-2.5 py-1.5 font-mono text-[13px] font-bold text-foreground'
-
 type Props = { me: MeResponse; courses: readonly CourseDto[] }
 
-/** The card "Seu perfil" of the prototype's `Perfil`, with the photo, `about` and `bio` added. */
+/** The card "Seu perfil" of `/profile`: photo, nickname, course, `about` and `bio`. */
 export function ProfileEditor({ me, courses }: Props) {
   const queryClient = useQueryClient()
   const { register, handleSubmit, reset, setValue, setError, watch, formState } = useForm<ProfileValues>({
@@ -110,33 +107,16 @@ export function ProfileEditor({ me, courses }: Props) {
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit(save)}
-      onChange={() => setSaved(false)}
-      className="flex flex-col border border-border bg-card shadow-2"
-    >
-      <h2 className="border-b border-border bg-cat-1 px-3.5 py-2.5 font-mono text-[13px] font-bold text-cat-foreground">
-        Seu perfil
-      </h2>
-      <div className="flex flex-col gap-3 p-3.5">
+    <form noValidate onSubmit={handleSubmit(save)} onChange={() => setSaved(false)} className={boxClass}>
+      <h2 className={boxTitleClass}>Seu perfil</h2>
+      <div className="flex flex-col gap-5 p-4">
         <div className="flex items-center gap-3">
-          <Avatar
-            nickname={me.nickname}
-            avatarUrl={me.avatarUrl}
-            className="size-14 border border-border bg-cat-1 text-2xl font-semibold text-cat-foreground"
-          />
+          <Avatar nickname={me.nickname} avatarUrl={me.avatarUrl} className="size-16 text-2xl" />
           <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="truncate text-xl font-semibold tracking-tight">@{me.nickname}</span>
+            <span className="truncate text-lg font-semibold">@{me.nickname}</span>
             <div className="flex flex-wrap gap-1.5">
               {me.roles.map((role) => (
-                <span
-                  key={role}
-                  className={cn(
-                    'border border-foreground px-1.5 py-0.5 font-mono text-[11px] font-bold text-cat-foreground',
-                    ROLE_TONE[role] ?? 'bg-cat-1',
-                  )}
-                >
+                <span key={role} className={cn(badgeClass, 'border-border text-muted-foreground')}>
                   {role}
                 </span>
               ))}
@@ -145,24 +125,24 @@ export function ProfileEditor({ me, courses }: Props) {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="apelido" className="text-[13px] font-semibold">
+          <label htmlFor="apelido" className="text-sm font-semibold">
             Apelido
           </label>
           <input
             id="apelido"
             type="text"
-            className={cn(inputClass, 'h-12 text-[17px] font-semibold')}
+            className={cn(fieldClass, 'h-11 dense:h-9')}
             {...register('nickname')}
           />
           {errors.nickname && (
-            <p role="alert" className={alertClass}>
+            <p role="alert" className={fieldErrorClass}>
               {errors.nickname.message}
             </p>
           )}
         </div>
 
         <fieldset className="flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 p-0 text-[13px] font-semibold">Curso</legend>
+          <legend className="mb-2 p-0 text-sm font-semibold">Curso</legend>
           <div className="flex flex-wrap gap-2">
             {courses.map((course) => {
               const on = courseId === course.id
@@ -172,10 +152,7 @@ export function ProfileEditor({ me, courses }: Props) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setValue('courseId', course.id, { shouldDirty: true })}
-                  className={cn(
-                    'min-h-11 cursor-pointer border-2 border-foreground px-3 py-1 text-left text-xs font-semibold',
-                    on ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground shadow-1',
-                  )}
+                  className={chipClass(on)}
                 >
                   {course.name}
                 </button>
@@ -205,55 +182,52 @@ export function ProfileEditor({ me, courses }: Props) {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="sobre" className="text-[13px] font-semibold">
+          <label htmlFor="sobre" className="text-sm font-semibold">
             Sobre você
           </label>
           <input
             id="sobre"
             type="text"
             maxLength={ABOUT_MAX}
-            className={cn(inputClass, 'h-12 text-[15px] font-medium')}
+            className={cn(fieldClass, 'h-11 dense:h-9')}
             {...register('about')}
           />
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {aboutLength}/{ABOUT_MAX}
           </span>
           {errors.about && (
-            <p role="alert" className={alertClass}>
+            <p role="alert" className={fieldErrorClass}>
               {errors.about.message}
             </p>
           )}
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="bio" className="text-[13px] font-semibold">
+          <label htmlFor="bio" className="text-sm font-semibold">
             Bio (Markdown)
           </label>
           <textarea
             id="bio"
             rows={6}
             maxLength={BIO_MAX}
-            className={cn(inputClass, 'py-2.5 text-[15px] font-medium')}
+            className={cn(fieldClass, 'py-2')}
             {...register('bio')}
           />
-          <span className="font-mono text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {bioLength}/{BIO_MAX}
           </span>
           {errors.bio && (
-            <p role="alert" className={alertClass}>
+            <p role="alert" className={fieldErrorClass}>
               {errors.bio.message}
             </p>
           )}
         </div>
 
-        <Button variant="primary" type="submit" className="h-13" disabled={update.isPending}>
+        <Button variant="primary" type="submit" className="dense:self-start" disabled={update.isPending}>
           Salvar alterações
         </Button>
         {saved && !isDirty && (
-          <p
-            role="status"
-            className="border border-border bg-cat-5 px-2.5 py-1.5 font-mono text-[13px] font-bold text-cat-foreground"
-          >
+          <p role="status" className="text-sm font-medium text-success">
             Perfil atualizado.
           </p>
         )}

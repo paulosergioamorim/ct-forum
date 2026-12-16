@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -15,7 +16,6 @@ export function OwnerMenu({ kind, id, onEdit }: Props) {
 
   function close() {
     setConfirming(false)
-    opener.current?.focus()
   }
 
   return (
@@ -28,19 +28,21 @@ export function OwnerMenu({ kind, id, onEdit }: Props) {
           { label: 'Apagar', onChoose: () => setConfirming(true) },
         ]}
       />
-      {confirming && (
-        <ConfirmDialog
-          title={kind === 'post' ? 'Apagar este post?' : 'Apagar este comentário?'}
-          pending={edits.pending}
-          onCancel={close}
-          onConfirm={() => {
-            edits.remove(() => {
-              if (kind === 'post') void navigate('/')
-              else setConfirming(false)
-            })
-          }}
-        />
-      )}
+      <AnimatePresence onExitComplete={() => opener.current?.focus()}>
+        {confirming && (
+          <ConfirmDialog
+            title={kind === 'post' ? 'Apagar este post?' : 'Apagar este comentário?'}
+            pending={edits.pending}
+            onCancel={close}
+            onConfirm={() => {
+              edits.remove(() => {
+                if (kind === 'post') void navigate('/')
+                else setConfirming(false)
+              })
+            }}
+          />
+        )}
+      </AnimatePresence>
     </>
   )
 }

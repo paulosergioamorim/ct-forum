@@ -110,7 +110,7 @@ test('criterion 27 - with a reason it sends reason and details, then confirms on
   expect(vars).toEqual({ path: { id: 'p1' }, body: { reason: 'OFFENSIVE', details: 'xingou' } })
   act(() => callbacks.onSuccess())
   expect(toasts.success).toHaveBeenCalledWith('Denúncia enviada')
-  expect(screen.queryByRole('dialog')).toBeNull()
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
 test('criterion 27 - a comment report goes to reportComment', async () => {
@@ -156,9 +156,9 @@ test.each(['Cancelar', 'Fechar'])(
     const opener = renderPostButton()
     await user.click(opener)
     await user.click(screen.getByRole('button', { name }))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(mocks.post).not.toHaveBeenCalled()
-    expect(document.activeElement).toBe(opener)
+    await vi.waitFor(() => expect(document.activeElement).toBe(opener))
   },
 )
 
@@ -166,10 +166,10 @@ test('criterion 29 - Escape closes the sheet and returns the focus', async () =>
   const user = userEvent.setup()
   const opener = renderPostButton()
   await user.click(opener)
-  // the browser answers Escape on a modal dialog with a close event
-  screen.getByRole('dialog').dispatchEvent(new Event('close'))
+  // the browser answers Escape on a modal dialog with a cancel event
+  screen.getByRole('dialog').dispatchEvent(new Event('cancel', { cancelable: true }))
   await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(document.activeElement).toBe(opener)
+  await vi.waitFor(() => expect(document.activeElement).toBe(opener))
 })
 
 test('criterion 26 - opening the sheet again starts empty', async () => {
@@ -178,6 +178,7 @@ test('criterion 26 - opening the sheet again starts empty', async () => {
   await user.click(screen.getByRole('button', { name: /Spam/ }))
   await user.type(screen.getByLabelText(/Detalhes/), 'abc')
   await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   await user.click(screen.getByRole('button', { name: 'Denunciar post' }))
   expect(screen.getByRole('button', { name: /Spam/ }).getAttribute('aria-pressed')).toBe('false')
   expect((screen.getByLabelText(/Detalhes/) as HTMLTextAreaElement).value).toBe('')

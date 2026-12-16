@@ -16,13 +16,11 @@ export function Forbidden({ required, nickname, roles }: Props) {
       title="Sem permissão"
       text={`Esta área é ${areaName(required)}. Você está conectado, mas sua conta não tem acesso a ela.`}
       address={`${pathname}${search}`}
-      tone="forbidden"
+      tone="destructive"
       icon={<LockIcon />}
       note={`Conectado como @${nickname} · papel ${roles.join(', ')}. Se você deveria ter acesso, fale com a coordenação do fórum.`}
     >
-      <Button className="min-h-13 w-full" onClick={() => void auth.signoutRedirect()}>
-        Entrar com outra conta
-      </Button>
+      <Button onClick={() => void auth.signoutRedirect()}>Entrar com outra conta</Button>
     </ProblemScreen>
   )
 }

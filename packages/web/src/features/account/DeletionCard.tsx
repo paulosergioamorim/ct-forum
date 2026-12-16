@@ -1,9 +1,10 @@
 import { useForm } from 'react-hook-form'
 import type { DeletionResponse } from '@/api/generated/types/DeletionResponse'
 import { Button } from '@/components/ui/button'
+import { CheckIcon } from '@/components/ui/icons'
 import { QueryState } from '@/components/ui/QueryState'
+import { boxClass, boxTitleClass, fieldClass, fieldErrorClass } from '@/components/ui/styles'
 import { cn } from '@/lib/cn'
-import { cardClass, titleClass } from './cardClasses'
 import { useAccountDeletion, useCancelDeletion, useRequestDeletion } from './deletion'
 import {
   type DeletionValues,
@@ -18,9 +19,9 @@ export function DeletionCard({ nickname }: { nickname: string }) {
   const deletion = useAccountDeletion()
 
   return (
-    <section className={cardClass}>
-      <h2 className={cn(titleClass, 'bg-cat-4')}>Excluir conta</h2>
-      <div className="flex flex-col gap-3 p-3.5">
+    <section className={boxClass}>
+      <h2 className={cn(boxTitleClass, 'text-destructive')}>Excluir conta</h2>
+      <div className="flex flex-col gap-3 p-4">
         <QueryState query={deletion}>
           {(pending) => (pending ? <Scheduled deletion={pending} /> : <RequestForm nickname={nickname} />)}
         </QueryState>
@@ -44,8 +45,8 @@ function RequestForm({ nickname }: { nickname: string }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(send)} className="flex flex-col gap-3">
-      <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-snug font-medium">
+    <form noValidate onSubmit={handleSubmit(send)} className="flex flex-col gap-4">
+      <ul className="flex max-w-[75ch] list-disc flex-col gap-1.5 pl-5 text-sm">
         <li>
           Você tem <b>7 dias</b> para mudar de ideia. Até lá a conta funciona normalmente.
         </li>
@@ -60,21 +61,21 @@ function RequestForm({ nickname }: { nickname: string }) {
         type="button"
         aria-pressed={erase}
         onClick={() => setValue('eraseContent', !erase)}
-        className="flex min-h-13 cursor-pointer items-center gap-3 border-2 border-foreground bg-card px-3 py-1.5 text-left text-[15px] leading-tight font-semibold text-foreground"
+        className="flex min-h-11 cursor-pointer items-center gap-2.5 self-start rounded-md text-left text-sm font-medium text-foreground"
       >
         <span
           aria-hidden="true"
           className={cn(
-            'flex size-6 flex-none items-center justify-center border border-border text-base leading-none text-primary-foreground',
-            erase && 'bg-primary',
+            'flex size-4.5 flex-none items-center justify-center rounded-sm border text-primary-foreground',
+            erase ? 'border-primary bg-primary' : 'border-input',
           )}
         >
-          {erase && '✓'}
+          {erase && <CheckIcon size={14} />}
         </span>
         Apagar também o texto dos meus posts e comentários
       </button>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="confirma" className="text-[13px] font-semibold">
+        <label htmlFor="confirma" className="text-sm font-semibold">
           Digite seu apelido ({nickname}) para confirmar
         </label>
         <input
@@ -82,19 +83,16 @@ function RequestForm({ nickname }: { nickname: string }) {
           type="text"
           autoComplete="off"
           autoCapitalize="none"
-          className="h-12 border-2 border-foreground bg-background px-3 text-base font-semibold text-foreground"
+          className={cn(fieldClass, 'h-11 dense:h-9 dense:max-w-sm')}
           {...register('nickname')}
         />
         {mismatch && (
-          <p
-            role="alert"
-            className="border border-border bg-forbidden px-2.5 py-1.5 font-mono text-[13px] font-bold text-cat-foreground"
-          >
+          <p role="alert" className={fieldErrorClass}>
             {mismatch.message}
           </p>
         )}
       </div>
-      <Button type="submit" className="h-13 bg-cat-4 text-cat-foreground" disabled={request.isPending}>
+      <Button type="submit" variant="danger" className="dense:self-start" disabled={request.isPending}>
         Pedir exclusão da conta
       </Button>
     </form>
@@ -106,17 +104,12 @@ function Scheduled({ deletion }: { deletion: DeletionResponse }) {
 
   return (
     <>
-      <div
-        role="status"
-        className="flex flex-col gap-2 border border-border bg-highlight px-3.5 py-3 text-highlight-foreground"
-      >
-        <span className="font-mono text-[13px] font-bold">Exclusão agendada</span>
-        <span className="text-base leading-snug font-semibold">
-          Sua conta será apagada em {longDate(deletion.effectiveAt)}.
-        </span>
-        <span className="text-sm leading-snug font-medium">{scheduledSentence(deletion.eraseContent)}</span>
+      <div role="status" className="flex flex-col gap-1 rounded-md bg-attention-muted px-4 py-3 text-sm">
+        <span className="font-semibold text-attention">Exclusão agendada</span>
+        <span className="font-medium">Sua conta será apagada em {longDate(deletion.effectiveAt)}.</span>
+        <span className="text-muted-foreground">{scheduledSentence(deletion.eraseContent)}</span>
       </div>
-      <Button className="h-13" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+      <Button className="dense:self-start" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
         Cancelar exclusão
       </Button>
     </>

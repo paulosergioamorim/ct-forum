@@ -1,11 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { motion } from 'motion/react'
 import type { Ref } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import * as z from 'zod/mini'
 import { createCommentRequestSchema } from '@/api/generated/zod/createCommentRequestSchema'
 import { Button } from '@/components/ui/button'
 import { SendIcon } from '@/components/ui/icons'
+import { fieldClass, fieldErrorClass } from '@/components/ui/styles'
+import { cn } from '@/lib/cn'
 import { sentencesOf } from '@/lib/formMessages'
+import { ENTER } from '@/lib/motion'
 import { notify } from '@/lib/notify'
 import { canSend, commentRefusal } from './commentForm'
 import { useSendComment } from './sendComment'
@@ -50,23 +54,28 @@ export function CommentComposer({ postId, target, onCancel, onSent, inputRef }: 
 
   return (
     <form
-      className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-card px-4 pt-3 pb-3.5 lg:-mx-6 lg:-mb-6"
+      className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-auto flex flex-col gap-2 border-t border-border bg-background px-4 py-3 md:mx-0 md:-mb-6 md:px-0 md:py-4"
       onSubmit={handleSubmit(send)}
     >
       {target && (
-        <div className="flex items-center gap-2.5">
-          <span className="flex-1 truncate font-mono text-[13px] font-bold">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={ENTER}
+          className="flex items-center gap-2"
+        >
+          <span className="flex-1 truncate text-[13px] font-medium text-muted-foreground">
             Respondendo a @{target.nickname}
           </span>
           <Button onClick={onCancel}>Cancelar</Button>
-        </div>
+        </motion.div>
       )}
       {formState.errors.body && (
-        <p role="alert" className="font-mono text-xs font-bold text-destructive">
+        <p role="alert" className={fieldErrorClass}>
           {formState.errors.body.message}
         </p>
       )}
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2">
         <label htmlFor="comment-field" className="sr-only">
           Escreva um comentário
         </label>
@@ -80,14 +89,15 @@ export function CommentComposer({ postId, target, onCancel, onSent, inputRef }: 
           }}
           rows={1}
           placeholder="Escreva um comentário…"
-          className="h-12 min-w-0 flex-1 resize-none border-2 border-foreground bg-background px-3.5 py-2.5 text-[15px] font-medium"
+          className={cn(fieldClass, 'h-11 min-w-0 flex-1 resize-none py-2.5 dense:h-10')}
         />
         <Button
           type="submit"
           variant="primary"
+          size="icon"
           aria-label="Enviar comentário"
           disabled={!canSend(text) || comment.pending}
-          className="size-12 px-0 disabled:opacity-60"
+          className="dense:size-10"
         >
           <SendIcon />
         </Button>

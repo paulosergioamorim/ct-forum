@@ -1,16 +1,9 @@
 import type { ReactNode } from 'react'
 
-function Icon({
-  size = 24,
-  fill,
-  strokeWidth = 2.2,
-  children,
-}: {
-  size?: number
-  fill?: boolean
-  strokeWidth?: number
-  children: ReactNode
-}) {
+type Size = { size?: number }
+
+/** One family of icons: an outline with round ends. A `fill` icon is a solid shape. */
+function Icon({ size = 20, fill, children }: Size & { fill?: boolean; children: ReactNode }) {
   return (
     <svg
       width={size}
@@ -18,9 +11,11 @@ function Icon({
       viewBox="0 0 24 24"
       fill={fill ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="square"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
+      className="flex-none"
     >
       {children}
     </svg>
@@ -28,136 +23,137 @@ function Icon({
 }
 
 export const MoonIcon = () => (
-  <Icon size={20} fill strokeWidth={2}>
+  <Icon size={18}>
     <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />
   </Icon>
 )
 export const SunIcon = () => (
-  <Icon size={20}>
+  <Icon size={18}>
     <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+    <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
   </Icon>
 )
-export const BellIcon = ({ size = 24 }: { size?: number }) => (
+export const BellIcon = ({ size }: Size) => (
   <Icon size={size}>
-    <path d="M5 18V9a7 7 0 0 1 14 0v9l2 2H3z" />
-    <path d="M10 22h4" />
+    <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" />
+    <path d="M10 20a2.2 2.2 0 0 0 4 0" />
   </Icon>
 )
 export const HomeIcon = () => (
-  <Icon fill>
-    <path d="M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z" />
+  <Icon>
+    <path d="M3.5 10.5L12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z" />
+    <path d="M9.5 20.5v-6h5v6" />
   </Icon>
 )
-export const SearchIcon = () => (
-  <Icon strokeWidth={2.4}>
-    <circle cx="10.5" cy="10.5" r="6.5" />
-    <path d="M16 16l5 5" />
+export const SearchIcon = ({ size }: Size) => (
+  <Icon size={size}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="M16.2 16.2L21 21" />
   </Icon>
 )
-export const PlusIcon = () => (
-  <Icon size={28} strokeWidth={2.6}>
-    <path d="M12 4v16M4 12h16" />
+export const PlusIcon = ({ size }: Size) => (
+  <Icon size={size}>
+    <path d="M12 5v14M5 12h14" />
   </Icon>
 )
 export const UserIcon = () => (
   <Icon>
     <circle cx="12" cy="8" r="4" />
-    <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
+    <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
   </Icon>
 )
-
 export const ShieldIcon = () => (
   <Icon>
-    <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+    <path d="M12 3l7.5 2.8V12c0 4.7-3.2 7.8-7.5 9-4.3-1.2-7.5-4.3-7.5-9V5.8z" />
   </Icon>
 )
-
 export const LockIcon = () => (
-  <svg
-    width="64"
-    height="64"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="square"
-    aria-hidden="true"
-  >
-    <path d="M5 11h14v10H5z" />
-    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-  </svg>
+  <Icon size={40}>
+    <rect x="5" y="11" width="14" height="9.5" rx="1.5" />
+    <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
+  </Icon>
 )
 export const MissingIcon = () => (
-  <svg
-    width="64"
-    height="64"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.2"
-    strokeLinecap="square"
-    aria-hidden="true"
-  >
+  <Icon size={40}>
     <circle cx="11" cy="11" r="7" />
-    <path d="M16 16l5 5M8.5 8.5l5 5M13.5 8.5l-5 5" />
-  </svg>
+    <path d="M16.2 16.2L21 21M8.8 8.8l4.4 4.4M13.2 8.8l-4.4 4.4" />
+  </Icon>
 )
-
-export const CommentIcon = () => (
-  <Icon size={20} strokeWidth={2.2}>
-    <path d="M3 4h18v13H10l-5 4v-4H3z" />
+export const CommentIcon = ({ size = 16 }: Size) => (
+  <Icon size={size}>
+    <path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 16h-7.5L7 20v-4H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 4z" />
   </Icon>
 )
 export const MentionIcon = () => (
-  <Icon size={22} strokeWidth={2.2}>
+  <Icon size={16}>
     <circle cx="12" cy="12" r="4" />
-    <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+    <path d="M16 8v5a2.8 2.8 0 0 0 5.5 0v-1a9.5 9.5 0 1 0-3.8 7.6" />
   </Icon>
 )
 export const BlockIcon = () => (
-  <Icon size={22} strokeWidth={2.2}>
+  <Icon size={16}>
     <circle cx="12" cy="12" r="9" />
-    <path d="M5.6 5.6l12.8 12.8" />
+    <path d="M5.8 5.8l12.4 12.4" />
   </Icon>
 )
 export const PaperclipIcon = () => (
-  <Icon size={16} strokeWidth={2.2}>
+  <Icon size={16}>
     <path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7L9.2 17a1.7 1.7 0 0 1-2.4-2.4L14 7.5" />
   </Icon>
 )
 export const ArrowLeftIcon = () => (
-  <Icon size={22} strokeWidth={2.4}>
-    <path d="M20 12H4M11 5l-7 7 7 7" />
+  <Icon>
+    <path d="M20 12H4M10.5 5.5L4 12l6.5 6.5" />
   </Icon>
 )
-export const VoteUpIcon = ({ size = 22 }: { size?: number }) => (
-  <Icon size={size} fill strokeWidth={0}>
-    <path d="M12 3l9 10h-5.5v8h-7v-8H3z" />
+export const ChevronRightIcon = () => (
+  <Icon size={16}>
+    <path d="M9 5l7 7-7 7" />
   </Icon>
 )
-export const VoteDownIcon = ({ size = 22 }: { size?: number }) => (
-  <Icon size={size} fill strokeWidth={0}>
-    <path d="M12 21l9-10h-5.5V3h-7v8H3z" />
+export const ExternalIcon = () => (
+  <Icon size={16}>
+    <path d="M13.5 4H20v6.5M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" />
+  </Icon>
+)
+export const VoteUpIcon = ({ size = 18 }: Size) => (
+  <Icon size={size}>
+    <path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" />
+  </Icon>
+)
+export const VoteDownIcon = ({ size = 18 }: Size) => (
+  <Icon size={size}>
+    <path d="M12 4v15M5.5 12.5L12 19l6.5-6.5" />
   </Icon>
 )
 export const MoreIcon = () => (
-  <Icon size={20} fill strokeWidth={0}>
-    <path d="M3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4z" />
+  <Icon size={18} fill>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />
   </Icon>
 )
 export const FlagIcon = () => (
-  <Icon size={18} fill>
-    <path d="M4 22V3M4 4h15l-3 4 3 4H4z" />
+  <Icon size={16}>
+    <path d="M5 21V4M5 4.5h13.5l-3 4.2 3 4.3H5" />
   </Icon>
 )
 export const SendIcon = () => (
-  <Icon size={22} fill strokeWidth={0}>
-    <path d="M2 3l20 9-20 9 2-7.5 11-1.5-11-1.5z" />
+  <Icon size={18}>
+    <path d="M4 4l17 8-17 8 2.5-8zM6.5 12H21" />
   </Icon>
 )
 export const CloseIcon = () => (
-  <Icon size={18} strokeWidth={2.4}>
-    <path d="M5 5l14 14M19 5L5 19" />
+  <Icon size={18}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+)
+export const CheckIcon = ({ size = 18 }: Size) => (
+  <Icon size={size}>
+    <path d="M4.5 12.5l5 5 10-11" />
+  </Icon>
+)
+export const AlertIcon = () => (
+  <Icon size={18}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5.5M12 16.5h.01" />
   </Icon>
 )

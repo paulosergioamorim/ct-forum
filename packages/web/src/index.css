@@ -1,98 +1,154 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Controls shrink to GitHub's density only where a mouse points; a finger keeps 44 px. */
+@custom-variant dense {
+  @media (min-width: 48rem) and (pointer: fine) {
+    @slot;
+  }
+}
 
-/* The design prototype's tokens (AD-068), written once. Components use the utilities below, never a literal. */
+/* GitHub's Primer palette (AD-102), written once. Components use the utilities below, never a literal. */
 :root {
-  --background: #f0e6dc;
+  color-scheme: light;
+  --background: #ffffff;
   --card: #ffffff;
-  --foreground: #1a1a1b;
-  --muted-foreground: #6e5a4e;
-  --primary: #ff8f66;
-  --primary-foreground: #1a1a1b;
-  --border: rgb(26 26 27 / 0.28);
-  --highlight: #ffd635;
-  --highlight-foreground: #1a1a1b;
-  --destructive: #b83200;
-  --forbidden: #ff9c8f;
-  --selected: #1a1a1b;
-  --selected-foreground: #ffffff;
-  --shadow-1: 0 1px 2px rgb(26 26 27 / 0.16), 0 2px 8px rgb(26 26 27 / 0.08);
-  --shadow-2: 0 1px 2px rgb(26 26 27 / 0.1), 0 10px 24px -8px rgb(26 26 27 / 0.22);
-  /* category header tones: the same in both themes, with dark text on them (the prototype's catBg) */
-  --cat-1: #ffe58f;
-  --cat-2: #ffc785;
-  --cat-3: #ffb27a;
-  --cat-4: #ff9c8f;
-  --cat-5: #ffd2b8;
-  --cat-foreground: #1a1a1b;
-  --cat-surface: #ffffff;
-  /* the card of a notification not read yet and of one already read */
-  --notification-unread: #ffffff;
-  --notification-read: #f7f0e8;
+  --muted: #f6f8fa;
+  --foreground: #1f2328;
+  --muted-foreground: #59636e;
+  --border: #d1d9e0;
+  --input: #818b98;
+  --hover: #eff2f5;
+  /* the blue: `primary` fills a button, `accent` is text, marks and rings */
+  --primary: #0969da;
+  --primary-hover: #0860ca;
+  --primary-foreground: #ffffff;
+  --accent: #0969da;
+  --accent-muted: #ddf4ff;
+  --success: #1a7f37;
+  --success-muted: #dafbe1;
+  --attention: #7d4e00;
+  --attention-muted: #fff8c5;
+  --destructive: #cf222e;
+  --destructive-muted: #ffebe9;
+  --destructive-foreground: #ffffff;
+  /* the label of a category, as the labels of an issue: a tint with the text of the page on it */
+  --cat-1: #b6e3ff;
+  --cat-2: #aceebb;
+  --cat-3: #fae17d;
+  --cat-4: #ecd8ff;
+  --cat-5: #ffd3eb;
+  --cat-foreground: #1f2328;
+  --backdrop: rgb(31 35 40 / 0.4);
+  --shadow-1: 0 1px 1px rgb(31 35 40 / 0.06);
+  --shadow-2: 0 1px 2px rgb(31 35 40 / 0.06), 0 8px 24px rgb(66 74 83 / 0.16);
 }
 
 .dark {
-  --background: #0d0907;
-  --card: #1a1a1b;
-  --foreground: #f0e6dc;
-  --muted-foreground: #b8a99c;
-  --primary: #ff9a6e;
-  --primary-foreground: #0d0907;
-  --border: rgb(240 230 220 / 0.26);
-  --selected: #f0e6dc;
-  --selected-foreground: #0d0907;
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.35);
-  --shadow-2: 0 1px 2px rgb(0 0 0 / 0.45), 0 10px 24px -8px rgb(0 0 0 / 0.7);
-  --notification-unread: #2a2522;
-  --notification-read: #1a1a1b;
+  color-scheme: dark;
+  --background: #0d1117;
+  --card: #0d1117;
+  --muted: #151b23;
+  --foreground: #f0f6fc;
+  --muted-foreground: #9198a1;
+  --border: #3d444d;
+  --input: #656c76;
+  --hover: #212830;
+  --primary: #1f6feb;
+  --primary-hover: #1a60d0;
+  --primary-foreground: #ffffff;
+  --accent: #4493f8;
+  --accent-muted: #132339;
+  --success: #3fb950;
+  --success-muted: #12261e;
+  --attention: #d29922;
+  --attention-muted: #272115;
+  --destructive: #f85149;
+  --destructive-muted: #25171c;
+  --destructive-foreground: #0d1117;
+  --cat-1: #0c2d6b;
+  --cat-2: #033a16;
+  --cat-3: #4b2900;
+  --cat-4: #3c1e70;
+  --cat-5: #5e103e;
+  --cat-foreground: #f0f6fc;
+  --backdrop: rgb(1 4 9 / 0.7);
+  --shadow-1: 0 1px 1px rgb(1 4 9 / 0.3);
+  --shadow-2: 0 1px 2px rgb(1 4 9 / 0.4), 0 8px 24px rgb(1 4 9 / 0.8);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-card: var(--card);
+  --color-muted: var(--muted);
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
   --color-border: var(--border);
-  --color-highlight: var(--highlight);
-  --color-highlight-foreground: var(--highlight-foreground);
+  --color-input: var(--input);
+  --color-hover: var(--hover);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-muted: var(--accent-muted);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-attention: var(--attention);
+  --color-attention-muted: var(--attention-muted);
   --color-destructive: var(--destructive);
-  --color-forbidden: var(--forbidden);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-cat-1: var(--cat-1);
   --color-cat-2: var(--cat-2);
   --color-cat-3: var(--cat-3);
   --color-cat-4: var(--cat-4);
   --color-cat-5: var(--cat-5);
   --color-cat-foreground: var(--cat-foreground);
-  --color-cat-surface: var(--cat-surface);
-  --color-notification-unread: var(--notification-unread);
-  --color-notification-read: var(--notification-read);
-  --color-selected: var(--selected);
-  --color-selected-foreground: var(--selected-foreground);
   --shadow-1: var(--shadow-1);
   --shadow-2: var(--shadow-2);
-  --font-sans: "Space Grotesk", system-ui, sans-serif;
-  --font-mono: "Space Mono", ui-monospace, monospace;
+  --font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+* {
+  scrollbar-color: var(--input) transparent;
 }
 
 body {
   margin: 0;
   background: var(--background);
   color: var(--foreground);
+  accent-color: var(--primary);
+  caret-color: var(--accent);
   font-family: var(--font-sans);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 button,
 a {
-  transition: none;
+  transition:
+    background-color 120ms ease-out,
+    border-color 120ms ease-out,
+    color 120ms ease-out;
 }
 
-button:focus-visible,
-a:focus-visible {
-  outline: 3px solid var(--destructive);
+:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+input:focus-visible,
+textarea:focus-visible {
+  outline-offset: -1px;
+}
+
+/* `Modal` animates this variable, because `::backdrop` is not an element `motion` can reach. */
+dialog::backdrop {
+  background: var(--backdrop);
+  opacity: var(--backdrop-opacity, 1);
 }
 
 /* A loading text shows only when the wait lasts: no flash while a lazy page or a quick answer arrives. */

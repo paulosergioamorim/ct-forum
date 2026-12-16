@@ -1,5 +1,6 @@
+import { MotionConfig, motion } from 'motion/react'
 import type { ReactNode } from 'react'
-import { NavLink, Outlet, useMatches } from 'react-router'
+import { NavLink, Outlet, useLocation, useMatches } from 'react-router'
 import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useGetUnreadNotificationCount } from '@/api/generated/hooks/useGetUnreadNotificationCount'
 import type { MeResponse } from '@/api/generated/types/MeResponse'
@@ -10,6 +11,9 @@ import { Toaster } from '@/components/ui/Toaster'
 import { canAccess, ROUTE_ROLES } from '@/features/auth'
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
+import { FADE, SLIDE } from '@/lib/motion'
+import { Brand } from './Brand'
+import { ProfileCard } from './ProfileCard'
 
 type Destination = {
   to: string
@@ -38,24 +42,25 @@ function Header({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
   return (
     <header
       className={cn(
-        'flex items-center gap-2.5 border-b border-border bg-card px-4 pt-3.5 pb-3 lg:col-span-2',
-        hiddenOnPhone && 'max-lg:hidden',
+        'flex h-15 items-center gap-2 border-b border-border bg-muted px-4 md:col-span-2',
+        hiddenOnPhone && 'max-md:hidden',
       )}
     >
-      <div className="flex size-11 items-center justify-center border border-border bg-primary text-lg font-semibold tracking-tight text-primary-foreground shadow-1">
-        CT
+      <div className="flex-1">
+        <Brand />
       </div>
-      <div className="flex-1 text-[26px] font-semibold tracking-tight">Fórum</div>
-      {me && <span className="sr-only font-mono text-sm font-bold sm:not-sr-only">@{me.nickname}</span>}
+      {me && (
+        <span className="sr-only text-sm font-medium sm:not-sr-only sm:mr-2 xl:sr-only">@{me.nickname}</span>
+      )}
       <ThemeToggle />
       <NavLink
         to="/notifications"
         aria-label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'}
         className={cn(buttonVariants({ size: 'icon' }), 'relative')}
       >
-        <BellIcon size={20} />
+        <BellIcon size={18} />
         {count > 0 && (
-          <span className="absolute -top-2.5 -right-2.5 flex h-6 min-w-6 items-center justify-center border border-foreground bg-highlight px-1 font-mono text-[13px] font-bold text-highlight-foreground">
+          <span className="absolute -top-1.5 -right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground tabular-nums ring-2 ring-muted">
             {count}
           </span>
         )}
@@ -65,17 +70,12 @@ function Header({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
 }
 
 /** The icon of a destination; the profile's is the photo of the user (their initial without one) once it is known. */
-function iconOf(destination: (typeof destinations)[number], me: MeResponse | undefined): ReactNode {
+function iconOf(destination: Destination, me: MeResponse | undefined): ReactNode {
   if (destination.to !== '/profile' || !me) return destination.icon
-  return (
-    <Avatar
-      nickname={me.nickname}
-      avatarUrl={me.avatarUrl}
-      className="size-7 border border-foreground bg-cat-1 text-sm font-semibold text-cat-foreground"
-    />
-  )
+  return <Avatar nickname={me.nickname} avatarUrl={me.avatarUrl} className="size-5 text-[11px]" />
 }
 
+/** The bottom tab bar of a phone; a rail of icons from 768 px; the first column, with the names, from 1280 px. */
 function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
   const { data: me } = useGetMe()
   const roles = me?.roles ?? []
@@ -84,72 +84,108 @@ function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
     <nav
       aria-label="Navegação principal"
       className={cn(
-        'flex h-19 items-center justify-around border-t border-border bg-card px-3 lg:row-start-2 lg:h-auto lg:flex-col lg:items-stretch lg:justify-start lg:gap-2 lg:border-t-0 lg:border-r lg:p-4',
-        hiddenOnPhone && 'max-lg:hidden',
+        'flex h-16 items-center justify-around border-t border-border bg-card px-2 md:row-start-2 md:h-auto md:flex-col md:items-stretch md:justify-start md:gap-1 md:overflow-y-auto md:border-t-0 md:border-r md:p-3 xl:p-4',
+        hiddenOnPhone && 'max-md:hidden',
       )}
     >
-      {visible.map((destination) => {
-        const { to, label, end, create } = destination
-        return (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            aria-label={label}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center justify-center gap-3 border-2 lg:justify-start lg:px-3',
-                create
-                  ? 'size-15 border-foreground bg-primary text-primary-foreground shadow-1 lg:size-auto lg:min-h-12'
-                  : 'size-13 lg:size-auto lg:min-h-12',
-                !create &&
-                  (isActive
-                    ? 'border-foreground bg-highlight text-highlight-foreground'
-                    : 'border-transparent'),
-                create && isActive && 'bg-highlight text-highlight-foreground',
-              )
-            }
-          >
-            {iconOf(destination, me)}
-            <span aria-hidden="true" className="hidden font-semibold lg:inline">
-              {label}
-            </span>
-          </NavLink>
-        )
-      })}
+      {visible.map((destination) => (
+        <NavLink
+          key={destination.to}
+          to={destination.to}
+          end={destination.end}
+          aria-label={destination.label}
+          title={destination.label}
+          className={({ isActive }) =>
+            cn(
+              'relative isolate flex size-12 flex-none items-center justify-center gap-3 rounded-md text-sm no-underline md:size-10 xl:h-9 xl:w-auto xl:justify-start xl:px-3',
+              destination.create
+                ? 'bg-primary font-medium text-primary-foreground hover:bg-primary-hover'
+                : 'text-foreground hover:bg-hover',
+              isActive && 'font-semibold',
+            )
+          }
+        >
+          {({ isActive }) => (
+            <>
+              {isActive && !destination.create && (
+                <motion.span
+                  layoutId="current-destination"
+                  transition={SLIDE}
+                  className="absolute inset-0 -z-10 rounded-md bg-hover"
+                />
+              )}
+              {iconOf(destination, me)}
+              <span aria-hidden="true" className="hidden xl:inline">
+                {destination.label}
+              </span>
+            </>
+          )}
+        </NavLink>
+      ))}
     </nav>
   )
+}
+
+/** The third column, kept free for what comes next; for now it holds the viewer's card. */
+function SideColumn() {
+  const { data: me } = useGetMe()
+  return (
+    <aside aria-label="Painel lateral" className="sticky top-6 my-6 hidden self-start xl:block">
+      {me && <ProfileCard me={me} />}
+    </aside>
+  )
+}
+
+/** The scroll root outlives the pages it shows, so a page that comes in takes it back to the top. */
+function startAtTop(page: HTMLElement | null) {
+  const root = page?.closest('[data-scroll-root]')
+  if (root) root.scrollTop = 0
 }
 
 /**
  * A route with `handle: { ownChrome: true }` draws its own top bar and bottom bar on a phone (the Post
  * screen: back, title, theme, menu on top, the comment composer below), so the shell hides its header and
  * tab bar there. A route with `handle: { ownHeader: true }` (Search) draws only its own top bar and keeps
- * the tab bar. From `lg` the shell is the same on every route.
+ * the tab bar. From `md` the shell is the same on every route.
  */
 export function AppShell() {
+  const { pathname } = useLocation()
   const handles = useMatches().map(
     (match) => match.handle as { ownChrome?: boolean; ownHeader?: boolean } | undefined,
   )
   const ownChrome = handles.some((handle) => handle?.ownChrome)
   const ownHeader = ownChrome || handles.some((handle) => handle?.ownHeader)
   return (
-    <div
-      className={cn(
-        'grid h-dvh overflow-hidden lg:grid-cols-[15rem_1fr] lg:grid-rows-[auto_1fr]',
-        ownChrome && 'grid-rows-[1fr] lg:grid-rows-[auto_1fr]',
-        !ownChrome && ownHeader && 'grid-rows-[1fr_auto] lg:grid-rows-[auto_1fr]',
-        !ownHeader && 'grid-rows-[auto_1fr_auto]',
-      )}
-    >
-      <Header hiddenOnPhone={ownHeader} />
-      <main data-scroll-root className="relative min-h-0 overflow-y-auto lg:col-start-2 lg:row-start-2">
-        <div className="flex min-h-full w-full flex-col p-4 lg:max-w-[72ch] lg:p-6">
-          <Outlet />
+    <MotionConfig reducedMotion="user">
+      <div
+        className={cn(
+          'grid h-dvh grid-cols-[minmax(0,1fr)] overflow-hidden md:grid-cols-[4rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] xl:grid-cols-[16rem_minmax(0,1fr)]',
+          ownChrome && 'grid-rows-[1fr]',
+          !ownChrome && ownHeader && 'grid-rows-[1fr_auto]',
+          !ownHeader && 'grid-rows-[auto_1fr_auto]',
+        )}
+      >
+        <Header hiddenOnPhone={ownHeader} />
+        <div data-scroll-root className="relative min-h-0 overflow-y-auto md:col-start-2 md:row-start-2">
+          <div className="mx-auto grid min-h-full w-full grid-cols-[minmax(0,1fr)] xl:max-w-[80rem] xl:grid-cols-[minmax(0,1fr)_18.5rem] xl:gap-8 xl:px-8">
+            <main className="flex flex-col">
+              <motion.div
+                key={pathname}
+                ref={startAtTop}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={FADE}
+                className="flex w-full flex-1 flex-col p-4 md:mx-auto md:max-w-[56rem] md:p-6 xl:px-0"
+              >
+                <Outlet />
+              </motion.div>
+            </main>
+            <SideColumn />
+          </div>
         </div>
-      </main>
-      <Navigation hiddenOnPhone={ownChrome} />
-      <Toaster />
-    </div>
+        <Navigation hiddenOnPhone={ownChrome} />
+        <Toaster />
+      </div>
+    </MotionConfig>
   )
 }

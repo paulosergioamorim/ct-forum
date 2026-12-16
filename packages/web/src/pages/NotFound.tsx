@@ -10,7 +10,7 @@ export function NotFound() {
       title="Página não encontrada"
       text="O endereço pode estar errado, ou o post foi apagado ou removido por quem o escreveu ou pela moderação."
       address={`${pathname}${search}`}
-      tone="highlight"
+      tone="attention"
       icon={<MissingIcon />}
     />
   )

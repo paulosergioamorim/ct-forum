@@ -13,7 +13,7 @@ export function Loading({
   className?: string
 }) {
   return (
-    <p role="status" className={cn('loading-delay font-mono', className)}>
+    <p role="status" className={cn('loading-delay text-sm text-muted-foreground', className)}>
       {children}
     </p>
   )

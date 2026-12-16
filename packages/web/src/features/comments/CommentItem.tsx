@@ -4,8 +4,8 @@ import { AuthorLink } from '@/components/ui/AuthorLink'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/ui/Markdown'
+import { badgeClass, boxClass } from '@/components/ui/styles'
 import { CommentEditor, OwnerMenu } from '@/features/edits'
-import { categoryTone } from '@/features/feed'
 import { canRemoveContent, ModeratorMenu } from '@/features/moderation'
 import { ReportButton } from '@/features/reports'
 import { VoteBox } from '@/features/votes'
@@ -14,7 +14,6 @@ import { relativeTime } from '@/lib/relativeTime'
 import { badgesOf, canReply, indentLevel, placeholderOf } from './commentTree'
 
 const INDENT = ['pl-0', 'pl-4', 'pl-8'] as const
-const BAR = ['border-l-primary', 'border-l-destructive', 'border-l-highlight'] as const
 
 type Props = {
   comment: CommentResponse
@@ -25,7 +24,7 @@ type Props = {
   onReply?: (target: { id: string; nickname: string }) => void
 }
 
-/** One comment of the tree, as the prototype's `Post` draws it. */
+/** One comment of the tree. */
 export function CommentItem({ comment, postAuthorId, viewerId, viewerRoles, onReply }: Props) {
   const [editing, setEditing] = useState(false)
   const level = indentLevel(comment.depth)
@@ -34,72 +33,46 @@ export function CommentItem({ comment, postAuthorId, viewerId, viewerRoles, onRe
   const placeholder = placeholderOf(comment.status)
   return (
     <div className={cn('flex', INDENT[level])} data-depth={comment.depth}>
-      <div
-        className={cn(
-          'flex min-w-0 flex-1 flex-col gap-1.5 border border-l-4 border-border bg-card px-3 pt-2.5 pb-1 shadow-1',
-          BAR[level],
-        )}
-      >
-        <div className="flex flex-wrap items-center gap-2">
+      <div className={cn(boxClass, 'min-w-0 flex-1')}>
+        <div className="flex min-h-11 items-center gap-2 rounded-t-[5px] border-b border-border bg-muted px-3 py-1 text-[13px]">
           <AuthorLink author={comment.author} tabIndex={-1} aria-hidden="true">
-            <Avatar
-              nickname={nickname}
-              avatarUrl={comment.author?.avatarUrl}
-              className={cn(
-                'size-7 border border-foreground text-[13px] font-semibold text-cat-foreground',
-                categoryTone(nickname ?? '?'),
-              )}
-            />
+            <Avatar nickname={nickname} avatarUrl={comment.author?.avatarUrl} className="size-6 text-xs" />
           </AuthorLink>
-          <span className="font-mono text-[13px] font-bold">
-            <AuthorLink author={comment.author}>@{nickname ?? 'usuário removido'}</AuthorLink>
-          </span>
-          {isPostAuthor && (
-            <span className="border border-foreground bg-primary px-1.5 font-mono text-[11px] font-bold tracking-wide text-primary-foreground uppercase">
-              autor
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+            <AuthorLink author={comment.author} className="truncate font-semibold">
+              @{nickname ?? 'usuário removido'}
+            </AuthorLink>
+            <span className="text-muted-foreground">
+              {relativeTime(comment.createdAt)}
+              {comment.editedAt && ' · editado'}
             </span>
-          )}
-          {isMine && (
-            <span className="border border-foreground px-1.5 font-mono text-[11px] font-bold tracking-wide uppercase">
-              você
-            </span>
-          )}
-          <span className="font-mono text-xs text-muted-foreground">
-            {relativeTime(comment.createdAt)}
-            {comment.editedAt && ' · editado'}
-          </span>
+            {isPostAuthor && <span className={cn(badgeClass, 'border-accent text-accent')}>autor</span>}
+            {isMine && <span className={cn(badgeClass, 'border-border text-muted-foreground')}>você</span>}
+          </div>
           {isMine && comment.status === 'ACTIVE' && (
-            <div className="ml-auto">
-              <OwnerMenu kind="comment" id={comment.id} onEdit={() => setEditing(true)} />
-            </div>
+            <OwnerMenu kind="comment" id={comment.id} onEdit={() => setEditing(true)} />
           )}
           {canRemoveContent(
             { id: viewerId, roles: viewerRoles },
             { status: comment.status, authorId: comment.author?.id },
-          ) && (
-            <div className="ml-auto">
-              <ModeratorMenu kind="comment" id={comment.id} />
-            </div>
-          )}
+          ) && <ModeratorMenu kind="comment" id={comment.id} />}
         </div>
         {placeholder ? (
-          <p className="mt-0.5 mb-2.5 font-mono text-[13px] font-bold text-muted-foreground line-through">
-            {placeholder}
-          </p>
+          <p className="px-4 py-3 text-sm text-muted-foreground italic">{placeholder}</p>
         ) : (
-          <>
+          <div className="flex flex-col gap-2 px-4 pt-2 pb-3">
             {editing ? (
               <CommentEditor id={comment.id} body={comment.body ?? ''} onDone={() => setEditing(false)} />
             ) : (
-              <div className="text-[15px] leading-snug font-medium">
+              <div className="text-sm">
                 <Markdown>{comment.body ?? ''}</Markdown>
               </div>
             )}
-            <div className="-ml-0.5 flex items-center gap-2 pb-1">
+            <div className="flex items-center gap-1.5">
               <VoteBox kind="comment" id={comment.id} score={comment.score} myVote={comment.myVote} />
               {onReply && comment.status === 'ACTIVE' && canReply(comment.depth) && (
                 <Button
-                  className="h-11 text-[13px]"
+                  variant="ghost"
                   onClick={() => onReply({ id: comment.id, nickname: nickname ?? 'usuário removido' })}
                 >
                   Responder
@@ -112,7 +85,7 @@ export function CommentItem({ comment, postAuthorId, viewerId, viewerRoles, onRe
                 />
               )}
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

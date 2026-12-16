@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -21,7 +22,6 @@ export function ModeratorMenu({ kind, id }: Props) {
   function close() {
     setRemoving(false)
     reset()
-    opener.current?.focus()
   }
 
   const confirm = handleSubmit(({ reason }) => removal.remove(reason, close))
@@ -33,17 +33,19 @@ export function ModeratorMenu({ kind, id }: Props) {
         label={kind === 'post' ? 'Mais opções do post' : 'Mais opções do comentário'}
         items={[{ label: 'Remover (moderação)', onChoose: () => setRemoving(true) }]}
       />
-      {removing && (
-        <ConfirmDialog
-          title={kind === 'post' ? 'Remover este post?' : 'Remover este comentário?'}
-          pending={removal.pending}
-          confirmLabel="Remover"
-          onCancel={close}
-          onConfirm={confirm}
-        >
-          <ReasonField field={register('reason')} message={formState.errors.reason?.message} />
-        </ConfirmDialog>
-      )}
+      <AnimatePresence onExitComplete={() => opener.current?.focus()}>
+        {removing && (
+          <ConfirmDialog
+            title={kind === 'post' ? 'Remover este post?' : 'Remover este comentário?'}
+            pending={removal.pending}
+            confirmLabel="Remover"
+            onCancel={close}
+            onConfirm={confirm}
+          >
+            <ReasonField field={register('reason')} message={formState.errors.reason?.message} />
+          </ConfirmDialog>
+        )}
+      </AnimatePresence>
     </>
   )
 }

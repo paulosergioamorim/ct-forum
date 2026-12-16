@@ -1,9 +1,9 @@
 import { Toaster as Sonner } from 'sonner'
 import { TOASTS_LAYER_ID } from '@/lib/notify'
-import { CloseIcon } from './icons'
+import { AlertIcon, CheckIcon, CloseIcon } from './icons'
 
 const toast =
-  'relative flex w-full items-center gap-2.5 border-2 border-foreground bg-card py-3 pr-12 pl-3.5 font-mono text-[13px] font-bold text-foreground shadow-2'
+  'relative flex w-full items-center gap-2.5 rounded-md border border-border bg-card py-3 pr-12 pl-3.5 text-sm font-medium text-foreground shadow-2'
 
 /**
  * The one place that shows toasts, styled with the theme tokens so it follows the light and dark themes.
@@ -20,19 +20,19 @@ export function Toaster() {
       className="m-0 size-0 overflow-visible border-0 bg-transparent p-0"
     >
       <Sonner
-        position="bottom-center"
-        offset={{ bottom: 96 }}
+        position="bottom-right"
+        offset={{ bottom: 96, right: 24 }}
         mobileOffset={{ bottom: 96 }}
         closeButton
-        icons={{ close: <CloseIcon /> }}
+        icons={{ close: <CloseIcon />, success: <CheckIcon />, error: <AlertIcon /> }}
         toastOptions={{
           unstyled: true,
           classNames: {
             toast,
             closeButton:
-              'absolute top-1/2 right-2 left-auto flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center border border-foreground bg-card text-foreground',
-            success: 'bg-cat-5 text-cat-foreground',
-            error: 'bg-forbidden text-cat-foreground',
+              'absolute top-1/2 right-2 left-auto flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground',
+            success: '[&_[data-icon]]:text-success',
+            error: '[&_[data-icon]]:text-destructive',
           },
         }}
       />

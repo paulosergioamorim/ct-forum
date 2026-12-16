@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { buttonVariants } from '@/components/ui/button'
 import { ArrowLeftIcon } from '@/components/ui/icons'
+import { pageBarClass, pageTitleClass } from '@/components/ui/styles'
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
 
@@ -12,19 +13,19 @@ export function AdminFrame({ title, backTo, children }: Props) {
   return (
     <>
       <title>{`${title} · Fórum`}</title>
-      <div className="flex flex-1 flex-col gap-4.5">
-        <div className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2.5 border-b border-border bg-card px-4 py-3 lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
+      <div className="flex flex-1 flex-col gap-4">
+        <div className={pageBarClass}>
           {backTo && (
             <Link
               to={backTo}
               aria-label="Voltar"
-              className={cn(buttonVariants({ size: 'icon' }), 'no-underline lg:hidden')}
+              className={cn(buttonVariants({ size: 'icon' }), 'no-underline md:hidden')}
             >
               <ArrowLeftIcon />
             </Link>
           )}
-          <h1 className="flex-1 text-[22px] font-semibold tracking-tight">{title}</h1>
-          <div className="lg:hidden">
+          <h1 className={pageTitleClass}>{title}</h1>
+          <div className="md:hidden">
             <ThemeToggle />
           </div>
         </div>

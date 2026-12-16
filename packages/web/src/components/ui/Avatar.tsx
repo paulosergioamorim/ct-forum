@@ -11,7 +11,10 @@ export function Avatar({ nickname, avatarUrl, className }: Props) {
   return (
     <div
       aria-hidden="true"
-      className={cn('flex flex-none items-center justify-center overflow-hidden', className)}
+      className={cn(
+        'flex flex-none items-center justify-center overflow-hidden rounded-full bg-accent-muted font-semibold text-accent',
+        className,
+      )}
     >
       {avatarUrl ? (
         <img src={avatarUrl} alt="" className="size-full object-cover" />

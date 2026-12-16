@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { buttonVariants } from '@/components/ui/button'
+import { ChevronRightIcon } from '@/components/ui/icons'
+import { boxClass } from '@/components/ui/styles'
 import { cn } from '@/lib/cn'
 import { AdminFrame } from './AdminFrame'
 
@@ -12,17 +13,15 @@ const AREAS = [
 export function AdminHome() {
   return (
     <AdminFrame title="Admin">
-      <nav
-        aria-label="Áreas de administração"
-        className="flex flex-col gap-3 border border-border bg-card p-3.5 shadow-2"
-      >
+      <nav aria-label="Áreas de administração" className={cn(boxClass, 'divide-y divide-border')}>
         {AREAS.map((area) => (
           <Link
             key={area.to}
             to={area.to}
-            className={cn(buttonVariants(), 'h-13 justify-between text-[17px] no-underline')}
+            className="flex min-h-12 items-center justify-between px-4 text-sm font-medium text-foreground no-underline first:rounded-t-[5px] last:rounded-b-[5px] hover:bg-muted"
           >
             {area.label}
+            <ChevronRightIcon />
           </Link>
         ))}
       </nav>

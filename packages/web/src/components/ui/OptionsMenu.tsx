@@ -1,4 +1,6 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { type KeyboardEvent, type Ref, useState } from 'react'
+import { ENTER, LEAVE } from '@/lib/motion'
 import { Button } from './button'
 import { MoreIcon } from './icons'
 
@@ -12,7 +14,7 @@ type Props = {
 }
 
 const ITEM =
-  'flex min-h-11 w-full cursor-pointer items-center border-0 bg-card px-4 text-left text-sm font-semibold text-foreground hover:bg-muted'
+  'flex min-h-11 w-full cursor-pointer items-center rounded-md px-3 text-left text-sm whitespace-nowrap text-foreground hover:bg-hover dense:min-h-8'
 
 /** The "Mais opções" button and its menu of items. Escape closes it and gives the focus back. */
 export function OptionsMenu({ label, items, buttonRef }: Props) {
@@ -35,6 +37,7 @@ export function OptionsMenu({ label, items, buttonRef }: Props) {
       <Button
         ref={buttonRef}
         size="icon"
+        variant="ghost"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -43,26 +46,31 @@ export function OptionsMenu({ label, items, buttonRef }: Props) {
       >
         <MoreIcon />
       </Button>
-      {open && (
-        <div
-          role="menu"
-          aria-label={label}
-          onKeyDown={onKeyDown}
-          className="absolute right-0 z-10 mt-1 flex min-w-36 flex-col border-2 border-foreground bg-card shadow-2"
-        >
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              className={ITEM}
-              onClick={() => choose(item.onChoose)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            aria-label={label}
+            onKeyDown={onKeyDown}
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1, transition: ENTER }}
+            exit={{ opacity: 0, transition: LEAVE }}
+            className="absolute right-0 z-30 mt-1 flex min-w-40 origin-top-right flex-col rounded-lg border border-border bg-card p-1.5 shadow-2"
+          >
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                className={ITEM}
+                onClick={() => choose(item.onChoose)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

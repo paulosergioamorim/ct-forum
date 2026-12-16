@@ -3,9 +3,12 @@ import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { useListCategories } from '@/api/generated/hooks/useListCategories'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { FilterRow } from '@/components/ui/ChoiceBar'
+import { EnterItem } from '@/components/ui/EnterItem'
 import { ArrowLeftIcon } from '@/components/ui/icons'
 import { Loading } from '@/components/ui/Loading'
 import { QueryState } from '@/components/ui/QueryState'
+import { boxClass, emptyClass, fieldClass, listClass, pageBarClass } from '@/components/ui/styles'
 import { categoryOfSlug } from '@/features/feed'
 import {
   INVALID_LENGTH_SENTENCE,
@@ -20,11 +23,9 @@ import {
 import { ThemeToggle } from '@/features/theme'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
+import { firstPageOf } from '@/lib/firstPage'
 
 const params = { q: parseAsString, cat: parseAsString }
-const fieldClass =
-  'h-11 min-w-0 flex-1 border-2 border-foreground bg-background px-3 text-[17px] font-semibold text-foreground placeholder:text-muted-foreground'
-const hintClass = 'flex flex-col gap-3 border border-dashed border-foreground bg-card px-4 py-5'
 
 export function SearchPage() {
   const [{ q, cat }, setParams] = useQueryStates(params)
@@ -40,13 +41,13 @@ export function SearchPage() {
   return (
     <>
       <title>Buscar · Fórum</title>
-      <div className="flex flex-1 flex-col gap-4.5">
-        <search className="sticky top-0 z-10 -mx-4 -mt-4 flex items-center gap-2.5 border-b border-border bg-card px-4 py-3 lg:static lg:m-0 lg:border-0 lg:bg-transparent lg:p-0">
+      <div className="flex flex-1 flex-col gap-3">
+        <search className={pageBarClass}>
           <form onSubmit={submit} className="contents">
             <Link
               to="/"
               aria-label="Voltar ao feed"
-              className={cn(buttonVariants({ size: 'icon' }), 'no-underline lg:hidden')}
+              className={cn(buttonVariants({ size: 'icon' }), 'no-underline md:hidden')}
             >
               <ArrowLeftIcon />
             </Link>
@@ -59,30 +60,22 @@ export function SearchPage() {
               {...register('q')}
               maxLength={QUERY_MAX}
               placeholder="Buscar posts…"
-              className={fieldClass}
+              className={cn(fieldClass, 'h-11 min-w-0 flex-1 dense:h-9')}
             />
-            <div className="lg:hidden">
+            <div className="md:hidden">
               <ThemeToggle />
             </div>
           </form>
         </search>
-        <fieldset className="m-0 -mx-4 flex min-w-0 gap-2.5 overflow-x-auto border-0 px-4 pt-0 pb-1.5 lg:mx-0 lg:px-0">
-          <legend className="sr-only">Categorias</legend>
-          {[{ slug: null, name: 'Todas' }, ...categories].map((item) => {
-            const on = (item.slug ?? null) === (category?.slug ?? null)
-            return (
-              <Button
-                key={item.slug ?? 'todas'}
-                aria-pressed={on}
-                variant={on ? 'primary' : 'default'}
-                className={cn('shrink-0', on && 'shadow-none')}
-                onClick={() => void setParams({ cat: item.slug })}
-              >
-                {item.name}
-              </Button>
-            )
-          })}
-        </fieldset>
+        <FilterRow
+          legend="Categorias"
+          options={[
+            { value: null, label: 'Todas' },
+            ...categories.map(({ slug, name }) => ({ value: slug, label: name })),
+          ]}
+          chosen={category?.slug ?? null}
+          onChoose={(slug) => void setParams({ cat: slug })}
+        />
         <SearchBody state={state} category={category} />
       </div>
     </>
@@ -94,9 +87,9 @@ type Category = { id: string; name: string }
 function SearchBody({ state, category }: { state: ReturnType<typeof searchStateOf>; category?: Category }) {
   if (state.kind === 'initial') {
     return (
-      <div role="status" className={hintClass}>
-        <div className="text-xl font-semibold tracking-tight">O que você procura?</div>
-        <p className="font-mono text-[13px] leading-snug text-muted-foreground">
+      <div role="status" className={emptyClass}>
+        <div className="text-base font-semibold text-foreground">O que você procura?</div>
+        <p className="max-w-[48ch]">
           Busque em títulos e textos de posts publicados. Posts apagados ou removidos não aparecem.
         </p>
       </div>
@@ -104,9 +97,9 @@ function SearchBody({ state, category }: { state: ReturnType<typeof searchStateO
   }
   if (state.kind === 'invalid') {
     return (
-      <div role="status" className={hintClass}>
-        <div className="text-xl font-semibold tracking-tight">{state.title}</div>
-        <p className="font-mono text-[13px] leading-snug text-muted-foreground">{INVALID_LENGTH_SENTENCE}</p>
+      <div role="status" className={emptyClass}>
+        <div className="text-base font-semibold text-foreground">{state.title}</div>
+        <p className="max-w-[48ch]">{INVALID_LENGTH_SENTENCE}</p>
       </div>
     )
   }
@@ -121,21 +114,14 @@ function Results({ q, category }: { q: string; category?: Category }) {
     if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
   }
   const endRef = useNearEnd(loadMore)
-  // a failed later page leaves the cards on screen; only a failed first page replaces them with the error
-  const firstPage = {
-    data: search.data,
-    error: isFetchNextPageError ? null : search.error,
-    isPending: search.isPending,
-    refetch: search.refetch,
-  }
 
   return (
-    <QueryState query={firstPage} errorMessage={searchErrorMessage}>
+    <QueryState query={firstPageOf(search)} errorMessage={searchErrorMessage}>
       {(data) =>
         data.pages[0]?.items.length === 0 ? (
-          <div role="status" className={hintClass}>
-            <div className="text-xl font-semibold tracking-tight">Nada encontrado</div>
-            <p className="font-mono text-[13px] leading-snug text-muted-foreground">
+          <div role="status" className={emptyClass}>
+            <div className="text-base font-semibold text-foreground">Nada encontrado</div>
+            <p className="max-w-[48ch]">
               {category
                 ? `Nenhum post para “${q}” em ${category.name}. Tente outra categoria.`
                 : `Nenhum post para “${q}”.`}
@@ -143,18 +129,21 @@ function Results({ q, category }: { q: string; category?: Category }) {
           </div>
         ) : (
           <>
-            <p className="font-mono text-xs text-muted-foreground">mais relevantes primeiro</p>
-            {data.pages
-              .flatMap((page) => page.items)
-              .map((result) => (
-                <SearchResultCard
-                  key={result.id}
-                  result={result}
-                  category={categories.find((c) => c.id === result.categoryId)}
-                />
-              ))}
+            <p className="text-[13px] text-muted-foreground">mais relevantes primeiro</p>
+            <div key={`${q}-${category?.id}`} className={listClass}>
+              {data.pages.flatMap((page) =>
+                page.items.map((result, index) => (
+                  <EnterItem key={result.id} index={index}>
+                    <SearchResultCard
+                      result={result}
+                      category={categories.find((c) => c.id === result.categoryId)}
+                    />
+                  </EnterItem>
+                )),
+              )}
+            </div>
             {isFetchNextPageError && (
-              <div role="alert" className="flex flex-col gap-3 border border-border bg-card p-4 shadow-2">
+              <div role="alert" className={cn(boxClass, 'flex flex-col gap-3 p-4 text-sm')}>
                 <p>{nextPageErrorMessage(search.error)}</p>
                 <Button className="self-start" onClick={() => void fetchNextPage()}>
                   Tentar novamente
