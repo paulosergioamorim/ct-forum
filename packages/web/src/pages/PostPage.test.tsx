@@ -251,7 +251,7 @@ test('criterion 14 - a post with no comment says so under "0 comentários"', () 
   expect(screen.getByText('Sem comentários ainda. Seja o primeiro.')).toBeTruthy()
 })
 
-test('criterion 15 - attachments are links with name and size, opened in a new tab, and never an image or video', () => {
+test('criterion 15 - a file is a link with name and size, opened in a new tab; an image is a picture; never a video or audio', () => {
   postReady(
     postOf({
       attachments: [
@@ -260,6 +260,7 @@ test('criterion 15 - attachments are links with name and size, opened in a new t
           fileName: 'resumo.pdf',
           contentType: 'application/pdf',
           size: 2048,
+          altText: null,
           url: 'https://s/a1',
           urlExpiresAt: ago(-5),
         },
@@ -268,6 +269,7 @@ test('criterion 15 - attachments are links with name and size, opened in a new t
           fileName: 'foto.png',
           contentType: 'image/png',
           size: 5 * 1024 * 1024,
+          altText: 'Foto da turma',
           url: 'https://s/a2',
           urlExpiresAt: ago(-5),
         },
@@ -281,7 +283,9 @@ test('criterion 15 - attachments are links with name and size, opened in a new t
   expect(link.getAttribute('rel')).toContain('noopener')
   expect(link.textContent).toContain('2 KB')
   expect(screen.getByRole('link', { name: /foto\.png/ }).textContent).toContain('5 MB')
-  expect(document.querySelector('img, video, audio')).toBeNull()
+  expect(screen.getByRole('img', { name: 'Foto da turma' }).getAttribute('src')).toBe('https://s/a2')
+  expect(document.querySelectorAll('img')).toHaveLength(1)
+  expect(document.querySelector('video, audio')).toBeNull()
 })
 
 test('criterion 26 - "Denunciar" shows on an active post of someone else', () => {

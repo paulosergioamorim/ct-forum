@@ -9,6 +9,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { CategoryLabel } from '@/components/ui/CategoryLabel'
 import { EnterItem } from '@/components/ui/EnterItem'
+import { ImagePreview } from '@/components/ui/ImagePreview'
 import { ArrowLeftIcon, PaperclipIcon } from '@/components/ui/icons'
 import { Loading } from '@/components/ui/Loading'
 import { Markdown } from '@/components/ui/Markdown'
@@ -33,6 +34,7 @@ import { VoteBox } from '@/features/votes'
 import { useNearEnd } from '@/hooks/useNearEnd'
 import { cn } from '@/lib/cn'
 import { firstPageOf } from '@/lib/firstPage'
+import { isPreviewable } from '@/lib/previewable'
 import { relativeTime } from '@/lib/relativeTime'
 import { NotFound } from './NotFound'
 
@@ -129,16 +131,27 @@ export function PostPage() {
                   <ul className="flex flex-col gap-1 px-4 pb-3">
                     {data.attachments.map((file) => (
                       <li key={file.id}>
-                        <a
-                          href={file.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-medium wrap-anywhere text-accent underline-offset-2 hover:underline dense:min-h-8"
-                        >
-                          <PaperclipIcon />
-                          {file.fileName}{' '}
-                          <span className="font-normal text-muted-foreground">({formatSize(file.size)})</span>
-                        </a>
+                        {isPreviewable(file.contentType) ? (
+                          <ImagePreview
+                            fileName={file.fileName}
+                            sizeLabel={formatSize(file.size)}
+                            url={file.url}
+                            altText={file.altText}
+                          />
+                        ) : (
+                          <a
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-medium wrap-anywhere text-accent underline-offset-2 hover:underline dense:min-h-8"
+                          >
+                            <PaperclipIcon />
+                            {file.fileName}{' '}
+                            <span className="font-normal text-muted-foreground">
+                              ({formatSize(file.size)})
+                            </span>
+                          </a>
+                        )}
                       </li>
                     ))}
                   </ul>
