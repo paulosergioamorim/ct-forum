@@ -11,7 +11,7 @@ import { Toaster } from '@/components/ui/Toaster'
 import { canAccess, ROUTE_ROLES } from '@/features/auth'
 import { ThemeToggle } from '@/features/theme'
 import { cn } from '@/lib/cn'
-import { FADE, SLIDE } from '@/lib/motion'
+import { FADE, MARK_IN } from '@/lib/motion'
 import { Brand } from './Brand'
 import { ProfileCard } from './ProfileCard'
 
@@ -108,11 +108,7 @@ function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
           {({ isActive }) => (
             <>
               {isActive && !destination.create && (
-                <motion.span
-                  layoutId="current-destination"
-                  transition={SLIDE}
-                  className="absolute inset-0 -z-10 rounded-md bg-hover"
-                />
+                <motion.span {...MARK_IN} className="absolute inset-0 -z-10 rounded-md bg-hover" />
               )}
               {iconOf(destination, me)}
               <span aria-hidden="true" className="hidden xl:inline">

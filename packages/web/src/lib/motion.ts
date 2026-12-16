@@ -5,7 +5,13 @@ const EASE_OUT = [0.16, 1, 0.3, 1] as const
 export const FADE = { duration: 0.18, ease: 'easeOut' } as const
 export const ENTER = { duration: 0.28, ease: EASE_OUT } as const
 export const LEAVE = { duration: 0.12, ease: 'easeIn' } as const
-/** A mark that slides from one choice to another. */
+/** The mark of the chosen option or current destination: it fades in where it is and never travels from the previous one. */
+export const MARK_IN = {
+  initial: { opacity: 0, scale: 0.92 },
+  animate: { opacity: 1, scale: 1 },
+  transition: FADE,
+} as const
+/** Something that moves to its new place: a score that rolls, a list that reorders. */
 export const SLIDE = { type: 'spring', bounce: 0, visualDuration: 0.24 } as const
 
 const STEP_SECONDS = 0.03

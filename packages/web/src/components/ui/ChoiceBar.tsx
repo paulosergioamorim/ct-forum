@@ -1,7 +1,6 @@
 import { motion } from 'motion/react'
-import { useId } from 'react'
 import { cn } from '@/lib/cn'
-import { SLIDE } from '@/lib/motion'
+import { MARK_IN } from '@/lib/motion'
 
 type Option<T> = { value: T; label: string }
 
@@ -17,9 +16,8 @@ type Props<T> = {
 const ITEM =
   'relative isolate flex min-h-11 flex-none cursor-pointer items-center text-sm whitespace-nowrap dense:min-h-9'
 
-/** Tabs over a line; the mark under the chosen one slides to the next. */
+/** Tabs over a line; the mark under the chosen one fades in. */
 export function Tabs<T extends string>({ legend, options, chosen, onChoose, className }: Props<T>) {
-  const mark = useId()
   return (
     <fieldset className={cn('flex min-w-0 gap-1', className)}>
       <legend className="sr-only">{legend}</legend>
@@ -40,8 +38,7 @@ export function Tabs<T extends string>({ legend, options, chosen, onChoose, clas
             {label}
             {on && (
               <motion.span
-                layoutId={mark}
-                transition={SLIDE}
+                {...MARK_IN}
                 className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent"
               />
             )}
@@ -52,7 +49,7 @@ export function Tabs<T extends string>({ legend, options, chosen, onChoose, clas
   )
 }
 
-/** A row of filters that scrolls sideways; the tint of the chosen one slides to the next. */
+/** A row of filters that scrolls sideways; the tint of the chosen one fades in. */
 export function FilterRow<T extends string | null>({
   legend,
   options,
@@ -60,7 +57,6 @@ export function FilterRow<T extends string | null>({
   onChoose,
   className,
 }: Props<T>) {
-  const mark = useId()
   return (
     <fieldset
       className={cn(
@@ -84,11 +80,7 @@ export function FilterRow<T extends string | null>({
             )}
           >
             {on && (
-              <motion.span
-                layoutId={mark}
-                transition={SLIDE}
-                className="absolute inset-0 -z-10 rounded-full bg-accent-muted"
-              />
+              <motion.span {...MARK_IN} className="absolute inset-0 -z-10 rounded-full bg-accent-muted" />
             )}
             {label}
           </button>
