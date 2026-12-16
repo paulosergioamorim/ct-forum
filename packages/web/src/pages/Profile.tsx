@@ -37,6 +37,12 @@ export function Profile() {
       <QueryState query={me}>
         {(self) => (
           <div className="flex flex-col gap-5">
+            <Link
+              to={`/users/${self.id}?como=visitante`}
+              className={cn(buttonVariants(), 'self-start no-underline')}
+            >
+              Ver como visitante
+            </Link>
             <QueryState query={courses}>
               {(list) => <ProfileEditor key={self.id} me={self} courses={list} />}
             </QueryState>

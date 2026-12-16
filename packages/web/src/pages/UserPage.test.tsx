@@ -32,9 +32,9 @@ function failure(status: number) {
   } as never)
 }
 
-function open() {
+function open(address = '/users/u1') {
   const router = createMemoryRouter([{ path: '/users/:userId', element: <UserPage /> }], {
-    initialEntries: ['/users/u1'],
+    initialEntries: [address],
   })
   return render(<RouterProvider router={router} />)
 }
@@ -52,6 +52,12 @@ test('criterion 27 - a user is shown with the course name found in the courses',
 test('criterion 29 - the own id shows "Editar"', () => {
   open()
   expect(screen.getByRole('link', { name: 'Editar' })).toBeTruthy()
+})
+
+test('the own id seen "como=visitante" shows no "Editar"', () => {
+  open('/users/u1?como=visitante')
+  expect(screen.getByRole('heading', { name: '@bia' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Editar' })).toBeNull()
 })
 
 test('criterion 30 - loading shows the loading state', () => {

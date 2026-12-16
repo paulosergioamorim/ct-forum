@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { ResponseError } from '@/api/client'
 import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useGetUser } from '@/api/generated/hooks/useGetUser'
@@ -7,9 +7,11 @@ import { QueryState } from '@/components/ui/QueryState'
 import { courseNameOf, PublicProfile } from '@/features/profile'
 import { NotFound } from './NotFound'
 
-/** `/users/:userId`: what anyone signed in sees of a user. */
+/** `/users/:userId`: what anyone signed in sees of a user; `?como=visitante` hides the owner's own shortcuts. */
 export function UserPage() {
   const { userId = '' } = useParams()
+  const [search] = useSearchParams()
+  const seenAsVisitor = search.get('como') === 'visitante'
   const user = useGetUser({ path: { id: userId } })
   const me = useGetMe().data
   const courses = useListCourses().data ?? []
@@ -24,7 +26,7 @@ export function UserPage() {
           <PublicProfile
             user={data}
             courseName={courseNameOf(courses, data.courseId)}
-            isMine={me?.id === data.id}
+            isMine={me?.id === data.id && !seenAsVisitor}
           />
         )}
       </QueryState>

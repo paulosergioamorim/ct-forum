@@ -43,3 +43,9 @@ test.each([
   const logout = screen.getByRole('button', { name: 'Sair' })
   expect(last.compareDocumentPosition(logout) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
+
+test('"Ver como visitante" opens the own public page as a visitor', async () => {
+  open(['STUDENT'], false)
+  const link = await screen.findByRole('link', { name: 'Ver como visitante' })
+  expect(link.getAttribute('href')).toBe('/users/a?como=visitante')
+})
