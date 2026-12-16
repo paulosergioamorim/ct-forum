@@ -22,7 +22,7 @@ export function ImagePreview({ fileName, sizeLabel, url, altText }: Props) {
   const name = altText ?? fileName
 
   return (
-    <figure className={`${boxClass} overflow-hidden`}>
+    <figure className={`${boxClass} w-fit max-w-full overflow-hidden`}>
       {failed ? (
         <p className="px-4 py-6 text-center text-sm text-muted-foreground">
           Não foi possível carregar a imagem
@@ -42,7 +42,7 @@ export function ImagePreview({ fileName, sizeLabel, url, altText }: Props) {
             loading="lazy"
             decoding="async"
             onError={() => setFailed(true)}
-            className="mx-auto block h-48 max-w-full object-contain"
+            className="mx-auto block max-h-48 w-auto max-w-64 object-contain"
           />
         </button>
       )}
