@@ -1,3 +1,4 @@
 __pycache__/
 .claude/worktrees/
 .playwright-mcp/
+.specs/
