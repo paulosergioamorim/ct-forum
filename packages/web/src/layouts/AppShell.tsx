@@ -183,7 +183,10 @@ export function AppShell() {
       >
         <NavigationProgress />
         <Header hiddenOnPhone={ownHeader} />
-        <div data-scroll-root className="relative min-h-0 overflow-y-auto md:col-start-2 md:row-start-2">
+        <div
+          data-scroll-root
+          className="relative min-h-0 overflow-y-auto [scrollbar-gutter:stable] md:col-start-2 md:row-start-2"
+        >
           <div className="mx-auto grid min-h-full w-full grid-cols-[minmax(0,1fr)] xl:max-w-[80rem] xl:grid-cols-[minmax(0,1fr)_18.5rem] xl:gap-8 xl:px-8">
             <main aria-busy={waiting} className="flex flex-col">
               <motion.div
