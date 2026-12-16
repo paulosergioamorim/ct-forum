@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { EnterItem } from '@/components/ui/EnterItem'
 import { CloseIcon, PlusIcon } from '@/components/ui/icons'
+import { MarkdownHelp } from '@/components/ui/MarkdownHelp'
 import { QueryState } from '@/components/ui/QueryState'
 import {
   badgeClass,
@@ -273,9 +274,12 @@ function Form() {
 
       <div className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between">
-          <label htmlFor="texto" className="text-sm font-semibold">
-            3. Texto <span className="font-normal">(opcional)</span>
-          </label>
+          <div className="flex items-center gap-1">
+            <label htmlFor="texto" className="text-sm font-semibold">
+              3. Texto <span className="font-normal">(opcional)</span>
+            </label>
+            <MarkdownHelp />
+          </div>
           <Counter control={control} name="body" max={BODY_MAX} />
         </div>
         <textarea

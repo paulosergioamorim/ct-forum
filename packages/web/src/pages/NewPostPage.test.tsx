@@ -421,3 +421,10 @@ test('criterion 8 - if the description cannot be saved the post is not created a
   )
   expect(mocks.mutate).not.toHaveBeenCalled()
 })
+
+test('the "?" beside "3. Texto" opens the Markdown help', async () => {
+  const user = userEvent.setup()
+  renderNew()
+  await user.click(screen.getByRole('button', { name: 'Como usar Markdown' }))
+  expect(await screen.findByRole('dialog', { name: 'Como usar Markdown' })).toBeTruthy()
+})
