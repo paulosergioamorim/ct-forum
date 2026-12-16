@@ -1,9 +1,4 @@
-import type {
-  EnsureInfiniteQueryDataOptions,
-  EnsureQueryDataOptions,
-  InfiniteData,
-  QueryKey,
-} from '@tanstack/react-query'
+import type { EnsureInfiniteQueryDataOptions, EnsureQueryDataOptions, QueryKey } from '@tanstack/react-query'
 import { queryClient } from './queryClient'
 
 /*
@@ -20,7 +15,7 @@ export function preload<TData, TError, TQueryData, TKey extends QueryKey>(
 
 /** The same for a list read a page at a time: only its first page is waited for. */
 export function preloadList<TData, TError, TKey extends QueryKey, TPageParam>(
-  options: EnsureInfiniteQueryDataOptions<TData, TError, InfiniteData<TData, TPageParam>, TKey, TPageParam>,
+  options: EnsureInfiniteQueryDataOptions<TData, TError, TData, TKey, TPageParam>,
 ) {
   return queryClient.ensureInfiniteQueryData({ ...options, revalidateIfStale: true }).catch(() => null)
 }

@@ -4,6 +4,9 @@ import { rateLimitMessage } from '@/lib/rateLimit'
 
 export type NotificationTab = 'ALL' | 'UNREAD'
 
+/** The tab the screen opens on, which its route loader also reads ahead. */
+export const FIRST_TAB: NotificationTab = 'ALL'
+
 export type CardKind = 'reply' | 'mention' | 'removed'
 
 /** "@rafa_lima", or "Alguém" when the API sends no actor (the content is gone or the account is). */

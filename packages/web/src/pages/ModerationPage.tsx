@@ -11,6 +11,7 @@ import { boxClass, emptyClass, pageBarClass, pageTitleClass } from '@/components
 import {
   CaseCard,
   emptyText,
+  FIRST_STATUS,
   nextPageErrorMessage,
   type QueueStatus,
   queueErrorMessage,
@@ -28,7 +29,7 @@ const TABS: { value: QueueStatus; label: string }[] = [
 ]
 
 export function ModerationPage() {
-  const [status, setStatus] = useState<QueueStatus>('OPEN')
+  const [status, setStatus] = useState<QueueStatus>(FIRST_STATUS)
 
   return (
     <>

@@ -3,9 +3,36 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { Loading } from '@/components/ui/Loading'
 import { RequireLogin, ROUTE_ROLES, RoleGuard } from '@/features/auth'
 import { AppShell } from '@/layouts/AppShell'
+import { RouteError } from '@/layouts/RouteError'
+import {
+  adminCategoryLoader,
+  adminCourseLoader,
+  adminExclusionLoader,
+  adminHomeLoader,
+  feedLoader,
+  moderationLoader,
+  newPostLoader,
+  notificationsLoader,
+  postLoader,
+  profileLoader,
+  searchLoader,
+  userLoader,
+} from './loaders'
+import { AdminCategoryPage } from './pages/AdminCategoryPage'
+import { AdminCoursePage } from './pages/AdminCoursePage'
+import { AdminExclusionPage } from './pages/AdminExclusionPage'
+import { AdminPage } from './pages/AdminPage'
 import { Feed } from './pages/Feed'
+import { ModerationPage } from './pages/ModerationPage'
+import { NewPostPage } from './pages/NewPostPage'
+import { NotFound } from './pages/NotFound'
+import { NotificationsPage } from './pages/NotificationsPage'
+import { PostPage } from './pages/PostPage'
+import { Profile } from './pages/Profile'
+import { SearchPage } from './pages/SearchPage'
+import { UserPage } from './pages/UserPage'
 
-// Pages are loaded on demand: each route's chunk is fetched the first time it is opened.
+// Each route's `loader` reads what its first screen needs before the router swaps pages (see loaders.ts).
 /** The pages of a guarded area: the roles are asked once, before the shell. */
 function guarded(area: keyof typeof ROUTE_ROLES, pages: RouteObject[]): RouteObject {
   return {
@@ -24,72 +51,55 @@ export const routes: RouteObject[] = [
       </NuqsAdapter>
     ),
     HydrateFallback: HydrateLoading,
+    ErrorBoundary: RouteError,
     children: [
       {
         element: <AppShell />,
         children: [
-          { path: '/', Component: Feed },
-          {
-            path: '/search',
-            handle: { ownHeader: true },
-            lazy: async () => ({ Component: (await import('@/pages/SearchPage')).SearchPage }),
-          },
-          {
-            path: '/new',
-            handle: { ownChrome: true },
-            lazy: async () => ({ Component: (await import('@/pages/NewPostPage')).NewPostPage }),
-          },
+          { path: '/', Component: Feed, loader: feedLoader },
+          { path: '/search', handle: { ownHeader: true }, Component: SearchPage, loader: searchLoader },
+          { path: '/new', handle: { ownChrome: true }, Component: NewPostPage, loader: newPostLoader },
           {
             path: '/notifications',
             handle: { ownHeader: true },
-            lazy: async () => ({ Component: (await import('@/pages/NotificationsPage')).NotificationsPage }),
+            Component: NotificationsPage,
+            loader: notificationsLoader,
           },
-          {
-            path: '/profile',
-            handle: { ownHeader: true },
-            lazy: async () => ({ Component: (await import('@/pages/Profile')).Profile }),
-          },
-          {
-            path: '/users/:userId',
-            lazy: async () => ({ Component: (await import('@/pages/UserPage')).UserPage }),
-          },
-          {
-            path: '/posts/:postId',
-            handle: { ownChrome: true },
-            lazy: async () => ({ Component: (await import('@/pages/PostPage')).PostPage }),
-          },
+          { path: '/profile', handle: { ownHeader: true }, Component: Profile, loader: profileLoader },
+          { path: '/users/:userId', Component: UserPage, loader: userLoader },
+          { path: '/posts/:postId', handle: { ownChrome: true }, Component: PostPage, loader: postLoader },
         ],
       },
       guarded('/moderation', [
         {
           path: '/moderation',
           handle: { ownChrome: true },
-          lazy: async () => ({ Component: (await import('@/pages/ModerationPage')).ModerationPage }),
+          Component: ModerationPage,
+          loader: moderationLoader,
         },
       ]),
       guarded('/admin', [
-        {
-          path: '/admin',
-          handle: { ownHeader: true },
-          lazy: async () => ({ Component: (await import('@/pages/AdminPage')).AdminPage }),
-        },
+        { path: '/admin', handle: { ownHeader: true }, Component: AdminPage, loader: adminHomeLoader },
         {
           path: '/admin/category',
           handle: { ownHeader: true },
-          lazy: async () => ({ Component: (await import('@/pages/AdminCategoryPage')).AdminCategoryPage }),
+          Component: AdminCategoryPage,
+          loader: adminCategoryLoader,
         },
         {
           path: '/admin/course',
           handle: { ownHeader: true },
-          lazy: async () => ({ Component: (await import('@/pages/AdminCoursePage')).AdminCoursePage }),
+          Component: AdminCoursePage,
+          loader: adminCourseLoader,
         },
         {
           path: '/admin/exclusion',
           handle: { ownHeader: true },
-          lazy: async () => ({ Component: (await import('@/pages/AdminExclusionPage')).AdminExclusionPage }),
+          Component: AdminExclusionPage,
+          loader: adminExclusionLoader,
         },
       ]),
-      { path: '*', lazy: async () => ({ Component: (await import('@/pages/NotFound')).NotFound }) },
+      { path: '*', Component: NotFound },
     ],
   },
 ]

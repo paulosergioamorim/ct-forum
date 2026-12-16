@@ -10,6 +10,7 @@ import { QueryState } from '@/components/ui/QueryState'
 import { emptyClass, listClass, pageBarClass, pageTitleClass } from '@/components/ui/styles'
 import {
   emptyText,
+  FIRST_TAB,
   listErrorMessage,
   NotificationCard,
   type NotificationTab,
@@ -26,7 +27,7 @@ import { firstPageOf } from '@/lib/firstPage'
 import { notify } from '@/lib/notify'
 
 export function NotificationsPage() {
-  const [tab, setTab] = useState<NotificationTab>('ALL')
+  const [tab, setTab] = useState<NotificationTab>(FIRST_TAB)
   const unreadCount = useGetUnreadNotificationCount().data?.count
   const { pending, readAll } = useReadAllNotifications()
   const tabs: { value: NotificationTab; label: string }[] = [

@@ -3,6 +3,10 @@ import { REASONS } from '@/features/reports'
 import { toProblem } from '@/lib/problem'
 import { rateLimitMessage } from '@/lib/rateLimit'
 import { relativeTime } from '@/lib/relativeTime'
+import type { QueueStatus } from './reportQueue'
+
+/** The tab the queue opens on, which its route loader also reads ahead. */
+export const FIRST_STATUS: QueueStatus = 'OPEN'
 
 const KIND_LABELS = { POST: 'Post', COMMENT: 'Comentário', USER: 'Usuário' } as const
 
