@@ -13,6 +13,7 @@ import { categoryOfSlug, feedChoiceParsers, feedQueryOptions } from '@/features/
 import { FIRST_STATUS, reportQueueQueryOptions } from '@/features/moderation'
 import { FIRST_TAB, notificationsQueryOptions } from '@/features/notifications'
 import { searchParsers, searchQueryOptions, searchStateOf } from '@/features/search'
+import { emailPreferencesQueryOptions } from '@/features/settings'
 import { preload, preloadList } from '@/lib/preload'
 
 /*
@@ -68,6 +69,8 @@ export const notificationsLoader = whenSignedIn(() =>
     preload(getUnreadNotificationCountQueryOptions()),
   ]),
 )
+
+export const settingsLoader = whenSignedIn(() => preload(emailPreferencesQueryOptions()))
 
 export const profileLoader = whenSignedIn(() => Promise.all([me(), courses()]))
 

@@ -16,6 +16,7 @@ import {
   postLoader,
   profileLoader,
   searchLoader,
+  settingsLoader,
   userLoader,
 } from './loaders'
 import { AdminCategoryPage } from './pages/AdminCategoryPage'
@@ -30,6 +31,7 @@ import { NotificationsPage } from './pages/NotificationsPage'
 import { PostPage } from './pages/PostPage'
 import { Profile } from './pages/Profile'
 import { SearchPage } from './pages/SearchPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { UserPage } from './pages/UserPage'
 
 // Each route's `loader` reads what its first screen needs before the router swaps pages (see loaders.ts).
@@ -66,6 +68,7 @@ export const routes: RouteObject[] = [
             loader: notificationsLoader,
           },
           { path: '/profile', handle: { ownHeader: true }, Component: Profile, loader: profileLoader },
+          { path: '/settings', Component: SettingsPage, loader: settingsLoader },
           { path: '/users/:userId', Component: UserPage, loader: userLoader },
           { path: '/posts/:postId', handle: { ownChrome: true }, Component: PostPage, loader: postLoader },
         ],

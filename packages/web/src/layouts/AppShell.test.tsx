@@ -32,23 +32,16 @@ function renderAt(path: string) {
 
 const nav = () => within(screen.getByRole('navigation', { name: 'Navegação principal' }))
 
-test('the shell has the five destinations, in order, going to their routes', () => {
+test('the shell has the four destinations, in order, going to their routes', () => {
   renderAt('/')
   const links = nav().getAllByRole('link')
   expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
     'Início',
     'Buscar',
     'Criar post',
-    'Notificações',
-    'Perfil',
+    'Configurações',
   ])
-  expect(links.map((l) => l.getAttribute('href'))).toEqual([
-    '/',
-    '/search',
-    '/new',
-    '/notifications',
-    '/profile',
-  ])
+  expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/search', '/new', '/settings'])
 })
 
 test('Início is current on / only, never on /posts/abc', () => {
@@ -64,13 +57,54 @@ test('the destination of the route is the current one', () => {
   expect(nav().getByRole('link', { name: 'Buscar' }).getAttribute('aria-current')).toBe('page')
 })
 
-test('the header shows the mark, the theme button, the notifications with their count and the nickname', () => {
+test('criterion 11 - the nav lists neither Notificações nor Perfil, and no item is current on /notifications or /profile', () => {
+  const { unmount } = renderAt('/notifications')
+  expect(nav().queryByRole('link', { name: 'Notificações' })).toBeNull()
+  expect(nav().queryByRole('link', { name: /^Perfil/ })).toBeNull()
+  expect(
+    nav()
+      .queryAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current')),
+  ).toEqual([])
+  unmount()
+  renderAt('/profile')
+  expect(
+    nav()
+      .queryAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current')),
+  ).toEqual([])
+})
+
+test('criterion 1 - Configurações is current on /settings', () => {
+  renderAt('/settings')
+  const link = nav().getByRole('link', { name: 'Configurações' })
+  expect(link.getAttribute('aria-current')).toBe('page')
+  expect(link.querySelector('svg')).toBeTruthy()
+})
+
+test('the header shows the mark, the theme button, the notifications with their count and the avatar of the user', () => {
   renderAt('/')
   const header = within(screen.getByRole('banner'))
   expect(header.getByText('CT')).toBeTruthy()
   expect(header.getByRole('button', { name: 'Alternar tema claro e escuro' })).toBeTruthy()
   expect(header.getByRole('link', { name: 'Notificações, 3 não lidas' })).toBeTruthy()
-  expect(header.getByText('@student')).toBeTruthy()
+  const profile = header.getByRole('link', { name: 'Perfil de @student' })
+  expect(profile.getAttribute('href')).toBe('/profile')
+  expect(header.queryByText('@student')).toBeNull()
+})
+
+test('criterion 11 - the avatar is the last item of the header and is the current page on /profile', () => {
+  const { unmount } = renderAt('/')
+  const links = within(screen.getByRole('banner')).getAllByRole('link')
+  expect(links.at(-1)?.getAttribute('aria-label')).toBe('Perfil de @student')
+  expect(links.at(-1)?.getAttribute('aria-current')).toBeNull()
+  unmount()
+  renderAt('/profile')
+  expect(
+    within(screen.getByRole('banner'))
+      .getByRole('link', { name: 'Perfil de @student' })
+      .getAttribute('aria-current'),
+  ).toBe('page')
 })
 
 test('axe finds no critical or serious violation (contrast is checked in the browser)', async () => {
@@ -190,9 +224,9 @@ test('criterion 9 - with no answer of getMe the right column is empty', () => {
   expect(sideColumn().textContent).toBe('')
 })
 
-test('the Perfil destination shows the initial of the user, and no photo without one', () => {
+test('the avatar of the header shows the initial of the user, and no photo without one', () => {
   renderAt('/')
-  const profile = nav().getByRole('link', { name: 'Perfil' })
+  const profile = within(screen.getByRole('banner')).getByRole('link', { name: 'Perfil de @student' })
   expect(profile.textContent).toContain('S')
   expect(profile.querySelector('img')).toBeNull()
 })
@@ -204,12 +238,12 @@ test.each([[['STUDENT']], [['STUDENT', 'MODERATOR']]])('criterion 2 - %s has no 
 })
 
 test.each(['/admin', '/admin/course'])(
-  'criterion 1 - ADMIN has "Admin" after "Perfil", current on %s',
+  'criterion 1 - ADMIN has "Admin" after "Configurações", current on %s',
   (path) => {
     me.roles = ['ADMIN']
     renderAt(path)
     const links = nav().getAllByRole('link')
-    expect(links.map((link) => link.getAttribute('aria-label')).slice(-2)).toEqual(['Perfil', 'Admin'])
+    expect(links.map((link) => link.getAttribute('aria-label')).slice(-2)).toEqual(['Configurações', 'Admin'])
     expect(links.at(-1)?.getAttribute('href')).toBe('/admin')
     expect(links.at(-1)?.getAttribute('aria-current')).toBe('page')
   },

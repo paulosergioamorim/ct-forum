@@ -3,10 +3,9 @@ import type { ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useMatches, useNavigation } from 'react-router'
 import { useGetMe } from '@/api/generated/hooks/useGetMe'
 import { useGetUnreadNotificationCount } from '@/api/generated/hooks/useGetUnreadNotificationCount'
-import type { MeResponse } from '@/api/generated/types/MeResponse'
 import { Avatar } from '@/components/ui/Avatar'
 import { buttonVariants } from '@/components/ui/button'
-import { BellIcon, HomeIcon, PlusIcon, SearchIcon, ShieldIcon, UserIcon } from '@/components/ui/icons'
+import { BellIcon, GearIcon, HomeIcon, PlusIcon, SearchIcon, ShieldIcon } from '@/components/ui/icons'
 import { Toaster } from '@/components/ui/Toaster'
 import { canAccess, ROUTE_ROLES } from '@/features/auth'
 import { ThemeToggle } from '@/features/theme'
@@ -29,8 +28,7 @@ const destinations: Destination[] = [
   { to: '/', label: 'Início', icon: <HomeIcon />, end: true },
   { to: '/search', label: 'Buscar', icon: <SearchIcon /> },
   { to: '/new', label: 'Criar post', icon: <PlusIcon />, create: true },
-  { to: '/notifications', label: 'Notificações', icon: <BellIcon /> },
-  { to: '/profile', label: 'Perfil', icon: <UserIcon /> },
+  { to: '/settings', label: 'Configurações', icon: <GearIcon /> },
   { to: '/admin', label: 'Admin', icon: <ShieldIcon />, required: ROUTE_ROLES['/admin'] },
 ]
 
@@ -49,9 +47,6 @@ function Header({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
       <div className="flex-1">
         <Brand />
       </div>
-      {me && (
-        <span className="sr-only text-sm font-medium sm:not-sr-only sm:mr-2 xl:sr-only">@{me.nickname}</span>
-      )}
       <ThemeToggle />
       <NavLink
         to="/notifications"
@@ -65,14 +60,18 @@ function Header({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
           </span>
         )}
       </NavLink>
+      {me && (
+        <NavLink
+          to="/profile"
+          aria-label={`Perfil de @${me.nickname}`}
+          title={`Perfil de @${me.nickname}`}
+          className="flex size-11 flex-none items-center justify-center rounded-full no-underline hover:bg-hover md:size-9"
+        >
+          <Avatar nickname={me.nickname} avatarUrl={me.avatarUrl} className="size-8 text-sm" />
+        </NavLink>
+      )}
     </header>
   )
-}
-
-/** The icon of a destination; the profile's is the photo of the user (their initial without one) once it is known. */
-function iconOf(destination: Destination, me: MeResponse | undefined): ReactNode {
-  if (destination.to !== '/profile' || !me) return destination.icon
-  return <Avatar nickname={me.nickname} avatarUrl={me.avatarUrl} className="size-5 text-[11px]" />
 }
 
 /** The bottom tab bar of a phone; a rail of icons from 768 px; the first column, with the names, from 1280 px. */
@@ -110,7 +109,7 @@ function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
               {isActive && !destination.create && (
                 <motion.span {...MARK_IN} className="absolute inset-0 -z-10 rounded-md bg-hover" />
               )}
-              {iconOf(destination, me)}
+              {destination.icon}
               <span aria-hidden="true" className="hidden xl:inline">
                 {destination.label}
               </span>

@@ -1,9 +1,10 @@
 import { createMemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { configureClient } from '@/api/client'
+import { getEmailPreferencesQueryKey } from '@/api/generated/hooks/useGetEmailPreferences'
 import { getPostQueryKey } from '@/api/generated/hooks/useGetPost'
 import { queryClient } from '@/lib/queryClient'
-import { adminCategoryLoader, feedLoader, postLoader } from './loaders'
+import { adminCategoryLoader, feedLoader, postLoader, settingsLoader } from './loaders'
 
 const session = vi.hoisted(() => ({ signedIn: true }))
 vi.mock('@/features/auth', async (original) => ({
@@ -69,6 +70,16 @@ test('the navigation ends only after the post is answered, and the page finds it
   await navigation
   expect(router.state.location.pathname).toBe('/posts/abc')
   expect(queryClient.getQueryData(getPostQueryKey({ path: { id: 'abc' } }))).toMatchObject(post)
+})
+
+test('the navigation to /settings ends with the email preferences in the cache', async () => {
+  const preferences = { enabled: true, types: [{ type: 'REPLY', enabled: false }] }
+  answers.set('/api/v1/me/email-preferences', json(preferences))
+  const router = routerOf('/settings', settingsLoader)
+
+  await router.navigate('/settings')
+
+  expect(queryClient.getQueryData(getEmailPreferencesQueryKey())).toEqual(preferences)
 })
 
 test('a post the API refuses does not break the navigation: the page shows the refusal itself', async () => {

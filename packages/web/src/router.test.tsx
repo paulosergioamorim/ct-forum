@@ -99,6 +99,17 @@ vi.mock('@/features/notifications/notifications', () => ({
   useReadNotification: () => vi.fn(),
   useReadAllNotifications: () => ({ pending: false, readAll: vi.fn() }),
 }))
+vi.mock('@/features/settings/emailPreferences', () => ({
+  useEmailPreferences: () => ({
+    data: { enabled: true, types: [{ type: 'REPLY', enabled: true }] },
+    error: null,
+    isPending: false,
+    refetch: vi.fn(),
+  }),
+  useGlobalEmailSwitch: () => ({ pending: false, set: vi.fn() }),
+  useTypeEmailSwitch: () => ({ pending: false, set: vi.fn() }),
+  emailPreferencesQueryOptions: vi.fn(),
+}))
 vi.mock('@/api/generated/hooks/useListCategories', () => ({ useListCategories: () => ({ data: [] }) }))
 vi.mock('@/api/generated/hooks/useGetUnreadNotificationCount', () => ({
   useGetUnreadNotificationCount: () => ({ data: { count: 0 } }),
@@ -128,6 +139,20 @@ function renderAt(path: string) {
   )
   return { router, ...view }
 }
+
+test('criterion 1 - /settings is Configurações with its Email box, and the nav leads there', async () => {
+  renderAt('/')
+  await userEvent.click(await screen.findByRole('link', { name: 'Configurações' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Configurações' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Email' })).toBeTruthy()
+})
+
+test('criterion 9 - a visitor with no login is sent to the login from /settings', async () => {
+  auth.current = { ...auth.current, isAuthenticated: false }
+  renderAt('/settings')
+  await waitFor(() => expect(auth.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/settings' } }))
+  expect(screen.queryByRole('heading', { name: 'Configurações' })).toBeNull()
+})
 
 test('/notifications is the Notifications screen and no longer a placeholder', async () => {
   renderAt('/notifications')
