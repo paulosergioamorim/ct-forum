@@ -72,10 +72,13 @@ class KeycloakAccountDeletionTest : AccountErasureFixture() {
         }
 
     @Test
-    fun `door 5 - the realm has no client with a service account, so the API holds no credential of Keycloak`() {
+    fun `door 5 - only forum-api-mailer has a service account, so the API holds no credential that deletes users (AD-107)`() {
         val clients = KeycloakServer.read("/clients").toList()
         assertTrue(clients.any { it["clientId"].asString() == "forum-api" && it["bearerOnly"].asBoolean() }, "$clients")
-        assertEquals(emptyList(), clients.filter { it["serviceAccountsEnabled"].asBoolean() }.map { it["clientId"].asString() })
+        assertEquals(
+            listOf("forum-api-mailer"),
+            clients.filter { it["serviceAccountsEnabled"].asBoolean() }.map { it["clientId"].asString() },
+        )
     }
 
     @Test

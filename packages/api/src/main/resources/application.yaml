@@ -19,6 +19,11 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/forum}
 
+  # Mailpit of the compose stack by default (plan email door 3).
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
   modulith:
     events:
       # A consumed publication is deleted: the table holds only what is pending or failed (AD-035).
@@ -55,6 +60,13 @@ forum:
     access-key: ${STORAGE_ACCESS_KEY:forum}
     secret-key: ${STORAGE_SECRET_KEY:forum-secret}
     path-style: ${STORAGE_PATH_STYLE:true}
+  email:
+    from: ${FORUM_EMAIL_FROM:no-reply@uni.edu.br}
+    # The client of the realm that may only view users (AD-107). Production sets its own secret.
+    keycloak:
+      realm-uri: ${KEYCLOAK_MAILER_REALM_URI:${spring.security.oauth2.resourceserver.jwt.issuer-uri}}
+      client-id: ${KEYCLOAK_MAILER_CLIENT_ID:forum-api-mailer}
+      client-secret: ${KEYCLOAK_MAILER_CLIENT_SECRET:forum-api-mailer-secret}
   rate-limit:
     post: { capacity: 3, refill-period: PT5M }
     comment: { capacity: 10, refill-period: PT30S }

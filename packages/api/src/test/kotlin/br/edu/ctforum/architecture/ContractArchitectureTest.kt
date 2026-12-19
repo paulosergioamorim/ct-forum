@@ -120,7 +120,8 @@ class ContractArchitectureTest {
                     .filterNot { it.reflect().isSynthetic }
                     .filter { method -> callsOf(contract, method).none { unitOf(it.originOwner) != unitOf(contract) } }
                     .map { "${contract.name}.${it.name}" }
-            }.sorted()
+            }.filterNot { it in WAITING_FOR_FIRST_CALLER }
+            .sorted()
 
     /** A call that leaves an argument out goes through the `$default` stub the compiler adds beside the function. */
     private fun callsOf(
@@ -239,6 +240,9 @@ class ContractArchitectureTest {
             listOf("ForumApiApplication", "shared.UuidEntity", "shared.ApiException", "shared.ApiException\$Companion")
                 .map { "br.edu.ctforum.$it" }
                 .toSet()
+
+        /** Contract functions that no other unit calls yet (AD-108): delete an entry when its first caller lands. */
+        val WAITING_FOR_FIRST_CALLER = setOf("br.edu.ctforum.email.EmailSender.send")
 
         /** The top-level functions a root may hold, by file: only these, not whatever else the file gets (AD-047). */
         val ALLOWED_FUNCTIONS =

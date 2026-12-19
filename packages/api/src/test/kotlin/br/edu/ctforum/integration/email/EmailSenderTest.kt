@@ -1,0 +1,181 @@
+package br.edu.ctforum.integration.email
+
+import br.edu.ctforum.email.EmailMessage
+import br.edu.ctforum.email.EmailOutcome
+import br.edu.ctforum.email.EmailType
+import br.edu.ctforum.email.internal.EmailPreference
+import br.edu.ctforum.email.internal.EmailPreferenceRepository
+import br.edu.ctforum.email.internal.EmailSenderImpl
+import br.edu.ctforum.email.internal.EmailTypePreference
+import br.edu.ctforum.email.internal.EmailTypePreferenceRepository
+import br.edu.ctforum.email.internal.KeycloakAddressLookup
+import br.edu.ctforum.support.IntegrationTest
+import br.edu.ctforum.support.KeycloakServer
+import br.edu.ctforum.support.MailpitServer
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.mail.MailException
+import org.springframework.mail.javamail.JavaMailSenderImpl
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import org.springframework.web.client.HttpClientErrorException
+import java.util.UUID
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** `EmailSender` against a real Keycloak (the dev realm file), a real SMTP server and Postgres (S1, criteria 1-6). */
+@IntegrationTest
+class EmailSenderTest {
+    @Autowired
+    lateinit var sender: br.edu.ctforum.email.EmailSender
+
+    @Autowired
+    lateinit var preferences: EmailPreferenceRepository
+
+    @Autowired
+    lateinit var typePreferences: EmailTypePreferenceRepository
+
+    @Autowired
+    lateinit var addresses: KeycloakAddressLookup
+
+    @Autowired
+    lateinit var jdbc: JdbcTemplate
+
+    companion object {
+        private const val PASSWORD = "uma-senha-de-teste"
+
+        @JvmStatic
+        @DynamicPropertySource
+        fun properties(registry: DynamicPropertyRegistry) {
+            registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri") { KeycloakServer.issuer }
+            registry.add("spring.mail.host") { MailpitServer.smtpHost }
+            registry.add("spring.mail.port") { MailpitServer.smtpPort }
+            registry.add("forum.email.from") { "no-reply@uni.edu.br" }
+        }
+    }
+
+    private class Person {
+        val username = "p${UUID.randomUUID().toString().replace("-", "").take(16)}"
+        val email = "$username@uni.edu.br"
+        val sub: UUID = KeycloakServer.createUser(username, email, PASSWORD)
+    }
+
+    private val message = EmailMessage("Nova resposta", "Alguém respondeu ao seu post.", "<p>Alguém <b>respondeu</b> ao seu post.</p>")
+
+    private fun send(
+        sub: UUID,
+        type: EmailType = EmailType.REPLY,
+    ) = sender.send(sub, type, message)
+
+    @Test
+    fun `an account with an address and no preference rows receives one multipart message`() {
+        val person = Person()
+
+        assertEquals(EmailOutcome.SENT, send(person.sub))
+
+        val received = MailpitServer.messagesTo(person.email).single()
+        assertEquals("no-reply@uni.edu.br", received["From"]["Address"].asString())
+        assertEquals("Nova resposta", received["Subject"].asString())
+        assertEquals("Alguém respondeu ao seu post.", received["Text"].asString().trim())
+        assertTrue(received["HTML"].asString().contains("<b>respondeu</b>"))
+    }
+
+    @Test
+    fun `an account that switched off all emails receives none and Keycloak is not asked`() {
+        val unknownToKeycloak = UUID.randomUUID()
+        preferences.save(EmailPreference(unknownToKeycloak, enabled = false))
+
+        // Keycloak would answer SKIPPED_NO_ADDRESS for this sub: the answer shows it was never asked.
+        assertEquals(EmailOutcome.SKIPPED_OPTED_OUT, send(unknownToKeycloak))
+        assertEquals(EmailOutcome.SKIPPED_OPTED_OUT, send(unknownToKeycloak, EmailType.MODERATION))
+    }
+
+    @Test
+    fun `a global switch that is on does not stop a message`() {
+        val person = Person()
+        preferences.save(EmailPreference(person.sub, enabled = true))
+
+        assertEquals(EmailOutcome.SENT, send(person.sub))
+    }
+
+    @Test
+    fun `switching off one type stops that type and no other`() {
+        val person = Person()
+        typePreferences.save(EmailTypePreference(person.sub, EmailType.REPLY.name, enabled = false))
+
+        assertEquals(EmailOutcome.SKIPPED_OPTED_OUT, send(person.sub, EmailType.REPLY))
+        assertEquals(EmailOutcome.SENT, send(person.sub, EmailType.MENTION))
+        assertEquals(1, MailpitServer.messagesTo(person.email).size)
+    }
+
+    @Test
+    fun `a type switched on explicitly is sent`() {
+        val person = Person()
+        typePreferences.save(EmailTypePreference(person.sub, EmailType.REPLY.name, enabled = true))
+
+        assertEquals(EmailOutcome.SENT, send(person.sub, EmailType.REPLY))
+    }
+
+    @Test
+    fun `a sub Keycloak does not know gets nothing`() {
+        assertEquals(EmailOutcome.SKIPPED_NO_ADDRESS, send(UUID.randomUUID()))
+    }
+
+    @Test
+    fun `a user without an address gets nothing`() {
+        val username = "n${UUID.randomUUID().toString().replace("-", "").take(16)}"
+        val response = KeycloakServer.admin("POST", "/users", """{"username":"$username","enabled":true}""")
+        assertEquals(201, response.statusCode(), response.body())
+        val sub =
+            UUID.fromString(
+                response
+                    .headers()
+                    .firstValue("Location")
+                    .get()
+                    .substringAfterLast('/'),
+            )
+
+        assertNull(addresses.addressOf(sub))
+        assertEquals(EmailOutcome.SKIPPED_NO_ADDRESS, send(sub))
+    }
+
+    @Test
+    fun `an SMTP server that is down makes send throw`() {
+        val person = Person()
+        val down =
+            JavaMailSenderImpl().apply {
+                host = MailpitServer.smtpHost
+                port = MailpitServer.closedPort
+            }
+        val senderWithoutSmtp = EmailSenderImpl(preferences, typePreferences, addresses, down, "no-reply@uni.edu.br")
+
+        assertFailsWith<MailException> { senderWithoutSmtp.send(person.sub, EmailType.REPLY, message) }
+    }
+
+    @Test
+    fun `a Keycloak that refuses the client makes the lookup throw`() {
+        val person = Person()
+        val refused = KeycloakAddressLookup(KeycloakServer.issuer, "forum-api-mailer", "not-the-secret")
+
+        assertFailsWith<HttpClientErrorException> { refused.addressOf(person.sub) }
+    }
+
+    @Test
+    fun `every type is accepted by the table and another value is refused`() {
+        val sub = UUID.randomUUID()
+        EmailType.entries.forEach {
+            jdbc.update(
+                "INSERT INTO email_type_preference (sub, type, enabled) VALUES (?, ?, false)",
+                sub,
+                it.name,
+            )
+        }
+
+        assertFailsWith<org.springframework.dao.DataIntegrityViolationException> {
+            jdbc.update("INSERT INTO email_type_preference (sub, type, enabled) VALUES (?, 'OTHER', false)", sub)
+        }
+    }
+}

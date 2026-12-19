@@ -119,6 +119,21 @@
       "publicClient": false
     },
     {
+      "clientId": "forum-api-mailer",
+      "name": "Forum API (reads the address of an account to email it)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "forum-api-mailer-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ]
+    },
+    {
       "clientId": "forum-e2e",
       "name": "DEV-ONLY: integration tests (direct access grants)",
       "enabled": true,
@@ -143,6 +158,16 @@
     }
   ],
   "users": [
+    {
+      "username": "service-account-forum-api-mailer",
+      "enabled": true,
+      "serviceAccountClientId": "forum-api-mailer",
+      "clientRoles": {
+        "realm-management": [
+          "view-users"
+        ]
+      }
+    },
     {
       "username": "student",
       "email": "student@uni.edu.br",

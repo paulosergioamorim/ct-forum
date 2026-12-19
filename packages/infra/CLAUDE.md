@@ -20,7 +20,7 @@ Realm `forum` is imported from `keycloak/forum-realm.json` only when it does not
 ## Authentication
 
 - Keycloak issues the tokens. The API is an OAuth2 resource server and the SPA a public client (Authorization Code + PKCE); never embed client secrets in the SPA.
-- Clients: `forum-web` (public, PKCE S256, used by the SPA and the Scalar page), `forum-api` (bearer-only), `forum-e2e` (dev-only, direct access grants for tests; absent from `forum-realm.prod.json`, which is the realm production imports, AD-065).
+- Clients: `forum-web` (public, PKCE S256, used by the SPA and the Scalar page), `forum-api` (bearer-only), `forum-api-mailer` (client credentials, read-only), `forum-e2e` (dev-only, direct access grants for tests; absent from `forum-realm.prod.json`, which is the realm production imports, AD-065).
 - The API accepts only tokens whose `aud` has `forum-api`, which a mapper on `forum-web` and `forum-e2e` adds.
-- The API holds no Keycloak credential: the user of a deleted account is removed by hand in the console and confirmed to the API (AD-062).
+- The API holds one Keycloak credential: the client `forum-api-mailer` (service account limited to `view-users`, scope `kc-admin-api`), used by the `email` unit to read an address by `sub` (AD-107). Its secret is `forum-api-mailer-secret` in the dev realm; production sets its own in `KEYCLOAK_MAILER_CLIENT_SECRET`. Nothing else: the user of a deleted account is removed by hand in the console and confirmed to the API (AD-062).
 - Registration requires an `@uni.edu.br` email (declarative user profile `pattern` validator).
