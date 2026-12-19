@@ -1,6 +1,7 @@
 package br.edu.ctforum.account.internal
 
 import br.edu.ctforum.content.ContentAccountService
+import br.edu.ctforum.email.EmailAccountService
 import br.edu.ctforum.moderation.ModerationAccountService
 import br.edu.ctforum.notification.NotificationAccountService
 import br.edu.ctforum.profile.ProfileAccountService
@@ -18,6 +19,7 @@ class AccountEraser(
     private val content: ContentAccountService,
     private val moderation: ModerationAccountService,
     private val notifications: NotificationAccountService,
+    private val emailPreferences: EmailAccountService,
     private val events: PendingEvents,
 ) {
     /**
@@ -58,6 +60,7 @@ class AccountEraser(
         content.erase(sub, pseudonym, eraseContent)
         moderation.erase(sub, pseudonym)
         notifications.erase(sub)
+        emailPreferences.erase(sub)
         events.replaceSub(sub, pseudonym)
     }
 }

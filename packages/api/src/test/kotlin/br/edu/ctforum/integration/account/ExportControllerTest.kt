@@ -61,7 +61,7 @@ class ExportControllerTest {
             listOf("comments", "votes", "attachments", "reports", "notifications", "moderationActions").forEach {
                 jsonPath("$.$it") { isEmpty() }
             }
-            jsonPath("$.sections.length()") { value(9) }
+            jsonPath("$.sections.length()") { value(10) }
             jsonPath("$.sections[0].section") { value("identity") }
             jsonPath("$.sections[0].source") { isNotEmpty() }
             jsonPath("$.sections[0].purpose") { isNotEmpty() }

@@ -119,7 +119,7 @@ class OpenApiContractTest {
     fun `openapi-codegen criterion 1 - every operation declares its success status and the body it sends`() {
         val spec = spec()
         val operations = operations(spec)
-        assertEquals(49, operations.size)
+        assertEquals(52, operations.size)
         operations.forEach { (name, op) ->
             val success = op["responses"].properties().filter { it.key.startsWith("2") }
             assertEquals(1, success.size, "$name declares one success status")
@@ -257,6 +257,9 @@ class OpenApiContractTest {
                 "get /api/v1/notifications/unread-count" to ("getUnreadNotificationCount" to "notifications"),
                 "post /api/v1/notifications/{id}/read" to ("markNotificationRead" to "notifications"),
                 "post /api/v1/notifications/read-all" to ("markAllNotificationsRead" to "notifications"),
+                "get /api/v1/me/email-preferences" to ("getEmailPreferences" to "email-preferences"),
+                "put /api/v1/me/email-preferences" to ("updateEmailPreferences" to "email-preferences"),
+                "put /api/v1/me/email-preferences/types/{type}" to ("updateEmailTypePreference" to "email-preferences"),
                 "post /api/v1/attachments" to ("requestAttachmentUpload" to "attachments"),
                 "post /api/v1/attachments/{id}/confirm" to ("confirmAttachmentUpload" to "attachments"),
                 "patch /api/v1/attachments/{id}" to ("describeAttachment" to "attachments"),
@@ -283,6 +286,7 @@ class OpenApiContractTest {
                 "users",
                 "moderation",
                 "notifications",
+                "email-preferences",
                 "attachments",
                 "admin",
                 "health",

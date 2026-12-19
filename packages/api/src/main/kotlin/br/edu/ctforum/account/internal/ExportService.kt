@@ -6,6 +6,8 @@ import br.edu.ctforum.content.ContentAccountService
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.PostExportDto
 import br.edu.ctforum.content.VoteExportDto
+import br.edu.ctforum.email.EmailAccountService
+import br.edu.ctforum.email.EmailPreferencesExportDto
 import br.edu.ctforum.moderation.ModerationAccountService
 import br.edu.ctforum.moderation.ModerationActionExportDto
 import br.edu.ctforum.moderation.ReportExportDto
@@ -45,6 +47,7 @@ data class AccountExportResponse(
     val attachments: List<AttachmentExportDto>,
     val reports: List<ReportExportDto>,
     val notifications: List<NotificationExportDto>,
+    val emailPreferences: EmailPreferencesExportDto,
     val moderationActions: List<ModerationActionExportDto>,
     val sections: List<ExportSectionResponse>,
 )
@@ -55,6 +58,7 @@ class ExportService(
     private val content: ContentAccountService,
     private val moderation: ModerationAccountService,
     private val notifications: NotificationAccountService,
+    private val emailPreferences: EmailAccountService,
     private val clock: Clock,
 ) {
     /** The export of [sub], with [identity] as its token tells it. It reads only (plan lgpd criteria 1-5). */
@@ -78,6 +82,7 @@ class ExportService(
             attachments = written.attachments,
             reports = moderated.reports,
             notifications = notifications.export(sub),
+            emailPreferences = emailPreferences.export(sub),
             moderationActions = moderated.actions,
             sections = ExportSection.entries.map { ExportSectionResponse(it.field, it.source, it.purpose) },
         )

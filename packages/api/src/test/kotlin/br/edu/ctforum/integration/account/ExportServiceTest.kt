@@ -313,9 +313,9 @@ class ExportServiceTest : ServiceNotificationFixture() {
         assertEquals(List(7) { 0 }, noItems)
         assertEquals(listOf(2, 2, 2, 1, 1, 1, 2), oneItem)
         assertEquals(listOf(12, 12, 12, 6, 6, 6, 12), manyItems)
-        // profile, posts, comments, post votes, comment votes, files, reports, actions, notifications
-        assertEquals(9, forNone)
-        assertEquals(9, forOne)
-        assertEquals(9, forMany)
+        // profile, posts, comments, post votes, comment votes, files, reports, actions, notifications, the two email switches
+        assertEquals(11, forNone)
+        assertEquals(11, forOne)
+        assertEquals(11, forMany)
     }
 }

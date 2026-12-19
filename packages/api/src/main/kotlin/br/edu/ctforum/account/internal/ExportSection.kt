@@ -48,6 +48,11 @@ enum class ExportSection(
         "Created by the forum when someone replies to you or mentions you.",
         "To tell you about activity that concerns you.",
     ),
+    EMAIL_PREFERENCES(
+        AccountExportResponse::emailPreferences,
+        "Chosen by you: the switch of all emails and of each type of email.",
+        "To know which emails the forum may send you.",
+    ),
     MODERATION_ACTIONS(
         AccountExportResponse::moderationActions,
         "Recorded by the forum when a moderator bans or unbans you or removes your content.",

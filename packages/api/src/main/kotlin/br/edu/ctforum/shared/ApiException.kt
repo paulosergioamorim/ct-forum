@@ -38,6 +38,7 @@ class ApiException(
                 "category_slug_taken",
                 "post_not_found",
                 "comment_not_found",
+                "email_type_not_found",
                 "user_not_found",
                 "not_author",
                 "user_banned",

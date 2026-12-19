@@ -192,6 +192,8 @@ class RateLimitActionsTest {
             "POST /api/v1/moderation/reports/{id}/resolution",
             "POST /api/v1/notifications/{id}/read",
             "POST /api/v1/notifications/read-all",
+            "PUT /api/v1/me/email-preferences",
+            "PUT /api/v1/me/email-preferences/types/{type}",
         )
 
     @Test
