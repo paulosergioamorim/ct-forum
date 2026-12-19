@@ -47,11 +47,11 @@ function Header({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
       <div className="flex-1">
         <Brand />
       </div>
-      <ThemeToggle />
+      <ThemeToggle className="rounded-lg" />
       <NavLink
         to="/notifications"
         aria-label={count > 0 ? `Notificações, ${count} não lidas` : 'Notificações'}
-        className={cn(buttonVariants({ size: 'icon' }), 'relative')}
+        className={cn(buttonVariants({ size: 'icon' }), 'relative rounded-lg')}
       >
         <BellIcon size={18} />
         {count > 0 && (
@@ -96,7 +96,7 @@ function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
           title={destination.label}
           className={({ isActive }) =>
             cn(
-              'relative isolate flex size-12 flex-none items-center justify-center gap-3 rounded-md text-sm no-underline md:size-10 xl:h-9 xl:w-auto xl:justify-start xl:px-3',
+              'relative isolate flex size-12 flex-none items-center justify-center gap-3 rounded-lg text-sm no-underline md:size-10 xl:h-9 xl:w-auto xl:justify-start xl:px-3',
               destination.create
                 ? 'bg-primary font-medium text-primary-foreground hover:bg-primary-hover'
                 : 'text-foreground hover:bg-hover',
@@ -107,7 +107,7 @@ function Navigation({ hiddenOnPhone }: { hiddenOnPhone: boolean }) {
           {({ isActive }) => (
             <>
               {isActive && !destination.create && (
-                <motion.span {...MARK_IN} className="absolute inset-0 -z-10 rounded-md bg-hover" />
+                <motion.span {...MARK_IN} className="absolute inset-0 -z-10 rounded-lg bg-hover" />
               )}
               {destination.icon}
               <span aria-hidden="true" className="hidden xl:inline">
