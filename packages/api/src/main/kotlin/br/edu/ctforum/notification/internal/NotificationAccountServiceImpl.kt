@@ -14,7 +14,14 @@ class NotificationAccountServiceImpl(
     @Transactional(readOnly = true)
     override fun export(sub: UUID): List<NotificationExportDto> =
         notifications.findByRecipientSubOrderById(sub).map {
-            NotificationExportDto(it.type.name, it.sourceType.name, it.sourceId, it.createdAt, it.readAt)
+            NotificationExportDto(
+                it.type.name,
+                it.sourceType.name,
+                it.sourceId,
+                it.createdAt,
+                it.readAt,
+                (it as? ModerationNotification)?.moderationAction?.name,
+            )
         }
 
     @Transactional(propagation = Propagation.MANDATORY)

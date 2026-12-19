@@ -87,6 +87,24 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         @Param("createdAt") createdAt: Instant,
     ): List<UUID>
 
+    /** One `MODERATION` notification; a repeated delivery is a no-op. Returns the recipient when the row was new. */
+    @Query(
+        value = """
+            INSERT INTO notification (id, recipient_sub, type, source_type, source_id, post_id, moderation_action, created_at)
+            VALUES (uuidv7(), :recipient, 'MODERATION', 'MODERATION_ACTION', :actionId, :postId, :action, :createdAt)
+            ON CONFLICT (recipient_sub, source_type, source_id) DO NOTHING
+            RETURNING recipient_sub
+        """,
+        nativeQuery = true,
+    )
+    fun insertModerationIfAbsent(
+        @Param("recipient") recipientSub: UUID,
+        @Param("actionId") actionId: UUID,
+        @Param("postId") postId: UUID?,
+        @Param("action") action: String,
+        @Param("createdAt") createdAt: Instant,
+    ): List<UUID>
+
     /** Every notification a user received or caused. */
     @Modifying
     @Query(value = "DELETE FROM notification WHERE recipient_sub = :sub OR actor_sub = :sub", nativeQuery = true)

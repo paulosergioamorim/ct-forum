@@ -193,9 +193,14 @@ class ExportServiceTest : ServiceNotificationFixture() {
         )
         assertEquals(
             setOf(listOf("REPLY", "COMMENT", story.replyToAna), listOf("MENTION", "POST", story.mentionOfAna)),
-            export.notifications.map { listOf(it.type, it.sourceType, it.sourceId) }.toSet(),
+            export.notifications
+                .filter { it.type != "MODERATION" }
+                .map { listOf(it.type, it.sourceType, it.sourceId) }
+                .toSet(),
         )
-        assertEquals(2, export.notifications.size)
+        val decisions = export.notifications.filter { it.type == "MODERATION" }
+        assertTrue(decisions.isNotEmpty() && decisions.all { it.moderationAction != null })
+        assertEquals(2, export.notifications.size - decisions.size)
         assertTrue(export.notifications.all { it.readAt == null })
     }
 
@@ -255,7 +260,7 @@ class ExportServiceTest : ServiceNotificationFixture() {
         val json = mapper.writeValueAsString(export).lowercase()
 
         // Not vacuous: what the others caused is in the export.
-        assertEquals(listOf(3, 3, 2, 1, 2, 2, 5), sizes(export))
+        assertEquals(listOf(3, 3, 2, 1, 2, 7, 5), sizes(export))
         assertTrue(story.ana.nickname.lowercase() in json)
         listOf(story.bruno, story.reporter, story.moderator).forEach { other ->
             assertTrue(other.sub.toString() !in json, "id of ${other.nickname}")
@@ -311,8 +316,8 @@ class ExportServiceTest : ServiceNotificationFixture() {
         val (manyItems, forMany) = statements(many)
 
         assertEquals(List(7) { 0 }, noItems)
-        assertEquals(listOf(2, 2, 2, 1, 1, 1, 2), oneItem)
-        assertEquals(listOf(12, 12, 12, 6, 6, 6, 12), manyItems)
+        assertEquals(listOf(2, 2, 2, 1, 1, 3, 2), oneItem)
+        assertEquals(listOf(12, 12, 12, 6, 6, 18, 12), manyItems)
         // profile, posts, comments, post votes, comment votes, files, reports, actions, notifications, the two email switches
         assertEquals(11, forNone)
         assertEquals(11, forOne)

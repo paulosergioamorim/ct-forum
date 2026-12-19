@@ -4,6 +4,10 @@ import br.edu.ctforum.content.CommentEdited
 import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.PostEdited
 import br.edu.ctforum.content.PostPublished
+import br.edu.ctforum.moderation.CommentRemovedByModerator
+import br.edu.ctforum.moderation.PostRemovedByModerator
+import br.edu.ctforum.moderation.UserBanned
+import br.edu.ctforum.moderation.UserUnbanned
 import br.edu.ctforum.shared.DomainEvent
 import br.edu.ctforum.support.IntegrationTest
 import com.tngtech.archunit.core.importer.ClassFileImporter
@@ -49,6 +53,27 @@ class EventContractTest {
         "occurredAt":"2026-12-04T12:30:45.123456Z"}
         """
 
+    private val action = UUID.fromString("01900000-0000-7000-8000-000000000007")
+
+    private val postRemovedJson =
+        """
+        {"actionId":"01900000-0000-7000-8000-000000000007","postId":"01900000-0000-7000-8000-000000000001",
+        "authorSub":"00000000-0000-4000-8000-000000000003","occurredAt":"2026-12-04T12:30:45.123456Z"}
+        """
+
+    private val commentRemovedJson =
+        """
+        {"actionId":"01900000-0000-7000-8000-000000000007","commentId":"01900000-0000-7000-8000-000000000002",
+        "postId":"01900000-0000-7000-8000-000000000001","authorSub":"00000000-0000-4000-8000-000000000003",
+        "occurredAt":"2026-12-04T12:30:45.123456Z"}
+        """
+
+    private val userJson =
+        """
+        {"actionId":"01900000-0000-7000-8000-000000000007","subjectSub":"00000000-0000-4000-8000-000000000003",
+        "occurredAt":"2026-12-04T12:30:45.123456Z"}
+        """
+
     /** Keyed by the class name as stored, written out so that renaming or moving a class fails too. */
     private val samples: Map<String, Pair<String, DomainEvent>> by lazy {
         mapOf(
@@ -57,6 +82,12 @@ class EventContractTest {
             "br.edu.ctforum.content.CommentPublished" to
                 (commentJson to CommentPublished(comment, post, author, replied, mentioned, at)),
             "br.edu.ctforum.content.CommentEdited" to (commentJson to CommentEdited(comment, post, author, replied, mentioned, at)),
+            "br.edu.ctforum.moderation.PostRemovedByModerator" to
+                (postRemovedJson to PostRemovedByModerator(action, post, author, at)),
+            "br.edu.ctforum.moderation.CommentRemovedByModerator" to
+                (commentRemovedJson to CommentRemovedByModerator(action, comment, post, author, at)),
+            "br.edu.ctforum.moderation.UserBanned" to (userJson to UserBanned(action, author, at)),
+            "br.edu.ctforum.moderation.UserUnbanned" to (userJson to UserUnbanned(action, author, at)),
         )
     }
 

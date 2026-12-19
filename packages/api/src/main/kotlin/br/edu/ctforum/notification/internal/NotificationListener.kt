@@ -4,6 +4,10 @@ import br.edu.ctforum.content.CommentEdited
 import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.PostEdited
 import br.edu.ctforum.content.PostPublished
+import br.edu.ctforum.moderation.CommentRemovedByModerator
+import br.edu.ctforum.moderation.PostRemovedByModerator
+import br.edu.ctforum.moderation.UserBanned
+import br.edu.ctforum.moderation.UserUnbanned
 import org.springframework.modulith.events.ApplicationModuleListener
 import org.springframework.stereotype.Component
 
@@ -44,4 +48,19 @@ class NotificationListener(
             NotificationPolicy.recipientsOfCommentEdit(event.authorSub, event.repliedToSub, event.mentionedSubs),
             NotificationSource(event.authorSub, SourceType.COMMENT, event.commentId, event.postId, event.occurredAt),
         )
+
+    @ApplicationModuleListener
+    fun on(event: PostRemovedByModerator) =
+        notifications.recordModeration(event.authorSub, ModerationKind.REMOVE_POST, event.actionId, event.postId, event.occurredAt)
+
+    @ApplicationModuleListener
+    fun on(event: CommentRemovedByModerator) =
+        notifications.recordModeration(event.authorSub, ModerationKind.REMOVE_COMMENT, event.actionId, event.postId, event.occurredAt)
+
+    @ApplicationModuleListener
+    fun on(event: UserBanned) = notifications.recordModeration(event.subjectSub, ModerationKind.BAN, event.actionId, null, event.occurredAt)
+
+    @ApplicationModuleListener
+    fun on(event: UserUnbanned) =
+        notifications.recordModeration(event.subjectSub, ModerationKind.UNBAN, event.actionId, null, event.occurredAt)
 }

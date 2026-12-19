@@ -14,12 +14,14 @@ const ICON_TONE: Record<CardKind, string> = {
   reply: 'text-success',
   mention: 'text-accent',
   removed: 'text-muted-foreground',
+  moderation: 'text-destructive',
 }
 
 const ICONS: Record<CardKind, (props: { size?: number }) => ReactNode> = {
   reply: CommentIcon,
   mention: MentionIcon,
   removed: BlockIcon,
+  moderation: BlockIcon,
 }
 
 type Props = {
@@ -45,16 +47,7 @@ export function NotificationCard({ notification, onOpen }: Props) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start gap-2">
-          <Link
-            to={`/posts/${notification.postId}`}
-            onClick={onOpen}
-            className={cn(
-              'flex-1 wrap-anywhere text-foreground no-underline after:absolute after:inset-0',
-              !notification.read && 'font-semibold',
-            )}
-          >
-            {headlineText(notification)}
-          </Link>
+          <Headline notification={notification} onOpen={onOpen} />
           <AnimatePresence initial={false}>
             {!notification.read && (
               <motion.span
@@ -84,5 +77,25 @@ export function NotificationCard({ notification, onOpen }: Props) {
         </span>
       </div>
     </article>
+  )
+}
+
+/** The sentence of the card: a link to the post, or, for a notice with no post (a ban), a button that only marks it read. */
+function Headline({ notification, onOpen }: Props) {
+  const className = cn(
+    'flex-1 wrap-anywhere text-left text-foreground no-underline after:absolute after:inset-0',
+    !notification.read && 'font-semibold',
+  )
+  if (!notification.postId) {
+    return (
+      <button type="button" onClick={onOpen} className={className}>
+        {headlineText(notification)}
+      </button>
+    )
+  }
+  return (
+    <Link to={`/posts/${notification.postId}`} onClick={onOpen} className={className}>
+      {headlineText(notification)}
+    </Link>
   )
 }

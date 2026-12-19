@@ -24,6 +24,8 @@ function notification(extra: Partial<NotificationResponse> = {}): NotificationRe
     status: 'ACTIVE',
     createdAt: '2026-12-08T10:00:00Z',
     read: false,
+    moderationAction: null,
+    contentTitle: null,
     ...extra,
   }
 }
@@ -96,4 +98,34 @@ test('criteria 14 and 25 - each tab says its own empty state', () => {
     sentence: 'Respostas e menções aparecem aqui.',
   })
   expect(emptyText('UNREAD')).toEqual({ title: 'Tudo em dia', sentence: 'Nenhuma notificação não lida.' })
+})
+
+const moderation = (extra: Partial<NotificationResponse>) =>
+  notification({
+    type: 'MODERATION',
+    sourceType: 'MODERATION_ACTION',
+    actor: null,
+    preview: null,
+    replyTo: null,
+    status: null,
+    ...extra,
+  })
+
+test('S2 criterion 13 - a moderation notice says what the moderation did, with the title', () => {
+  expect(
+    headlineText(moderation({ moderationAction: 'REMOVE_POST', contentTitle: 'Dúvida de cálculo' })),
+  ).toBe('A moderação removeu seu post “Dúvida de cálculo”')
+  expect(
+    headlineText(moderation({ moderationAction: 'REMOVE_COMMENT', contentTitle: 'Dúvida de cálculo' })),
+  ).toBe('A moderação removeu seu comentário em “Dúvida de cálculo”')
+  expect(headlineText(moderation({ moderationAction: 'BAN', postId: null }))).toBe('Sua conta foi suspensa')
+  expect(headlineText(moderation({ moderationAction: 'UNBAN', postId: null }))).toBe(
+    'Sua suspensão foi retirada',
+  )
+})
+
+test('S2 criterion 13 - a moderation notice has the block icon and no excerpt', () => {
+  const notice = moderation({ moderationAction: 'BAN', postId: null })
+  expect(cardKind(notice)).toBe('moderation')
+  expect(excerptText(notice)).toBeNull()
 })

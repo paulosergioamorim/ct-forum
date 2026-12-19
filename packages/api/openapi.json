@@ -5241,18 +5241,18 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "REPLY", "MENTION" ]
+            "enum" : [ "REPLY", "MENTION", "MODERATION" ]
           },
           "sourceType" : {
             "type" : "string",
-            "enum" : [ "POST", "COMMENT" ]
+            "enum" : [ "POST", "COMMENT", "MODERATION_ACTION" ]
           },
           "sourceId" : {
             "type" : "string",
             "format" : "uuid"
           },
           "postId" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid"
           },
           "actor" : {
@@ -5270,8 +5270,8 @@
             "enum" : [ "POST", "COMMENT", null ]
           },
           "status" : {
-            "type" : "string",
-            "enum" : [ "ACTIVE", "DELETED_BY_AUTHOR", "REMOVED_BY_MODERATOR" ]
+            "type" : [ "string", "null" ],
+            "enum" : [ "ACTIVE", "DELETED_BY_AUTHOR", "REMOVED_BY_MODERATOR", null ]
           },
           "createdAt" : {
             "type" : "string",
@@ -5279,9 +5279,16 @@
           },
           "read" : {
             "type" : "boolean"
+          },
+          "moderationAction" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "BAN", "UNBAN", "REMOVE_POST", "REMOVE_COMMENT", null ]
+          },
+          "contentTitle" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "actor", "createdAt", "id", "postId", "preview", "read", "replyTo", "sourceId", "sourceType", "status", "type" ]
+        "required" : [ "actor", "contentTitle", "createdAt", "id", "moderationAction", "postId", "preview", "read", "replyTo", "sourceId", "sourceType", "status", "type" ]
       },
       "UnreadCountResponse" : {
         "type" : "object",
@@ -5610,9 +5617,12 @@
           "readAt" : {
             "type" : [ "string", "null" ],
             "format" : "date-time"
+          },
+          "moderationAction" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "createdAt", "readAt", "sourceId", "sourceType", "type" ]
+        "required" : [ "createdAt", "moderationAction", "readAt", "sourceId", "sourceType", "type" ]
       },
       "PostExportDto" : {
         "type" : "object",

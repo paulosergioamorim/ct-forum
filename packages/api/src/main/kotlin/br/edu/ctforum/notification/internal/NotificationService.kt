@@ -87,6 +87,20 @@ class NotificationService(
         email(admitted.filter { it.sub in inserted }, source)
     }
 
+    /** One notice for [recipientSub] about a decision of a moderator; none for a deleted account (criterion S2.6). */
+    @Transactional
+    fun recordModeration(
+        recipientSub: UUID,
+        kind: ModerationKind,
+        actionId: UUID,
+        postId: UUID?,
+        occurredAt: Instant,
+    ) {
+        val recipient = profiles.findDtos(setOf(recipientSub))[recipientSub]
+        if (recipient?.deleted == true) return
+        notifications.insertModerationIfAbsent(recipientSub, actionId, postId, kind.name, occurredAt)
+    }
+
     private fun email(
         recipients: List<Recipient>,
         source: NotificationSource,
@@ -107,12 +121,14 @@ class NotificationService(
         when (source.type) {
             SourceType.POST -> posts.targets(listOf(source.id))[source.id]
             SourceType.COMMENT -> comments.targets(listOf(source.id))[source.id]
+            SourceType.MODERATION_ACTION -> null
         }
 
     private fun emailType(type: NotificationType): EmailType =
         when (type) {
             NotificationType.REPLY -> EmailType.REPLY
             NotificationType.MENTION -> EmailType.MENTION
+            NotificationType.MODERATION -> EmailType.MODERATION
         }
 
     /**
@@ -162,6 +178,12 @@ class NotificationService(
     }
 
     private fun toResponses(items: List<Notification>): List<NotificationResponse> {
+        val content = contentResponses(items.filterIsInstance<ContentNotification>()).associateBy { it.id }
+        val moderation = moderationResponses(items.filterIsInstance<ModerationNotification>()).associateBy { it.id }
+        return items.map { content[it.id] ?: moderation.getValue(it.id) }
+    }
+
+    private fun contentResponses(items: List<ContentNotification>): List<NotificationResponse> {
         val ids = items.groupBy({ it.sourceType }, { it.sourceId })
         val targets: Map<SourceType, Map<UUID, ContentTargetDto>> =
             mapOf(
@@ -188,6 +210,28 @@ class NotificationService(
         }
     }
 
+    /** A moderation notice never names the moderator or the reason: it has an action, and the title of the post it is about. */
+    private fun moderationResponses(items: List<ModerationNotification>): List<NotificationResponse> {
+        val titles = posts.targets(items.mapNotNull { it.postId }).mapValues { it.value.postTitle }
+        return items.map {
+            NotificationResponse(
+                id = it.id,
+                type = it.type,
+                sourceType = it.sourceType,
+                sourceId = it.sourceId,
+                postId = it.postId,
+                actor = null,
+                preview = null,
+                replyTo = null,
+                status = null,
+                createdAt = it.createdAt,
+                read = it.readAt != null,
+                moderationAction = it.moderationAction,
+                contentTitle = it.postId?.let(titles::get),
+            )
+        }
+    }
+
     /** What a reply answers: the comment it hangs from, or else the post. A mention answers nothing. */
     private fun replyTo(
         type: NotificationType,
@@ -209,19 +253,25 @@ enum class NotificationCursor { NOTIFICATIONS }
 
 enum class ReplyTarget { POST, COMMENT }
 
-/** `actor` and `preview` are null once the source is not `ACTIVE` (criterion 7). */
+/**
+ * `actor` and `preview` are null once the source is not `ACTIVE` (criterion 7). A `MODERATION` item has no actor, no
+ * preview, no status and no reply target; `moderationAction` says what was decided and `contentTitle` is the title of the
+ * post it is about, null for a ban and an unban.
+ */
 data class NotificationResponse(
     val id: UUID,
     val type: NotificationType,
     val sourceType: SourceType,
     val sourceId: UUID,
-    val postId: UUID,
+    val postId: UUID?,
     val actor: AuthorResponse?,
     val preview: String?,
     val replyTo: ReplyTarget?,
-    val status: ContentStatus,
+    val status: ContentStatus?,
     val createdAt: Instant,
     val read: Boolean,
+    val moderationAction: ModerationKind? = null,
+    val contentTitle: String? = null,
 )
 
 data class UnreadCountResponse(

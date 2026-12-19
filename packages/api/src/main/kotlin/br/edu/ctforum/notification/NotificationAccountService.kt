@@ -12,11 +12,12 @@ interface NotificationAccountService {
     fun erase(sub: UUID)
 }
 
-/** [type] is `REPLY` or `MENTION`; [sourceType] is `POST` or `COMMENT`. */
+/** [type] is `REPLY`, `MENTION` or `MODERATION`; [sourceType] is `POST`, `COMMENT` or `MODERATION_ACTION`. [moderationAction] is set only for `MODERATION`. */
 data class NotificationExportDto(
     val type: String,
     val sourceType: String,
     val sourceId: UUID,
     val createdAt: Instant,
     val readAt: Instant?,
+    val moderationAction: String? = null,
 )

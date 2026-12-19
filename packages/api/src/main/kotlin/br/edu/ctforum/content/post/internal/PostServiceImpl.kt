@@ -104,7 +104,7 @@ class PostServiceImpl(
             posts.findAllById(ids).associate {
                 val preview =
                     if (policy.isVisible(it.status)) "${it.title}\n${markdown.preview(markdown.plainText(it.body))}" else null
-                it.getId() to ContentTargetDto(it.getId(), it.getId(), it.authorSub, it.status, preview, null)
+                it.getId() to ContentTargetDto(it.getId(), it.getId(), it.authorSub, it.status, preview, null, it.title)
             }
         }
 
