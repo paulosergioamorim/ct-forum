@@ -17,7 +17,6 @@ type Props = {
   onStopActing: () => void
 }
 
-/** A case of the queue. */
 export function CaseCard({ report, acting, onStartActing, onStopActing }: Props) {
   const outcome = outcomeText(report)
   return (

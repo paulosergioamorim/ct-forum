@@ -12,7 +12,6 @@ import { attachmentsLabel, categoryTone, commentsLabel } from './feedParams'
 
 type Props = { post: PostSummary; category?: { name: string; slug: string } }
 
-/** A post of the Feed: a row of the list. */
 export function PostCard({ post, category }: Props) {
   const nickname = post.author?.nickname
   const href = `/posts/${post.id}`

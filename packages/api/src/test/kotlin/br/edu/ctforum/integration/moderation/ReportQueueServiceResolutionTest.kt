@@ -135,7 +135,6 @@ class ReportQueueServiceResolutionTest {
             targetId,
         )!!
 
-    /** Every page of a queue, walked by cursor. */
     private fun walk(
         status: String,
         limit: Int = 50,

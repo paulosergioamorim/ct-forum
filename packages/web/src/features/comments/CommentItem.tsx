@@ -24,7 +24,6 @@ type Props = {
   onReply?: (target: { id: string; nickname: string }) => void
 }
 
-/** One comment of the tree. */
 export function CommentItem({ comment, postAuthorId, viewerId, viewerRoles, onReply }: Props) {
   const [editing, setEditing] = useState(false)
   const level = indentLevel(comment.depth)

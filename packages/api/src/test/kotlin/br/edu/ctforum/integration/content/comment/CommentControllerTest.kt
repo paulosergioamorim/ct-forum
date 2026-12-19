@@ -82,7 +82,6 @@ class CommentControllerTest {
         content = body
     }
 
-    /** Creates a comment and returns its id. */
     private fun add(
         postId: String,
         text: String,

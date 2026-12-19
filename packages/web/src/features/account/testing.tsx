@@ -8,7 +8,6 @@ export function answer(result: unknown) {
   return { unwrap: () => Promise.resolve(result) }
 }
 
-/** A call still on its way. */
 export function unanswered() {
   return { unwrap: () => new Promise(() => {}) }
 }

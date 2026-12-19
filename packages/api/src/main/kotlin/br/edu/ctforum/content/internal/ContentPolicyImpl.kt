@@ -81,7 +81,6 @@ class ContentPolicyImpl : ContentPolicy {
         /** How long after `createdAt` the author may still edit (criteria 1-3). */
         val EDIT_WINDOW: Duration = Duration.ofMinutes(15)
 
-        /** How long what a moderator removed is kept as evidence. */
         val EVIDENCE_PERIOD: Duration = Duration.ofDays(90)
     }
 }

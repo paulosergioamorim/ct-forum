@@ -153,7 +153,6 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         position: Int,
     ): Int
 
-    /** Discards every file on the post. */
     @Modifying
     @Query(
         """
@@ -180,7 +179,6 @@ interface AttachmentRepository : JpaRepository<Attachment, UUID> {
         now: Instant,
     ): Int
 
-    /** Keeps every file on the post until [purgeAt]. */
     @Modifying
     @Query(
         """

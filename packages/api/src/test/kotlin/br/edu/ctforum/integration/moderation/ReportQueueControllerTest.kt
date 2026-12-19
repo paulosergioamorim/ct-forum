@@ -120,7 +120,6 @@ class ReportQueueControllerTest {
 
     private fun body(result: ResultActionsDsl): JsonNode = mapper.readTree(result.andReturn().response.contentAsString)
 
-    /** Every page of a queue, walked by cursor. */
     private fun walk(
         status: String,
         limit: Int = 50,
