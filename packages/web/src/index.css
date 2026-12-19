@@ -161,3 +161,20 @@ dialog::backdrop {
   opacity: 0;
   animation: loading-delay-show 0s 200ms forwards;
 }
+
+/* The Query Devtools button (only in `pnpm dev`) waits tucked in the bottom-right corner and slides out under the pointer or the keyboard focus. */
+.tsqd-open-btn-container {
+  translate: 65% 65%;
+  transition: translate 180ms ease-out;
+}
+
+.tsqd-open-btn-container:hover,
+.tsqd-open-btn-container:focus-within {
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tsqd-open-btn-container {
+    transition: none;
+  }
+}

@@ -50,7 +50,7 @@ Who may import whom is enforced by `fallow architecture` (config `.fallowrc.json
 ## Gotchas
 
 - Kubb 5 packages are `kubb`, `@kubb/adapter-oas`, `@kubb/plugin-fetch`, `@kubb/plugin-react-query`, `@kubb/plugin-ts`, `@kubb/plugin-zod` (`mini: true`); `plugin-oas` and `plugin-client` are the old v4 names. `kubb-lock.json` is ignored: committing it makes a clean clone skip the generation.
-- The `queryClient` of `src/lib/queryClient.ts` keeps data fresh for 10 s (AD-104), so a page that opens after its loader does not ask again; a test that needs stale data builds its own `QueryClient`. The Query Devtools (button in the corner) show only in `pnpm dev`; the production build drops them.
+- The `queryClient` of `src/lib/queryClient.ts` keeps data fresh for 10 s (AD-104), so a page that opens after its loader does not ask again; a test that needs stale data builds its own `QueryClient`. The Query Devtools show only in `pnpm dev` (the production build drops them): their button waits tucked in the bottom-right corner and slides out under the pointer (`index.css`).
 - The generated client builds a `Request`, so `baseURL` must be absolute (`window.location.origin`).
 - The API accepts only tokens whose `aud` has `forum-api` (AD-065). A Keycloak volume created before that has no mapper on `forum-web`: every call is 401 until `down -v` or the mapper is added in the console.
 - jsdom has no `matchMedia`; `src/test-setup.ts` stubs it. A test that reads files declares `// @vitest-environment node`.
