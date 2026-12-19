@@ -7,6 +7,8 @@ import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
+import br.edu.ctforum.email.EmailSender
+import br.edu.ctforum.email.EmailType
 import br.edu.ctforum.profile.ProfileService
 import br.edu.ctforum.shared.ApiException
 import br.edu.ctforum.shared.Cursor
@@ -41,11 +43,14 @@ class NotificationService(
     private val cursors: Cursor,
     private val markdown: Markdown,
     private val policy: ContentPolicy,
+    private val emails: EmailSender,
+    private val web: WebProperties,
 ) {
     /**
      * One notification per recipient and source; a recipient who already has one for this source keeps it as it is,
      * and the mentions of one source are capped ([NotificationPolicy.admitForContent]). The lock makes the count hold when two
-     * edits of the same content are consumed at once.
+     * edits of the same content are consumed at once. Each new row is emailed in the same transaction, so a send that
+     * throws rolls the rows back and the retry sends again (plan email-notifications criterion S1.6).
      */
     @Transactional
     fun record(
@@ -69,16 +74,46 @@ class NotificationService(
         val alreadyTold = notifications.findBySourceTypeAndSourceId(source.type, source.id).associate { it.recipientSub to it.type }
         val admitted = NotificationPolicy.admitForContent(reachable, alreadyTold)
         if (admitted.isEmpty()) return
-        notifications.insertAllIfAbsent(
-            admitted.map { it.sub }.toTypedArray(),
-            admitted.map { it.type.name }.toTypedArray(),
-            source.actorSub,
-            source.type.name,
-            source.id,
-            source.postId,
-            source.occurredAt,
-        )
+        val inserted =
+            notifications.insertAllIfAbsent(
+                admitted.map { it.sub }.toTypedArray(),
+                admitted.map { it.type.name }.toTypedArray(),
+                source.actorSub,
+                source.type.name,
+                source.id,
+                source.postId,
+                source.occurredAt,
+            )
+        email(admitted.filter { it.sub in inserted }, source)
     }
+
+    private fun email(
+        recipients: List<Recipient>,
+        source: NotificationSource,
+    ) {
+        if (recipients.isEmpty()) return
+        val target = contentTarget(source) ?: return
+        val actor = authorsOf.of(setOf(source.actorSub))[source.actorSub] ?: return
+        if (!policy.isVisible(target.status)) return
+        val excerpt = markdown.preview(target.preview.orEmpty())
+        val link = NotificationEmailPolicy.linkToPost(web.url, source.postId)
+        recipients.forEach {
+            val message = NotificationEmailPolicy.message(it.type, replyTo(it.type, target), actor.nickname, excerpt, link)
+            emails.send(it.sub, emailType(it.type), message)
+        }
+    }
+
+    private fun contentTarget(source: NotificationSource): ContentTargetDto? =
+        when (source.type) {
+            SourceType.POST -> posts.targets(listOf(source.id))[source.id]
+            SourceType.COMMENT -> comments.targets(listOf(source.id))[source.id]
+        }
+
+    private fun emailType(type: NotificationType): EmailType =
+        when (type) {
+            NotificationType.REPLY -> EmailType.REPLY
+            NotificationType.MENTION -> EmailType.MENTION
+        }
 
     /**
      * The caller's notifications, newest first, only the unread ones when [unread] (criteria 1 and 2). Reads: the page, one batch of posts, one of comments and

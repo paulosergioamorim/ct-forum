@@ -63,9 +63,9 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
 
     /**
      * One notification for each pair of [recipients] and [types] (same position), in one statement, in that order.
-     * The unique `(recipient_sub, source_type, source_id)` makes a repeated delivery a no-op (plan door 4).
+     * The unique `(recipient_sub, source_type, source_id)` makes a repeated delivery a no-op (plan door 4). Returns the
+     * recipients whose row was new.
      */
-    @Modifying
     @Query(
         value = """
             INSERT INTO notification (id, recipient_sub, actor_sub, type, source_type, source_id, post_id, created_at)
@@ -73,6 +73,7 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
             FROM unnest(CAST(:recipients AS uuid[]), CAST(:types AS text[])) WITH ORDINALITY AS r(sub, type, position)
             ORDER BY r.position
             ON CONFLICT (recipient_sub, source_type, source_id) DO NOTHING
+            RETURNING recipient_sub
         """,
         nativeQuery = true,
     )
@@ -84,7 +85,7 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         @Param("sourceId") sourceId: UUID,
         @Param("postId") postId: UUID,
         @Param("createdAt") createdAt: Instant,
-    ): Int
+    ): List<UUID>
 
     /** Every notification a user received or caused. */
     @Modifying

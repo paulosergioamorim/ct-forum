@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 @IntegrationTest
 class EmailSenderTest {
     @Autowired
-    lateinit var sender: br.edu.ctforum.email.EmailSender
+    lateinit var sender: EmailSenderImpl
 
     @Autowired
     lateinit var preferences: EmailPreferenceRepository

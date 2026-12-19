@@ -92,5 +92,5 @@ class StorageTestConfig {
 )
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(PostgresTestConfig::class, StorageTestConfig::class, TestClockConfig::class)
+@Import(PostgresTestConfig::class, StorageTestConfig::class, TestClockConfig::class, RecordingEmailConfig::class)
 annotation class StorageIntegrationTest

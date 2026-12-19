@@ -35,12 +35,12 @@ class PostgresTestConfig {
 )
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(PostgresTestConfig::class)
+@Import(PostgresTestConfig::class, RecordingEmailConfig::class)
 annotation class IntegrationTest
 
 /** Like [IntegrationTest] but with the production rate limits and a clock the test moves (`TestClockConfig`). */
 @TestPropertySource(properties = ["forum.docs.enabled=true"])
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(PostgresTestConfig::class, TestClockConfig::class)
+@Import(PostgresTestConfig::class, TestClockConfig::class, RecordingEmailConfig::class)
 annotation class RateLimitedIntegrationTest

@@ -45,6 +45,9 @@ springdoc:
     enabled: ${forum.docs.enabled}
 
 forum:
+  # Where the web app is served, for the links in emails (plan email-notifications door 4). No trailing slash.
+  web:
+    url: ${FORUM_WEB_URL:http://localhost:5173}
   docs:
     enabled: ${FORUM_DOCS_ENABLED:false}
   # Origins of browsers allowed to call the API, comma-separated and exact (AD-075). Empty: none.

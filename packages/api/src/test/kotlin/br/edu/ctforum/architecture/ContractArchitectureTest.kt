@@ -242,7 +242,7 @@ class ContractArchitectureTest {
                 .toSet()
 
         /** Contract functions that no other unit calls yet (AD-108): delete an entry when its first caller lands. */
-        val WAITING_FOR_FIRST_CALLER = setOf("br.edu.ctforum.email.EmailSender.send")
+        val WAITING_FOR_FIRST_CALLER = emptySet<String>()
 
         /** The top-level functions a root may hold, by file: only these, not whatever else the file gets (AD-047). */
         val ALLOWED_FUNCTIONS =
