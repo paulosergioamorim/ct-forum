@@ -20,6 +20,7 @@ import org.springframework.mail.javamail.JavaMailSenderImpl
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.ResourceAccessException
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -161,6 +162,13 @@ class EmailSenderTest {
         val refused = KeycloakAddressLookup(KeycloakServer.issuer, "forum-api-mailer", "not-the-secret")
 
         assertFailsWith<HttpClientErrorException> { refused.addressOf(person.sub) }
+    }
+
+    @Test
+    fun `a Keycloak that is down makes the lookup throw`() {
+        val down = KeycloakAddressLookup("http://localhost:${MailpitServer.closedPort}/realms/forum", "forum-api-mailer", "any")
+
+        assertFailsWith<ResourceAccessException> { down.addressOf(UUID.randomUUID()) }
     }
 
     @Test
