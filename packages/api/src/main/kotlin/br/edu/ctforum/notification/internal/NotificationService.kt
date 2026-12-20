@@ -7,6 +7,7 @@ import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
+import br.edu.ctforum.email.EmailMessage
 import br.edu.ctforum.email.EmailSender
 import br.edu.ctforum.email.EmailType
 import br.edu.ctforum.profile.ProfileService
@@ -98,7 +99,18 @@ class NotificationService(
     ) {
         val recipient = profiles.findDtos(setOf(recipientSub))[recipientSub]
         if (recipient?.deleted == true) return
-        notifications.insertModerationIfAbsent(recipientSub, actionId, postId, kind.name, occurredAt)
+        val inserted = notifications.insertModerationIfAbsent(recipientSub, actionId, postId, kind.name, occurredAt)
+        if (inserted.isEmpty()) return
+        emails.send(recipientSub, EmailType.MODERATION, moderationEmail(kind, postId))
+    }
+
+    private fun moderationEmail(
+        kind: ModerationKind,
+        postId: UUID?,
+    ): EmailMessage {
+        val title = postId?.let { posts.targets(listOf(it))[it]?.postTitle }
+        val link = postId?.let { NotificationEmailPolicy.linkToPost(web.url, it) }
+        return NotificationEmailPolicy.moderationMessage(kind, title, link)
     }
 
     private fun email(

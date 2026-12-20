@@ -1,10 +1,12 @@
 package br.edu.ctforum.integration.notification
 
+import br.edu.ctforum.email.EmailType
 import br.edu.ctforum.notification.NotificationAccountService
 import br.edu.ctforum.notification.internal.ModerationKind
 import br.edu.ctforum.notification.internal.NotificationService
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.NotificationFixture
+import br.edu.ctforum.support.RecordingEmailSender
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestUser
 import org.junit.jupiter.api.Test
@@ -39,6 +41,9 @@ class NotificationModerationTest : NotificationFixture() {
 
     @Autowired
     lateinit var transactions: TransactionTemplate
+
+    @Autowired
+    lateinit var sender: RecordingEmailSender
 
     private val moderator by lazy { user(role = "MODERATOR") }
     private val reason = "motivo secreto da moderação"
@@ -245,5 +250,80 @@ class NotificationModerationTest : NotificationFixture() {
         assertFailsWith<DataIntegrityViolationException> { jdbc.update(insert, sub, "MODERATION", "MODERATION_ACTION", null) }
         assertFailsWith<DataIntegrityViolationException> { jdbc.update(insert, sub, "REPLY", "COMMENT", "BAN") }
         assertNotNull(jdbc.update(insert, sub, "MODERATION", "MODERATION_ACTION", "BAN"))
+    }
+
+    @Test
+    fun `S3 criteria 1 and 2 - a removal emails the author once, in Portuguese, without the moderator, the reason or the text`() {
+        val author = user()
+        val postId = publish(author, title = "Meu título", body = "texto que sera removido")
+        settle()
+        sender.reset()
+        removePost(postId)
+        settle()
+
+        val email = sender.sent.single()
+        assertEquals(author.sub, email.sub)
+        assertEquals(EmailType.MODERATION, email.type)
+        assertEquals("Seu post foi removido pela moderação", email.message.subject)
+        assertTrue("Meu título" in email.message.text && "/posts/$postId" in email.message.html)
+        val everything = email.message.subject + email.message.text + email.message.html
+        assertFalse(reason in everything || moderator.sub.toString() in everything || "texto que sera removido" in everything)
+    }
+
+    @Test
+    fun `S3 criterion 1 - a ban and an unban email the user with no link`() {
+        val target = user()
+        settle()
+        sender.reset()
+        ban(target)
+        unban(target)
+        settle()
+
+        assertEquals(
+            setOf("Sua conta foi suspensa", "Sua suspensão foi retirada"),
+            sender.sent
+                .filter { it.sub == target.sub }
+                .map { it.message.subject }
+                .toSet(),
+        )
+        assertTrue(sender.sent.none { "http" in it.message.text })
+    }
+
+    @Test
+    fun `S3 criterion 3 - a user who switched the type off still has the notice listed`() {
+        sender.outcome = br.edu.ctforum.email.EmailOutcome.SKIPPED_OPTED_OUT
+        val target = user()
+        ban(target)
+
+        assertEquals(1, moderationItems(target).size)
+        sender.reset()
+    }
+
+    @Test
+    fun `S3 criterion 4 - the same decision delivered twice sends one email`() {
+        val target = user()
+        settle()
+        sender.reset()
+        val actionId = UUID.randomUUID()
+        repeat(2) { service.recordModeration(target.sub, ModerationKind.BAN, actionId, null, Instant.now()) }
+
+        assertEquals(1, sender.sent.size)
+    }
+
+    @Test
+    fun `S3 criterion 5 - a send that throws leaves no notice, and the retry emails once`() {
+        val target = user()
+        settle()
+        sender.reset()
+        val actionId = UUID.randomUUID()
+        sender.failure = IllegalStateException("smtp down")
+        assertFailsWith<IllegalStateException> { service.recordModeration(target.sub, ModerationKind.BAN, actionId, null, Instant.now()) }
+        assertEquals(0, moderationRows(target))
+
+        sender.failure = null
+        service.recordModeration(target.sub, ModerationKind.BAN, actionId, null, Instant.now())
+
+        assertEquals(1, moderationRows(target))
+        assertEquals(1, sender.sent.size)
     }
 }
