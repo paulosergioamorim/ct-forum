@@ -271,6 +271,21 @@ class NotificationModerationTest : NotificationFixture() {
     }
 
     @Test
+    fun `S3 criterion 1 - a comment removal emails its author with the title of its post and the link`() {
+        val postId = publish(user(), title = "Post do comentário")
+        val author = user()
+        val commentId = comment(postId, author)
+        settle()
+        sender.reset()
+        removeComment(commentId)
+        settle()
+
+        val email = sender.sent.single { it.sub == author.sub && it.type == EmailType.MODERATION }
+        assertEquals("Seu comentário foi removido pela moderação", email.message.subject)
+        assertTrue("Post do comentário" in email.message.text && "/posts/$postId" in email.message.html)
+    }
+
+    @Test
     fun `S3 criterion 1 - a ban and an unban email the user with no link`() {
         val target = user()
         settle()
@@ -296,6 +311,7 @@ class NotificationModerationTest : NotificationFixture() {
         ban(target)
 
         assertEquals(1, moderationItems(target).size)
+        assertEquals(1, sender.sent.count { it.sub == target.sub })
         sender.reset()
     }
 

@@ -23,7 +23,7 @@ object NotificationEmailPolicy {
         val text = "$subject\n\n$excerpt\n\n$link"
         val html = "<p><strong>${HtmlUtils.htmlEscape(
             subject,
-        )}</strong></p><p>${HtmlUtils.htmlEscape(excerpt, "UTF-8")}</p><p><a href=\"$link\">$link</a></p>"
+        )}</strong></p><p>${HtmlUtils.htmlEscape(excerpt, "UTF-8")}</p><p><a href=\"${escape(link)}\">${escape(link)}</a></p>"
         return EmailMessage(subject, text, html)
     }
 
@@ -50,7 +50,7 @@ object NotificationEmailPolicy {
         val subject = moderationSubject(kind)
         val about = moderationSentence(kind, title)
         val text = listOfNotNull(subject, about, link).joinToString("\n\n")
-        val linkHtml = link?.let { "<p><a href=\"$it\">$it</a></p>" }.orEmpty()
+        val linkHtml = link?.let { "<p><a href=\"${escape(it)}\">${escape(it)}</a></p>" }.orEmpty()
         val html = "<p><strong>${escape(subject)}</strong></p><p>${escape(about)}</p>$linkHtml"
         return EmailMessage(subject, text, html)
     }

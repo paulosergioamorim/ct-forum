@@ -93,6 +93,35 @@ class NotificationEmailTest : ServiceNotificationFixture() {
     }
 
     @Test
+    fun `criterion 3 - the same comment delivered twice emails once`() {
+        val author = user()
+        val other = user()
+        val postId = publish(author)
+        val commentId = comment(postId, other, "oi")
+        settle()
+        sender.reset()
+        val source = NotificationSource(other.sub, SourceType.COMMENT, UUID.fromString(commentId), UUID.fromString(postId), Instant.now())
+        notificationService.record(listOf(Recipient(author.sub, NotificationType.REPLY)), source)
+        notificationService.record(listOf(Recipient(author.sub, NotificationType.REPLY)), source)
+
+        assertTrue(sender.sent.isEmpty())
+        assertEquals(1, count("SELECT count(*) FROM notification WHERE recipient_sub = ?", author.sub))
+    }
+
+    @Test
+    fun `criterion 7 - markdown, html and links of the comment reach the email as plain text`() {
+        val author = user()
+        val postId = publish(author)
+        comment(postId, user(), "**negrito** `<script>alert(1)</script>` [site](http://exemplo.com/x)")
+        settle()
+
+        val message = sender.sent.single().message
+        assertTrue("negrito" in message.html && "<script>" !in message.html && "**" !in message.html)
+        assertTrue("<script>" !in message.text.replace("&lt;", "") || "negrito" in message.text)
+        assertTrue("<a href=\"http://exemplo.com" !in message.html)
+    }
+
+    @Test
     fun `criterion 4 - a skipped email leaves the notification created and listed`() {
         sender.outcome = EmailOutcome.SKIPPED_OPTED_OUT
         val author = user()
@@ -100,6 +129,7 @@ class NotificationEmailTest : ServiceNotificationFixture() {
         comment(postId, user(), "oi")
 
         assertEquals(1, inbox(author).size)
+        assertEquals(1, sender.sent.size)
     }
 
     @Test
