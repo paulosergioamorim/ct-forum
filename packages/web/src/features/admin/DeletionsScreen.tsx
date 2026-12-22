@@ -18,8 +18,8 @@ export function DeletionsScreen() {
       <div className="flex flex-col gap-1 rounded-md bg-accent-muted px-4 py-3 text-sm">
         <h2 className="font-semibold">Como funciona</h2>
         <p className="max-w-[75ch]">
-          1. Abra o usuário no console do Keycloak. 2. Exclua o usuário lá. 3. Volte e confirme aqui. A API
-          não tem credencial do Keycloak e não exclui ninguém sozinha.
+          1. Abra o usuário no console do Keycloak. 2. Exclua o usuário lá. 3. Volte e confirme aqui. A API só
+          lê dados do Keycloak e não exclui ninguém sozinha.
         </p>
       </div>
       <QueryState
