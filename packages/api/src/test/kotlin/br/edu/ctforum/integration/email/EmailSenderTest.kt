@@ -13,7 +13,10 @@ import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.KeycloakServer
 import br.edu.ctforum.support.MailpitServer
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.mail.MailException
 import org.springframework.mail.javamail.JavaMailSenderImpl
@@ -24,11 +27,13 @@ import org.springframework.web.client.ResourceAccessException
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** `EmailSender` against a real Keycloak (the dev realm file), a real SMTP server and Postgres (S1, criteria 1-6). */
 @IntegrationTest
+@ExtendWith(OutputCaptureExtension::class)
 class EmailSenderTest {
     @Autowired
     lateinit var sender: EmailSenderImpl
@@ -218,6 +223,50 @@ class EmailSenderTest {
             assertEquals(102, addresses.addressesOfAdmins().size)
         } finally {
             KeycloakServer.read("/users?search=$prefix&max=-1").toList().forEach { leave(UUID.fromString(it["id"].asString())) }
+        }
+    }
+
+    @Test
+    fun `an admin whose address the server refuses does not stop the others, and is counted in the log without being named`(
+        output: CapturedOutput,
+    ) {
+        val ana = Person()
+        val id = UUID.randomUUID().toString().take(8)
+        val refusedAddress = "recusado+$id@uni.edu.br"
+        val refused = KeycloakServer.createUser("r$id", refusedAddress, PASSWORD)
+        join(ana.sub)
+        join(refused)
+        try {
+            sender.sendToAdmins(message)
+        } finally {
+            leave(ana.sub)
+            leave(refused)
+        }
+
+        assertEquals(1, MailpitServer.messagesTo(ana.email).size)
+        assertTrue("The SMTP server refused 1 of the 3 addresses of the administrators" in output.all)
+        assertFalse(refusedAddress in output.all)
+    }
+
+    @Test
+    fun `when every address is refused the send throws, for the retry`() {
+        val admin =
+            UUID.fromString(
+                KeycloakServer
+                    .read("/users?username=admin&exact=true")
+                    .toList()
+                    .single()["id"]
+                    .asString(),
+            )
+        val id = UUID.randomUUID().toString().take(8)
+        val refused = KeycloakServer.createUser("r$id", "recusado+$id@uni.edu.br", PASSWORD)
+        leave(admin)
+        join(refused)
+        try {
+            assertFailsWith<MailException> { sender.sendToAdmins(message) }
+        } finally {
+            leave(refused)
+            join(admin)
         }
     }
 

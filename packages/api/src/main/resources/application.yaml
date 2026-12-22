@@ -23,6 +23,9 @@ spring:
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+    # One refused address does not stop the others of the same message (the send still throws).
+    properties:
+      mail.smtp.sendpartial: true
 
   modulith:
     events:

@@ -15,6 +15,8 @@ import kotlin.test.assertEquals
 object MailpitServer {
     private val container: GenericContainer<*> by lazy {
         GenericContainer("axllent/mailpit:v1.34")
+            // An address with a `+` is refused, for a test that needs one the server does not take.
+            .withEnv("MP_SMTP_ALLOWED_RECIPIENTS", "^[^+]+@")
             .withExposedPorts(1025, 8025)
             .waitingFor(Wait.forHttp("/api/v1/info").forPort(8025))
             .also { it.start() }

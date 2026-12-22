@@ -19,8 +19,9 @@ interface EmailSender {
 
     /**
      * Emails [message] to the administrators, the enabled members of the Keycloak group `admins` (AD-110), in one
-     * message where they see each other's address. No switch stops it. Throws when the group does not exist or has nobody
-     * to email, and when SMTP or Keycloak fails, so a listener's publication stays in the registry and is sent again.
+     * message where they see each other's address. No switch stops it. An address the SMTP server refuses is logged and
+     * does not stop the others. Throws when the group does not exist or has nobody to email, when every address is
+     * refused, and when SMTP or Keycloak fails, so a listener's publication stays in the registry and is sent again.
      */
     fun sendToAdmins(message: EmailMessage)
 }
