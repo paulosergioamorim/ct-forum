@@ -13,6 +13,7 @@ import br.edu.ctforum.support.TestClockConfig
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestTokens
 import br.edu.ctforum.support.TestUser
+import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
@@ -195,8 +196,9 @@ class AccountDeletionJobTest : AccountErasureFixture() {
         )
         try {
             clock.advance(Duration.ofHours(24))
-            job.run()
 
+            // deletion-email criterion 10: a failure is still logged.
+            assertEquals(listOf(Level.ERROR), logOfARun().map { it.level })
             assertEquals(1, requests(ana.sub))
             assertTrue(hasProfile(ana))
         } finally {

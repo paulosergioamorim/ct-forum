@@ -203,6 +203,25 @@ class EmailSenderTest {
     }
 
     @Test
+    fun `deletion-email criterion 1 - more than 100 admins are all read, and one without an address is left out`() {
+        val prefix = "many${UUID.randomUUID().toString().take(8)}"
+        val withAddress =
+            (1..101).map {
+                """{"username":"$prefix$it","email":"$prefix$it@uni.edu.br","enabled":true,"groups":["/admins"]}"""
+            }
+        val withoutAddress = """{"username":"$prefix","enabled":true,"groups":["/admins"]}"""
+        val users = (withAddress + withoutAddress).joinToString(",")
+        val imported = KeycloakServer.admin("POST", "/partialImport", """{"ifResourceExists":"FAIL","users":[$users]}""")
+        assertEquals(200, imported.statusCode(), imported.body())
+        try {
+            // The 101 and the `admin` of the realm.
+            assertEquals(102, addresses.addressesOfAdmins().size)
+        } finally {
+            KeycloakServer.read("/users?search=$prefix&max=-1").toList().forEach { leave(UUID.fromString(it["id"].asString())) }
+        }
+    }
+
+    @Test
     fun `deletion-email criterion 8 - without the group or without anyone in it the send throws and names the group`() {
         val admin =
             UUID.fromString(

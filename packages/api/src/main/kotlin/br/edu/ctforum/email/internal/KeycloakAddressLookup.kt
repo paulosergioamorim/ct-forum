@@ -35,7 +35,8 @@ class KeycloakAddressLookup(
     fun addressesOfAdmins(): List<String> {
         val token = accessToken()
         val group = find("/group-by-path/$ADMINS_GROUP", token) ?: return emptyList()
-        val members = find("/groups/${group["id"].asString()}/members", token) ?: return emptyList()
+        // Without `max` Keycloak answers the first 100 only.
+        val members = find("/groups/${group["id"].asString()}/members?max=-1", token) ?: return emptyList()
         return members.filter { it["enabled"].asBoolean() }.mapNotNull(::addressIn)
     }
 

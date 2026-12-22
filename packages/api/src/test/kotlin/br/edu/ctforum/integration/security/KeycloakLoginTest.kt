@@ -54,6 +54,16 @@ class KeycloakLoginTest {
                 status { isOk() }
                 jsonPath("$.roles") { value(org.hamcrest.Matchers.hasItem("ADMIN")) }
             }
+
+        val admin =
+            KeycloakServer
+                .read("/users?username=admin&exact=true")
+                .toList()
+                .single()["id"]
+                .asString()
+        val directRoles = KeycloakServer.read("/users/$admin/role-mappings/realm").toList().map { it["name"].asString() }
+        org.junit.jupiter.api.Assertions
+            .assertFalse("ADMIN" in directRoles, directRoles.toString())
     }
 
     @Test
