@@ -1,5 +1,6 @@
 package br.edu.ctforum.integration.architecture
 
+import br.edu.ctforum.account.AccountErased
 import br.edu.ctforum.content.CommentEdited
 import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.PostEdited
@@ -74,9 +75,12 @@ class EventContractTest {
         "occurredAt":"2026-12-04T12:30:45.123456Z"}
         """
 
+    private val erasedJson = """{"erasedAt":"2026-12-04T12:30:45.123456Z"}"""
+
     /** Keyed by the class name as stored, written out so that renaming or moving a class fails too. */
     private val samples: Map<String, Pair<String, DomainEvent>> by lazy {
         mapOf(
+            "br.edu.ctforum.account.AccountErased" to (erasedJson to AccountErased(at)),
             "br.edu.ctforum.content.PostPublished" to (postJson to PostPublished(post, author, mentioned, at)),
             "br.edu.ctforum.content.PostEdited" to (postJson to PostEdited(post, author, mentioned, at)),
             "br.edu.ctforum.content.CommentPublished" to

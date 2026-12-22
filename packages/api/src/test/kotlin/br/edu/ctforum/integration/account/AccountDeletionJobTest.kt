@@ -13,7 +13,6 @@ import br.edu.ctforum.support.TestClockConfig
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestTokens
 import br.edu.ctforum.support.TestUser
-import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
@@ -26,13 +25,11 @@ import org.springframework.test.web.servlet.get
 import java.time.Duration
 import java.util.UUID
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The hourly job after the erasure: what waits for the confirmation of an administrator, the warning about it and the
- * last erasure (plan lgpd S5, criteria 31, 33 and 34). Listing and confirming are in `IdentityDeletionServiceTest`.
+ * The hourly job after the erasure: what waits for the confirmation of an administrator and the last erasure (plan lgpd
+ * S5, criteria 31 and 33). The email about it is in `AccountErasedEmailTest`. Listing and confirming are in `IdentityDeletionServiceTest`.
  */
 @IntegrationTest
 @Import(TestJwtConfig::class, TestClockConfig::class)
@@ -73,9 +70,6 @@ class AccountDeletionJobTest : AccountErasureFixture() {
         return appender.list.filter { it.threadName == thread }
     }
 
-    /** The database is shared with other suites, and the warning counts every account of it. */
-    private fun forgetEveryRequest() = jdbc.update("DELETE FROM account_deletion")
-
     @Test
     fun `criterion 33 - without a confirmation the request stays and the token is refused, however long`() {
         val ana = user()
@@ -95,47 +89,9 @@ class AccountDeletionJobTest : AccountErasureFixture() {
     }
 
     @Test
-    fun `criterion 34 - one warning tells how many await and how long the oldest has, and names nobody`() {
-        forgetEveryRequest()
-        val ana = user()
-        val bia = user()
-        val anaPseudonym = erase(ana)
+    fun `deletion-email criterion 10 - what awaits a confirmation is not written to the log`() {
+        erase(user())
         clock.advance(Duration.ofDays(2))
-        val biaPseudonym = erase(bia)
-        clock.advance(Duration.ofHours(5))
-
-        val events = logOfARun()
-
-        val warning = events.single()
-        assertEquals(Level.WARN, warning.level)
-        assertEquals(
-            "Erased accounts awaiting the deletion of their Keycloak user: 2; the oldest has waited 9 days and 5 hours. " +
-                "See GET /api/v1/admin/account-deletions",
-            warning.formattedMessage,
-        )
-        // Everything the event carries, not only the text: an appender may write the rest too.
-        val written =
-            "${warning.formattedMessage} ${warning.argumentArray.orEmpty().toList()} ${warning.mdcPropertyMap} " +
-                "${warning.keyValuePairs.orEmpty()} ${warning.throwableProxy?.message.orEmpty()}"
-        listOf(ana.sub, bia.sub, anaPseudonym, biaPseudonym).forEach { assertFalse(it.toString() in written, written) }
-        listOf(ana.nickname, bia.nickname, "@").forEach { assertFalse(it in written, written) }
-        assertNull(warning.throwableProxy)
-
-        identities.confirm(ana.sub)
-        val after = logOfARun().single { it.level == Level.WARN }
-        assertTrue("user: 1; the oldest has waited 0 days and 5 hours." in after.formattedMessage, after.formattedMessage)
-    }
-
-    @Test
-    fun `criterion 34 - with nothing awaiting a confirmation there is no warning`() {
-        forgetEveryRequest()
-        assertEquals(emptyList(), logOfARun())
-
-        val gone = user()
-        erase(gone)
-        identities.confirm(gone.sub)
-        // Still in its 7 days.
-        ask(user())
 
         assertEquals(emptyList(), logOfARun())
     }

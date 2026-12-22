@@ -171,6 +171,62 @@ class EmailSenderTest {
         assertFailsWith<ResourceAccessException> { down.addressOf(UUID.randomUUID()) }
     }
 
+    private val adminsGroup by lazy { KeycloakServer.read("/group-by-path/admins")["id"].asString() }
+
+    private fun join(sub: UUID) = assertEquals(204, KeycloakServer.admin("PUT", "/users/$sub/groups/$adminsGroup").statusCode())
+
+    private fun leave(sub: UUID) = assertEquals(204, KeycloakServer.admin("DELETE", "/users/$sub/groups/$adminsGroup").statusCode())
+
+    private fun renameAdminsGroup(name: String) =
+        assertEquals(204, KeycloakServer.admin("PUT", "/groups/$adminsGroup", """{"name":"$name"}""").statusCode())
+
+    @Test
+    fun `deletion-email criteria 1, 9 and 11 - one message to every enabled admin, whatever they switched off`() {
+        val ana = Person()
+        val disabled = Person()
+        val outsider = Person()
+        assertEquals(204, KeycloakServer.admin("PUT", "/users/${disabled.sub}", """{"enabled":false}""").statusCode())
+        preferences.save(EmailPreference(ana.sub, enabled = false))
+        join(ana.sub)
+        join(disabled.sub)
+        try {
+            sender.sendToAdmins(message)
+        } finally {
+            leave(ana.sub)
+            leave(disabled.sub)
+        }
+
+        val received = MailpitServer.messagesTo(ana.email).single()
+        assertEquals(setOf("admin@uni.edu.br", ana.email), received["To"].toList().map { it["Address"].asString() }.toSet())
+        assertEquals("Nova resposta", received["Subject"].asString())
+        assertEquals(emptyList<Any>(), MailpitServer.messagesTo(outsider.email))
+    }
+
+    @Test
+    fun `deletion-email criterion 8 - without the group or without anyone in it the send throws and names the group`() {
+        val admin =
+            UUID.fromString(
+                KeycloakServer
+                    .read("/users?username=admin&exact=true")
+                    .toList()
+                    .single()["id"]
+                    .asString(),
+            )
+        leave(admin)
+        try {
+            assertTrue("admins" in assertFailsWith<IllegalStateException> { sender.sendToAdmins(message) }.message.orEmpty())
+        } finally {
+            join(admin)
+        }
+
+        renameAdminsGroup("renamed")
+        try {
+            assertTrue("admins" in assertFailsWith<IllegalStateException> { sender.sendToAdmins(message) }.message.orEmpty())
+        } finally {
+            renameAdminsGroup("admins")
+        }
+    }
+
     @Test
     fun `every type is accepted by the table and another value is refused`() {
         val sub = UUID.randomUUID()

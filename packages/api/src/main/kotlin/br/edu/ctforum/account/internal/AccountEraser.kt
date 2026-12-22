@@ -1,10 +1,12 @@
 package br.edu.ctforum.account.internal
 
+import br.edu.ctforum.account.AccountErased
 import br.edu.ctforum.content.ContentAccountService
 import br.edu.ctforum.email.EmailAccountService
 import br.edu.ctforum.moderation.ModerationAccountService
 import br.edu.ctforum.notification.NotificationAccountService
 import br.edu.ctforum.profile.ProfileAccountService
+import br.edu.ctforum.shared.DomainEvents
 import br.edu.ctforum.shared.PendingEvents
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -20,11 +22,13 @@ class AccountEraser(
     private val moderation: ModerationAccountService,
     private val notifications: NotificationAccountService,
     private val emailPreferences: EmailAccountService,
-    private val events: PendingEvents,
+    private val pendingEvents: PendingEvents,
+    private val events: DomainEvents,
 ) {
     /**
      * Erases the account of [sub] if its request is due at [now]. The request is taken first, so a cancellation either
-     * came before and nothing happens, or waits and finds the account erased (plan lgpd criterion 24).
+     * came before and nothing happens, or waits and finds the account erased (plan lgpd criterion 24). The administrators
+     * are told by [AccountErased], published with the erasure or not at all.
      */
     @Transactional
     fun eraseIfDue(
@@ -34,6 +38,7 @@ class AccountEraser(
         if (deletions.claim(sub, now) == 0) return
         val deletion = deletions.findById(sub).orElseThrow()
         erase(sub, deletion.pseudonym, deletion.eraseContent)
+        events.publish(AccountErased(now))
     }
 
     /**
@@ -61,6 +66,6 @@ class AccountEraser(
         moderation.erase(sub, pseudonym)
         notifications.erase(sub)
         emailPreferences.erase(sub)
-        events.replaceSub(sub, pseudonym)
+        pendingEvents.replaceSub(sub, pseudonym)
     }
 }

@@ -19,6 +19,7 @@ data class SentEmail(
 /** Stands in for the real sender, which needs Keycloak and SMTP: keeps every call, and fails when told to. */
 class RecordingEmailSender : EmailSender {
     val sent = CopyOnWriteArrayList<SentEmail>()
+    val sentToAdmins = CopyOnWriteArrayList<EmailMessage>()
 
     @Volatile
     var failure: RuntimeException? = null
@@ -36,8 +37,14 @@ class RecordingEmailSender : EmailSender {
         return outcome
     }
 
+    override fun sendToAdmins(message: EmailMessage) {
+        failure?.let { throw it }
+        sentToAdmins += message
+    }
+
     fun reset() {
         sent.clear()
+        sentToAdmins.clear()
         failure = null
         outcome = EmailOutcome.SENT
     }

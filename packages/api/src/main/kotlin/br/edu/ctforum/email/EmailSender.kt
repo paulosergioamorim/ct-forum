@@ -16,6 +16,13 @@ interface EmailSender {
         type: EmailType,
         message: EmailMessage,
     ): EmailOutcome
+
+    /**
+     * Emails [message] to the administrators, the enabled members of the Keycloak group `admins` (AD-110), in one
+     * message where they see each other's address. No switch stops it. Throws when the group does not exist or has nobody
+     * to email, and when SMTP or Keycloak fails, so a listener's publication stays in the registry and is sent again.
+     */
+    fun sendToAdmins(message: EmailMessage)
 }
 
 /** What a user can switch off. A new value needs a migration that recreates `email_type_preference_type_check`. */

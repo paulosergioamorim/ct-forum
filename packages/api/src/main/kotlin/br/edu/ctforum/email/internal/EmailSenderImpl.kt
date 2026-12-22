@@ -25,8 +25,14 @@ class EmailSenderImpl(
     ): EmailOutcome {
         if (switchedOff(sub, type)) return EmailOutcome.SKIPPED_OPTED_OUT
         val address = addresses.addressOf(sub) ?: return EmailOutcome.SKIPPED_NO_ADDRESS
-        mailSender.send(mimeMessage(address, message))
+        mailSender.send(mimeMessage(listOf(address), message))
         return EmailOutcome.SENT
+    }
+
+    override fun sendToAdmins(message: EmailMessage) {
+        val admins = addresses.addressesOfAdmins()
+        check(admins.isNotEmpty()) { "The Keycloak group ${KeycloakAddressLookup.ADMINS_GROUP} has nobody to email." }
+        mailSender.send(mimeMessage(admins, message))
     }
 
     private fun switchedOff(
@@ -35,12 +41,12 @@ class EmailSenderImpl(
     ) = preferences.existsBySubAndEnabledFalse(sub) || typePreferences.existsBySubAndTypeAndEnabledFalse(sub, type.name)
 
     private fun mimeMessage(
-        to: String,
+        to: List<String>,
         message: EmailMessage,
     ) = mailSender.createMimeMessage().also {
         MimeMessageHelper(it, true, "UTF-8").apply {
             setFrom(from)
-            setTo(to)
+            setTo(to.toTypedArray())
             setSubject(message.subject)
             setText(message.text, message.html)
         }

@@ -46,6 +46,17 @@ class KeycloakLoginTest {
     }
 
     @Test
+    fun `deletion-email criterion 12 - the dev admin has the role through the group`() {
+        val token = KeycloakServer.accessToken("admin", "admin")
+        mvc
+            .get("/api/v1/me") { header("Authorization", "Bearer $token") }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.roles") { value(org.hamcrest.Matchers.hasItem("ADMIN")) }
+            }
+    }
+
+    @Test
     fun `criterion 4 - the tokens of forum-web and forum-e2e carry the audience of the api`() {
         val token = KeycloakServer.accessToken("student", "student")
         val payload =

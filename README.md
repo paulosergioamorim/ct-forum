@@ -128,9 +128,11 @@ O bucket é de um único banco de dados: a limpeza horária apaga os objetos sob
 
 ## Exclusão de contas
 
-Quando alguém pede a exclusão da conta, a API apaga os dados 7 dias depois (até lá o pedido pode ser cancelado). O usuário no Keycloak é apagado **à mão**: a API não tem nenhuma credencial do Keycloak. Enquanto houver conta esperando, a API escreve no log, a cada hora, um aviso (`WARN`) com a quantidade e há quanto tempo espera a mais antiga, sem identificar ninguém.
+Quando alguém pede a exclusão da conta, a API apaga os dados 7 dias depois (até lá o pedido pode ser cancelado). O usuário no Keycloak é apagado **à mão**: a API só tem permissão de leitura no Keycloak. Quando apaga uma conta, a API envia um e-mail aos administradores, com o link da tela **Exclusões** (`/admin/exclusion`) e sem identificar ninguém. É um e-mail por conta, sem lembrete, e não pode ser desligado em Configurações.
 
-Quem tem o papel `ADMIN` no fórum faz, por exemplo pelo `/docs`:
+Recebem o e-mail os membros ativos do grupo `admins` do Keycloak, que dá o papel `ADMIN`. Para tornar alguém administrador, ponha a pessoa **nesse grupo**: quem recebe o papel direto, ou está num subgrupo, é administrador mas não é avisado. Se o envio falhar, ou se o grupo estiver vazio, a API tenta até 10 vezes, com pelo menos um minuto entre elas; depois disso só a tela Exclusões mostra a conta.
+
+Quem tem o papel `ADMIN` no fórum faz, pela tela Exclusões ou pelo `/docs`:
 
 1. `GET /api/v1/admin/account-deletions` lista as contas já apagadas na API cujo usuário ainda falta apagar, da que espera há mais tempo para a mais nova, com o `sub`, a data (`erasedAt`) e o endereço do usuário no console do Keycloak (`consoleUrl`).
 2. Abra o `consoleUrl`, entre no console como administrador do Keycloak (realm `master`) e apague o usuário (menu `Action`, `Delete`). **Apague só os que estão na lista**: antes dos 7 dias a pessoa ainda pode cancelar o pedido, e o Keycloak não sabe disso.

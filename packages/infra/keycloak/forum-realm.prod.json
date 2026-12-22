@@ -52,6 +52,14 @@
       }
     ]
   },
+  "groups": [
+    {
+      "name": "admins",
+      "realmRoles": [
+        "ADMIN"
+      ]
+    }
+  ],
   "components": {
     "org.keycloak.userprofile.UserProfileProvider": [
       {

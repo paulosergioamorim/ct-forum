@@ -61,6 +61,14 @@
       }
     ]
   },
+  "groups": [
+    {
+      "name": "admins",
+      "realmRoles": [
+        "ADMIN"
+      ]
+    }
+  ],
   "components": {
     "org.keycloak.userprofile.UserProfileProvider": [
       {
@@ -220,8 +228,10 @@
         }
       ],
       "realmRoles": [
-        "STUDENT",
-        "ADMIN"
+        "STUDENT"
+      ],
+      "groups": [
+        "/admins"
       ]
     }
   ]
