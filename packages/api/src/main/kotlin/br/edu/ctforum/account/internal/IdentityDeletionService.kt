@@ -1,6 +1,6 @@
 package br.edu.ctforum.account.internal
 
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service

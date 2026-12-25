@@ -1,7 +1,7 @@
 package br.edu.ctforum.integration.account
 
+import br.edu.ctforum.account.core.AccountDeletionService
 import br.edu.ctforum.account.internal.AccountDeletionJob
-import br.edu.ctforum.account.internal.AccountDeletionService
 import br.edu.ctforum.account.internal.IdentityDeletionService
 import br.edu.ctforum.support.MovableClock
 import br.edu.ctforum.support.ServiceNotificationFixture

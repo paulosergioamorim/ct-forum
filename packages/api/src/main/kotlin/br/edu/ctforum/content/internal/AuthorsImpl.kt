@@ -3,7 +3,7 @@ package br.edu.ctforum.content.internal
 import br.edu.ctforum.attachment.AttachmentService
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.Authors
-import br.edu.ctforum.profile.ProfileService
+import br.edu.ctforum.profile.core.ProfileService
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID

@@ -5,7 +5,7 @@ import br.edu.ctforum.content.VoteResponse
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.content.post.internal.PostVoteService
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -31,7 +31,7 @@ class PostVoteServiceTest {
     lateinit var categories: CategoryServiceImpl
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

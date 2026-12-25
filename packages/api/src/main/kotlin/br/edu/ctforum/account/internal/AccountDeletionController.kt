@@ -1,6 +1,7 @@
 package br.edu.ctforum.account.internal
 
-import br.edu.ctforum.shared.subjectId
+import br.edu.ctforum.account.core.AccountDeletionService
+import br.edu.ctforum.shared.web.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse

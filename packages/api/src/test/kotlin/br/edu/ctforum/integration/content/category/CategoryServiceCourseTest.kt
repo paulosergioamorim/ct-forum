@@ -8,7 +8,7 @@ import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.content.post.internal.PostVoteService
 import br.edu.ctforum.course.internal.CourseServiceImpl
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -33,7 +33,7 @@ class CategoryServiceCourseTest {
     lateinit var posts: PostServiceImpl
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

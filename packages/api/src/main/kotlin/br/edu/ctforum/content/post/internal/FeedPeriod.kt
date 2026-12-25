@@ -1,6 +1,6 @@
 package br.edu.ctforum.content.post.internal
 
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 
 /**
  * How far back the `top` feed looks. [value] is what the `period` query parameter carries, matched exactly; [days] is

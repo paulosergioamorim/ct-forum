@@ -1,6 +1,6 @@
 package br.edu.ctforum.account.internal
 
-import br.edu.ctforum.shared.subjectId
+import br.edu.ctforum.shared.web.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.HttpStatus

@@ -2,7 +2,7 @@ package br.edu.ctforum.integration.profile
 
 import br.edu.ctforum.course.internal.CourseServiceImpl
 import br.edu.ctforum.profile.ProfileAccountService
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.assertRefused
@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 @Import(TestJwtConfig::class)
 class ProfileServiceTest {
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var courses: CourseServiceImpl

@@ -1,6 +1,6 @@
 package br.edu.ctforum.security
 
-import br.edu.ctforum.security.internal.JwtValidation
+import br.edu.ctforum.security.http.JwtValidation
 import org.springframework.security.oauth2.jwt.Jwt
 import java.time.Instant
 import kotlin.test.Test

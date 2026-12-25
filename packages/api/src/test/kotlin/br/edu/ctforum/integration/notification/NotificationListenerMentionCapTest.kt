@@ -10,8 +10,8 @@ import br.edu.ctforum.notification.internal.NotificationSource
 import br.edu.ctforum.notification.internal.NotificationType
 import br.edu.ctforum.notification.internal.Recipient
 import br.edu.ctforum.notification.internal.SourceType
-import br.edu.ctforum.shared.DomainEvent
-import br.edu.ctforum.shared.internal.FailedEventResubmission
+import br.edu.ctforum.shared.events.DomainEvent
+import br.edu.ctforum.shared.events.FailedEventResubmission
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig

@@ -48,6 +48,7 @@ dependencies {
     implementation("org.commonmark:commonmark-ext-autolink:0.33.0")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
+    testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testImplementation("org.springframework.modulith:spring-modulith-core")
     testImplementation("org.springframework.modulith:spring-modulith-events-core")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")

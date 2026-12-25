@@ -1,7 +1,7 @@
 package br.edu.ctforum.attachment.internal
 
-import br.edu.ctforum.shared.isStaff
-import br.edu.ctforum.shared.subjectId
+import br.edu.ctforum.shared.web.isStaff
+import br.edu.ctforum.shared.web.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.responses.ApiResponse

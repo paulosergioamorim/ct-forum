@@ -1,6 +1,6 @@
 package br.edu.ctforum.architecture
 
-import br.edu.ctforum.shared.internal.DomainEventsImpl
+import br.edu.ctforum.shared.events.DomainEventsImpl
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses

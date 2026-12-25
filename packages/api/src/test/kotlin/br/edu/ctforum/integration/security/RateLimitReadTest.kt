@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.security
 
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.MovableClock
 import br.edu.ctforum.support.RateLimitedIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -27,7 +27,7 @@ class RateLimitReadTest {
     lateinit var clock: MovableClock
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     private fun user(role: String = "STUDENT"): Pair<UUID, String> {
         val sub = UUID.randomUUID()

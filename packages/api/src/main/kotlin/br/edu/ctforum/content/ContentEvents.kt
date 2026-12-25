@@ -1,6 +1,6 @@
 package br.edu.ctforum.content
 
-import br.edu.ctforum.shared.DomainEvent
+import br.edu.ctforum.shared.events.DomainEvent
 import tools.jackson.databind.annotation.JsonDeserialize
 import java.time.Instant
 import java.util.UUID

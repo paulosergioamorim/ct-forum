@@ -1,7 +1,7 @@
 package br.edu.ctforum.email.internal
 
 import br.edu.ctforum.email.EmailType
-import br.edu.ctforum.shared.subjectId
+import br.edu.ctforum.shared.web.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag

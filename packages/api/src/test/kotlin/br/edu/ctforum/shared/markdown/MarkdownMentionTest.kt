@@ -1,15 +1,13 @@
 package br.edu.ctforum.shared.markdown
 
 import br.edu.ctforum.content.internal.MentionsImpl
-import br.edu.ctforum.shared.MarkdownSource
-import br.edu.ctforum.shared.internal.MarkdownImpl
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals
 
 /** Plan markdown S1, criteria 1-6: where a mention counts in a Markdown body. */
 class MarkdownMentionTest {
-    private val markdown = MarkdownImpl()
+    private val markdown = Markdown()
 
     private fun nicknames(body: String) = MentionsImpl.mentionedNicknames(markdown, body)
 

@@ -2,7 +2,7 @@ package br.edu.ctforum.content.internal
 
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
 import java.time.Duration

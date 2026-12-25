@@ -1,7 +1,7 @@
 package br.edu.ctforum.content
 
 import br.edu.ctforum.content.internal.ContentPolicyImpl
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus

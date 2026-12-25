@@ -3,7 +3,7 @@ package br.edu.ctforum.attachment.internal
 import br.edu.ctforum.attachment.AttachmentDto
 import br.edu.ctforum.attachment.AttachmentExportDto
 import br.edu.ctforum.attachment.AttachmentService
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service

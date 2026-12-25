@@ -1,6 +1,6 @@
 package br.edu.ctforum.support
 
-import br.edu.ctforum.security.internal.JwtValidation
+import br.edu.ctforum.security.http.JwtValidation
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.JWSHeader
 import com.nimbusds.jose.crypto.RSASSASigner

@@ -2,11 +2,11 @@ package br.edu.ctforum.content.comment.internal
 
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.shared.BODY_FORMAT
-import br.edu.ctforum.shared.CursorPage
-import br.edu.ctforum.shared.MarkdownSource
-import br.edu.ctforum.shared.isStaff
-import br.edu.ctforum.shared.subjectId
+import br.edu.ctforum.shared.markdown.BODY_FORMAT
+import br.edu.ctforum.shared.markdown.MarkdownSource
+import br.edu.ctforum.shared.paging.CursorPage
+import br.edu.ctforum.shared.web.isStaff
+import br.edu.ctforum.shared.web.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter

@@ -3,10 +3,10 @@ package br.edu.ctforum.moderation.internal
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
-import br.edu.ctforum.shared.Cursor
-import br.edu.ctforum.shared.CursorPage
-import br.edu.ctforum.shared.limitOf
-import br.edu.ctforum.shared.nextCursor
+import br.edu.ctforum.shared.paging.Cursor
+import br.edu.ctforum.shared.paging.CursorPage
+import br.edu.ctforum.shared.paging.limitOf
+import br.edu.ctforum.shared.paging.nextCursor
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional

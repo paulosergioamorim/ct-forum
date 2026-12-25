@@ -1,7 +1,7 @@
 package br.edu.ctforum.moderation
 
 import br.edu.ctforum.moderation.internal.ModerationPolicy
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals

@@ -8,8 +8,8 @@ import br.edu.ctforum.content.post.internal.FeedPeriod
 import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.profile.core.ProfileService
+import br.edu.ctforum.shared.error.ApiException
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -40,7 +40,7 @@ class ModerationServiceTest {
     lateinit var comments: CommentServiceImpl
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

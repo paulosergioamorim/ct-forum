@@ -1,7 +1,7 @@
 package br.edu.ctforum.email.internal
 
 import br.edu.ctforum.email.EmailType
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional

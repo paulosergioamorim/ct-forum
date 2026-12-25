@@ -10,7 +10,7 @@ import br.edu.ctforum.moderation.internal.ReportOutcome
 import br.edu.ctforum.moderation.internal.ReportQueueService
 import br.edu.ctforum.moderation.internal.ReportReason
 import br.edu.ctforum.moderation.internal.ReportService
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.MovableClock
@@ -55,7 +55,7 @@ class AttachmentLifecycleServiceTest {
     lateinit var categories: CategoryServiceImpl
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var moderation: ModerationService

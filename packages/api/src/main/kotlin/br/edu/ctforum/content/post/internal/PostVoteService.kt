@@ -3,7 +3,7 @@ package br.edu.ctforum.content.post.internal
 import br.edu.ctforum.content.ContentPolicy
 import br.edu.ctforum.content.VoteResponse
 import br.edu.ctforum.content.category.CategoryService
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID

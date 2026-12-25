@@ -1,6 +1,6 @@
 package br.edu.ctforum.moderation.internal
 
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 import org.springframework.http.HttpStatus
 import java.util.UUID
 

@@ -1,6 +1,6 @@
 package br.edu.ctforum.content
 
-import br.edu.ctforum.shared.MARKDOWN_PREVIEW_LENGTH
+import br.edu.ctforum.shared.markdown.MARKDOWN_PREVIEW_LENGTH
 import java.util.UUID
 
 /**

@@ -6,8 +6,8 @@ import br.edu.ctforum.moderation.CommentRemovedByModerator
 import br.edu.ctforum.moderation.PostRemovedByModerator
 import br.edu.ctforum.moderation.UserBanned
 import br.edu.ctforum.moderation.UserUnbanned
-import br.edu.ctforum.profile.ProfileService
-import br.edu.ctforum.shared.DomainEvents
+import br.edu.ctforum.profile.core.ProfileService
+import br.edu.ctforum.shared.events.DomainEvents
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock

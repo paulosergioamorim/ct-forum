@@ -12,7 +12,7 @@ import br.edu.ctforum.moderation.internal.ReportOutcome
 import br.edu.ctforum.moderation.internal.ReportQueueService
 import br.edu.ctforum.moderation.internal.ReportReason
 import br.edu.ctforum.moderation.internal.ReportService
-import br.edu.ctforum.shared.DomainEvents
+import br.edu.ctforum.shared.events.DomainEvents
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.StorageIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig

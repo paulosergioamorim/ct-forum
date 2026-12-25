@@ -1,6 +1,7 @@
 package br.edu.ctforum.profile.internal
 
 import br.edu.ctforum.attachment.AttachmentService
+import br.edu.ctforum.profile.core.ProfileService
 import com.fasterxml.jackson.annotation.JsonInclude
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
@@ -31,7 +32,7 @@ data class UserProfileResponse(
 @Tag(name = "users")
 @RequestMapping("/api/v1")
 class UserController(
-    private val profiles: ProfileServiceImpl,
+    private val profiles: ProfileService,
     private val attachments: AttachmentService,
 ) {
     @GetMapping("/users/{id}", produces = ["application/json"])

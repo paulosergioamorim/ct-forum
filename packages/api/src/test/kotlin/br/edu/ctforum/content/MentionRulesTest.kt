@@ -1,13 +1,13 @@
 package br.edu.ctforum.content
 
 import br.edu.ctforum.content.internal.MentionsImpl
-import br.edu.ctforum.shared.internal.MarkdownImpl
+import br.edu.ctforum.shared.markdown.Markdown
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals
 
 class MentionRulesTest {
-    private val markdown = MarkdownImpl()
+    private val markdown = Markdown()
 
     private fun nicknames(body: String) = MentionsImpl.mentionedNicknames(markdown, body)
 

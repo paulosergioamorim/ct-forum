@@ -4,7 +4,7 @@ import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.comment.internal.CommentServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.notification.internal.NotificationService
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.profile.core.ProfileService
 import org.springframework.beans.factory.annotation.Autowired
 import tools.jackson.databind.JsonNode
 import java.util.UUID
@@ -24,7 +24,7 @@ abstract class ServiceNotificationFixture : NotificationWaiting() {
     lateinit var commentService: CommentServiceImpl
 
     @Autowired
-    lateinit var profileService: ProfileServiceImpl
+    lateinit var profileService: ProfileService
 
     @Autowired
     lateinit var notificationService: NotificationService

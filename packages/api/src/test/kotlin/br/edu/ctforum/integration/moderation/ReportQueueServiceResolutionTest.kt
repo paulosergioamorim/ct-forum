@@ -11,8 +11,8 @@ import br.edu.ctforum.moderation.internal.ReportOutcome
 import br.edu.ctforum.moderation.internal.ReportQueueService
 import br.edu.ctforum.moderation.internal.ReportReason
 import br.edu.ctforum.moderation.internal.ReportService
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.profile.core.ProfileService
+import br.edu.ctforum.shared.error.ApiException
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -45,7 +45,7 @@ class ReportQueueServiceResolutionTest {
     lateinit var comments: CommentServiceImpl
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

@@ -3,8 +3,8 @@ package br.edu.ctforum.integration.content.post
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.content.post.internal.SearchResult
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
-import br.edu.ctforum.shared.CursorPage
+import br.edu.ctforum.profile.core.ProfileService
+import br.edu.ctforum.shared.paging.CursorPage
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -32,7 +32,7 @@ class PostServiceSearchTest {
     lateinit var categories: CategoryServiceImpl
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

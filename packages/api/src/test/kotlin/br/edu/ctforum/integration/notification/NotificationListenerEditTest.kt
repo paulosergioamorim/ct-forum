@@ -2,7 +2,7 @@ package br.edu.ctforum.integration.notification
 
 import br.edu.ctforum.content.CommentEdited
 import br.edu.ctforum.content.PostEdited
-import br.edu.ctforum.shared.DomainEvent
+import br.edu.ctforum.shared.events.DomainEvent
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig

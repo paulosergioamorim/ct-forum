@@ -1,9 +1,10 @@
 package br.edu.ctforum.profile.internal
 
 import br.edu.ctforum.attachment.AttachmentService
-import br.edu.ctforum.profile.UserProfileDto
-import br.edu.ctforum.shared.MarkdownSource
-import br.edu.ctforum.shared.subjectId
+import br.edu.ctforum.profile.core.ProfileService
+import br.edu.ctforum.profile.core.UserProfileDto
+import br.edu.ctforum.shared.markdown.MarkdownSource
+import br.edu.ctforum.shared.web.subjectId
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.Operation
@@ -60,7 +61,7 @@ class UpdateMeRequest(
 @Tag(name = "me")
 @RequestMapping("/api/v1")
 class MeController(
-    private val profiles: ProfileServiceImpl,
+    private val profiles: ProfileService,
     private val attachments: AttachmentService,
 ) {
     @GetMapping("/me", produces = ["application/json"])

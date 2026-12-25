@@ -1,8 +1,8 @@
 package br.edu.ctforum.web
 
-import br.edu.ctforum.shared.ApiException
-import br.edu.ctforum.shared.internal.ApiExceptionHandler
-import br.edu.ctforum.shared.internal.ProblemWriterImpl
+import br.edu.ctforum.shared.error.ApiException
+import br.edu.ctforum.shared.error.ApiExceptionHandler
+import br.edu.ctforum.shared.error.ProblemWriter
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
 import org.springframework.mock.web.MockHttpServletResponse
@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ApiExceptionTest {
-    private val writer = ProblemWriterImpl(JsonMapper.builder().build())
+    private val writer = ProblemWriter(JsonMapper.builder().build())
     private val handler = ApiExceptionHandler(writer)
 
     @Test

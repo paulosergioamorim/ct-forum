@@ -1,6 +1,6 @@
 package br.edu.ctforum.content.post.internal
 
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 
 /** The orderings of a category feed. [value] is what the `sort` query parameter carries, matched exactly. */
 enum class FeedSort(

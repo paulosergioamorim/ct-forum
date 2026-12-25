@@ -1,8 +1,8 @@
 package br.edu.ctforum.notification.internal
 
-import br.edu.ctforum.shared.ApiException
-import br.edu.ctforum.shared.CursorPage
-import br.edu.ctforum.shared.subjectId
+import br.edu.ctforum.shared.error.ApiException
+import br.edu.ctforum.shared.paging.CursorPage
+import br.edu.ctforum.shared.web.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.media.Schema

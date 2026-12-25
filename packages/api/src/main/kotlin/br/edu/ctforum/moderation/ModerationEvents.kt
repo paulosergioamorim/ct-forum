@@ -1,6 +1,6 @@
 package br.edu.ctforum.moderation
 
-import br.edu.ctforum.shared.DomainEvent
+import br.edu.ctforum.shared.events.DomainEvent
 import java.time.Instant
 import java.util.UUID
 

@@ -1,6 +1,6 @@
 package br.edu.ctforum.content.category.internal
 
-import br.edu.ctforum.shared.UuidEntity
+import br.edu.ctforum.shared.entity.UuidEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.Table

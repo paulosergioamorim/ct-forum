@@ -2,8 +2,8 @@ package br.edu.ctforum.content.comment.internal
 
 import br.edu.ctforum.content.VoteRequest
 import br.edu.ctforum.content.VoteResponse
-import br.edu.ctforum.shared.isStaff
-import br.edu.ctforum.shared.subjectId
+import br.edu.ctforum.shared.web.isStaff
+import br.edu.ctforum.shared.web.subjectId
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag

@@ -9,7 +9,7 @@ import br.edu.ctforum.moderation.CommentRemovedByModerator
 import br.edu.ctforum.moderation.PostRemovedByModerator
 import br.edu.ctforum.moderation.UserBanned
 import br.edu.ctforum.moderation.UserUnbanned
-import br.edu.ctforum.shared.DomainEvent
+import br.edu.ctforum.shared.events.DomainEvent
 import br.edu.ctforum.support.IntegrationTest
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption

@@ -1,7 +1,7 @@
 package br.edu.ctforum.course.internal
 
 import br.edu.ctforum.course.CourseService
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.shared.error.ApiException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service

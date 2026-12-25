@@ -1,7 +1,7 @@
 package br.edu.ctforum.moderation.internal
 
-import br.edu.ctforum.shared.ApiException
-import br.edu.ctforum.shared.UuidEntity
+import br.edu.ctforum.shared.entity.UuidEntity
+import br.edu.ctforum.shared.error.ApiException
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType

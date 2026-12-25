@@ -6,8 +6,8 @@ import br.edu.ctforum.email.EmailAccountService
 import br.edu.ctforum.moderation.ModerationAccountService
 import br.edu.ctforum.notification.NotificationAccountService
 import br.edu.ctforum.profile.ProfileAccountService
-import br.edu.ctforum.shared.DomainEvents
-import br.edu.ctforum.shared.PendingEvents
+import br.edu.ctforum.shared.events.DomainEvents
+import br.edu.ctforum.shared.events.PendingEvents
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant

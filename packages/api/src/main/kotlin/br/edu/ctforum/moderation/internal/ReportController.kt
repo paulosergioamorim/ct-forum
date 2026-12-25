@@ -1,6 +1,6 @@
 package br.edu.ctforum.moderation.internal
 
-import br.edu.ctforum.shared.subjectId
+import br.edu.ctforum.shared.web.subjectId
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse

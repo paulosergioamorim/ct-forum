@@ -1,8 +1,8 @@
 package br.edu.ctforum.content.internal
 
 import br.edu.ctforum.content.Mentions
-import br.edu.ctforum.profile.ProfileService
-import br.edu.ctforum.shared.Markdown
+import br.edu.ctforum.profile.core.ProfileService
+import br.edu.ctforum.shared.markdown.Markdown
 import org.springframework.stereotype.Component
 import java.util.UUID
 

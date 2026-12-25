@@ -1,7 +1,7 @@
 package br.edu.ctforum.content.post.internal
 
 import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.shared.UuidEntity
+import br.edu.ctforum.shared.entity.UuidEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
