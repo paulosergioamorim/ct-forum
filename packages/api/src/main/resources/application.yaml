@@ -26,6 +26,15 @@ spring:
     # One refused address does not stop the others of the same message (the send still throws).
     properties:
       mail.smtp.sendpartial: true
+      # Milliseconds, to connect and to read; without them a server that does not answer holds the send for ever.
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+
+  # The default is one thread for every job. The email job waits for SMTP and Keycloak on one, the others run on the other.
+  task:
+    scheduling:
+      pool:
+        size: 2
 
   modulith:
     events:

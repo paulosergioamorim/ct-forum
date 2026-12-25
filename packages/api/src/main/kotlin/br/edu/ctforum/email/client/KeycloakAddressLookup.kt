@@ -2,12 +2,14 @@ package br.edu.ctforum.email.client
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
+import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.stereotype.Component
 import org.springframework.util.LinkedMultiValueMap
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.body
 import tools.jackson.databind.JsonNode
+import java.time.Duration
 import java.util.UUID
 
 /**
@@ -20,7 +22,7 @@ class KeycloakAddressLookup(
     @param:Value($$"${forum.email.keycloak.client-id}") private val clientId: String,
     @param:Value($$"${forum.email.keycloak.client-secret}") private val clientSecret: String,
 ) {
-    private val http = RestClient.create()
+    private val http = RestClient.builder().requestFactory(requestsWithTimeout()).build()
 
     /** Null when Keycloak has no such user or the user has no address; other failures throw. */
     fun addressOf(sub: UUID): String? {
@@ -39,6 +41,9 @@ class KeycloakAddressLookup(
         val members = find("/groups/${group["id"].asString()}/members?max=-1", token) ?: return emptyList()
         return members.filter { it["enabled"].asBoolean() }.mapNotNull(::addressIn)
     }
+
+    /** A Keycloak that does not answer fails the send instead of holding it for ever. The time to connect counts too. */
+    private fun requestsWithTimeout() = JdkClientHttpRequestFactory().apply { setReadTimeout(TIMEOUT) }
 
     private fun addressIn(user: JsonNode): String? = user["email"]?.asString()?.takeIf { it.isNotBlank() }
 
@@ -81,5 +86,6 @@ class KeycloakAddressLookup(
 
     companion object {
         const val ADMINS_GROUP = "admins"
+        private val TIMEOUT = Duration.ofSeconds(10)
     }
 }

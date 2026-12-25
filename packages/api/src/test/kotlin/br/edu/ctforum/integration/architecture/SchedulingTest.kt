@@ -18,7 +18,16 @@ class SchedulingTest {
     @Test
     fun `the jobs of every module are scheduled`() {
         val tasks = scheduled.flatMap { it.scheduledTasks }.joinToString { it.toString() }
-        for (job in listOf("FailedEventResubmission", "RemovalEvidenceExpiry", "RateLimiter", "AccountDeletionJob", "AttachmentCleanup")) {
+        val jobs =
+            listOf(
+                "FailedEventResubmission",
+                "RemovalEvidenceExpiry",
+                "RateLimiter",
+                "AccountDeletionJob",
+                "AttachmentCleanup",
+                "EmailOutboxJob",
+            )
+        for (job in jobs) {
             assertTrue(job in tasks, "$job is not scheduled: $tasks")
         }
     }

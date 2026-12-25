@@ -27,18 +27,24 @@ class RecordingEmailSender : EmailSender {
     @Volatile
     var outcome = EmailOutcome.SENT
 
+    /** Runs before each send with its recipient, null for the administrators: a test blocks or throws here. */
+    @Volatile
+    var beforeSend: (UUID?) -> Unit = {}
+
     override fun send(
         sub: UUID,
         type: EmailType,
         message: EmailMessage,
     ): EmailOutcome {
         failure?.let { throw it }
+        beforeSend(sub)
         sent += SentEmail(sub, type, message)
         return outcome
     }
 
     override fun sendToAdmins(message: EmailMessage) {
         failure?.let { throw it }
+        beforeSend(null)
         sentToAdmins += message
     }
 
@@ -47,6 +53,7 @@ class RecordingEmailSender : EmailSender {
         sentToAdmins.clear()
         failure = null
         outcome = EmailOutcome.SENT
+        beforeSend = {}
     }
 }
 

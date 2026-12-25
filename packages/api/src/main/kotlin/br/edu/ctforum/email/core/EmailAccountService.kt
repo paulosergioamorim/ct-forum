@@ -12,6 +12,7 @@ import java.util.UUID
 class EmailAccountService(
     private val preferences: EmailPreferenceRepository,
     private val typePreferences: EmailTypePreferenceRepository,
+    private val outbox: EmailOutbox,
 ) {
     /** The switches of [sub]: the global one and each type it stored. A fixed number of statements. */
     @Transactional(readOnly = true)
@@ -21,11 +22,15 @@ class EmailAccountService(
         return EmailPreferencesExportDto(global, types)
     }
 
-    /** Deletes the global switch and every type switch of [sub], the only thing that deletes the type switches. It joins the caller's transaction. */
+    /**
+     * Deletes the global switch and every type switch of [sub], the only thing that deletes the type switches, and the
+     * emails waiting for it or because of it. It joins the caller's transaction.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     fun erase(sub: UUID) {
         preferences.deleteById(sub)
         typePreferences.deleteOfUser(sub)
+        outbox.erase(sub)
     }
 }
 
