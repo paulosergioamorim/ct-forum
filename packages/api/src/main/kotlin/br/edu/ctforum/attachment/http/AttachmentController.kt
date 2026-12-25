@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 /** A name without path separators or control characters. */
-private const val FILE_NAME = "[^/\\\\\\p{Cc}]*"
+private const val FILE_NAME = "[^/\\\\\\x00-\\x1f\\x7f-\\x9f]*"
 
 /** The file name is trimmed before the rules apply (AD-013). */
 class CreateAttachmentRequest(

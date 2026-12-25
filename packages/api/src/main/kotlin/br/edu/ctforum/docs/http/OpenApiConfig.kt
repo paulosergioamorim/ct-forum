@@ -82,6 +82,13 @@ class OpenApiConfig {
             "401",
             problem("Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)"),
         )
+        // A 400 described on the controller is kept.
+        if (takesUuid(op) && !op.responses.containsKey("400")) {
+            op.responses.addApiResponse("400", problem("An id that is not a UUID (`validation_failed`)"))
+        }
+        if (op.requestBody != null) {
+            op.responses.addApiResponse("415", problem("The body is not `application/json` (`unsupported_media_type`)"))
+        }
         // A 403 described on the controller is kept.
         if (canBeRefused(path, item, op) && !op.responses.containsKey("403")) {
             op.responses.addApiResponse(
@@ -113,6 +120,8 @@ class OpenApiConfig {
         val isOwnDeletion = path == "$API_PREFIX/me/deletion"
         return asksRole || (!isRead && !isOwnDeletion)
     }
+
+    private fun takesUuid(op: Operation): Boolean = op.parameters.orEmpty().any { it.schema.format == "uuid" }
 
     private fun isRateLimited(
         rateLimitRoutes: RateLimitRoutes,

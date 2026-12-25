@@ -207,6 +207,8 @@ class RateLimitActionsTest {
                         ?.patternValues
                         .orEmpty()
                         .filter { it.startsWith("/api/v1/") }
+                        // `{id:regex}` is the route `{id}`.
+                        .map { it.replace(Regex("\\{(\\w+):[^}]+}"), "{$1}") }
                 info.methodsCondition.methods
                     .map { HttpMethod.valueOf(it.name) }
                     .filter { it != HttpMethod.GET && it != HttpMethod.HEAD && it != HttpMethod.OPTIONS }

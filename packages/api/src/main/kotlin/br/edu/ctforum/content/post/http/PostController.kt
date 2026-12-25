@@ -69,6 +69,9 @@ class UpdatePostRequest(
     val attachmentIds: List<UUID>? = attachmentIds
 }
 
+/** `/posts/search` is not a post: without the exception its `Allow` header offers to edit and delete it. */
+private const val POST_PATH = "/posts/{id:(?!search$).+}"
+
 @RestController
 @RequestMapping("/api/v1")
 class PostController(
@@ -119,6 +122,7 @@ class PostController(
     @ApiResponse(responseCode = "404", description = "`categoryId` names no category (code `category_not_found`)")
     fun list(
         @AuthenticationPrincipal jwt: Jwt,
+        @Parameter(allowEmptyValue = true)
         @RequestParam(required = false) categoryId: UUID?,
         @Parameter(schema = Schema(allowableValues = ["new", "top", "hot"], defaultValue = "new"))
         @RequestParam(required = false)
@@ -138,6 +142,7 @@ class PostController(
     fun search(
         @Parameter(required = true, schema = Schema(type = "string", minLength = 2, maxLength = 100))
         @RequestParam(required = false) q: String?,
+        @Parameter(allowEmptyValue = true)
         @RequestParam(required = false) categoryId: UUID?,
         @RequestParam(required = false) cursor: String?,
         @Parameter(schema = Schema(type = "integer", format = "int32", minimum = "1", maximum = "50", defaultValue = "20"))
@@ -153,7 +158,7 @@ class PostController(
         @AuthenticationPrincipal jwt: Jwt,
     ): PostResponse = posts.get(id, jwt.subjectId)
 
-    @PatchMapping("/posts/{id}", produces = ["application/json"])
+    @PatchMapping(POST_PATH, produces = ["application/json"])
     @Operation(operationId = "updatePost", tags = ["posts"])
     @ResponseStatus(HttpStatus.OK)
     @ApiResponse(
@@ -188,7 +193,7 @@ class PostController(
         @PathVariable id: UUID,
     ): List<PostAttachmentResponse> = posts.attachmentsForModeration(id)
 
-    @DeleteMapping("/posts/{id}")
+    @DeleteMapping(POST_PATH)
     @Operation(operationId = "deletePost", tags = ["posts"])
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "403", description = "Not the author (`not_author`) or banned (`user_banned`)")

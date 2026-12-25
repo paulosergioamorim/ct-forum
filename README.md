@@ -35,11 +35,11 @@ Na pasta `packages/api`:
 
 ```bash
 ./gradlew bootRun            # sobe a API em http://localhost:8080
-./gradlew build              # compila, roda testes (Testcontainers) e lint
+./gradlew build              # compila, roda testes (Testcontainers) e lint, e regenera openapi.json
 ./gradlew test               # só os testes
 ./gradlew test --tests '*MeControllerTest'   # um teste
 ./gradlew ktlintFormat       # corrige o estilo
-./gradlew updateOpenApi      # regenera openapi.json (commitar o resultado)
+./gradlew test --tests '*ApiContractTest'    # regenera openapi.json (commitar o resultado) e exercita a API por ele
 ```
 
 Na pasta `packages/web` (guia em [packages/web/AGENTS.md](packages/web/AGENTS.md)):

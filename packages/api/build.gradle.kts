@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     kotlin("jvm") version "2.4.21"
     kotlin("plugin.spring") version "2.4.21"
@@ -69,29 +71,10 @@ tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    systemProperty(
-        "openapi.file",
-        layout.projectDirectory
-            .file("openapi.json")
-            .asFile.absolutePath,
-    )
-}
-
-// Regenerates openapi.json from the running application context (see OpenApiContractTest).
-tasks.register<Test>("updateOpenApi") {
-    description = "Regenerates packages/api/openapi.json"
-    group = "documentation"
-    testClassesDirs = sourceSets["test"].output.classesDirs
-    classpath = sourceSets["test"].runtimeClasspath
-    useJUnitPlatform()
-    filter { includeTestsMatching("br.edu.ctforum.integration.web.OpenApiContractTest") }
-    systemProperty("openapi.update", "true")
-    systemProperty(
-        "openapi.file",
-        layout.projectDirectory
-            .file("openapi.json")
-            .asFile.absolutePath,
-    )
+    // Without the message of a failure the console says only which test failed.
+    testLogging { exceptionFormat = TestExceptionFormat.FULL }
+    // ApiContractTest writes it: a file changed by hand makes the tests run again and write it anew.
+    outputs.file("openapi.json")
 }
 
 ktlint {

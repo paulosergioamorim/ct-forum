@@ -334,6 +334,7 @@ class PostService(
     ): CursorPage<SearchResult> {
         val text = q?.trim().orEmpty()
         if (text.length !in MIN_QUERY..MAX_QUERY) throw ApiException.validation("q must have $MIN_QUERY to $MAX_QUERY characters.")
+        if ('\u0000' in text) throw ApiException.validation("q must not hold the character U+0000.")
         val size = limitOf(limit)
         val after = cursor?.let { decodeRank(it, SearchCursor.SEARCH) }
         categoryId?.let(categories::requireExists)

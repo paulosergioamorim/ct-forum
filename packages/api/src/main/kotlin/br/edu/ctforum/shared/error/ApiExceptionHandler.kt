@@ -1,5 +1,6 @@
 package br.edu.ctforum.shared.error
 
+import org.apache.tomcat.util.http.InvalidParameterException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -113,6 +114,11 @@ class ApiExceptionHandler(
                 else -> "$field.${step.propertyName}"
             }
         }
+
+    /** A query string Tomcat cannot split into parameters, such as `?=x`. */
+    @ExceptionHandler(InvalidParameterException::class)
+    fun unreadableQuery(ex: InvalidParameterException): ResponseEntity<ProblemDetail> =
+        domainError(ApiException.validation("The query string is not valid."))
 
     // Rethrown so Spring Security's handlers produce the 401/403 problem.
     @ExceptionHandler(AccessDeniedException::class)

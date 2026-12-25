@@ -93,6 +93,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -190,6 +200,16 @@
               }
             }
           },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -273,6 +293,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "403" : {
             "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
             "content" : {
@@ -326,6 +356,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -463,6 +503,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "403" : {
             "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
             "content" : {
@@ -544,6 +594,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -662,6 +722,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -751,6 +821,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -974,6 +1054,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -1086,6 +1176,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -1160,6 +1260,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1305,6 +1415,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -1380,6 +1500,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1473,6 +1603,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -1640,6 +1780,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -1755,6 +1905,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2057,6 +2217,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -2142,6 +2312,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2311,6 +2491,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "403" : {
             "description" : "Caller lacks the required role (`forbidden`) or is banned (`user_banned`)",
             "content" : {
@@ -2421,6 +2611,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -2513,6 +2713,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2630,6 +2840,16 @@
               }
             }
           },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -2685,6 +2905,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2755,6 +2985,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2845,6 +3085,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -2953,6 +3203,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3110,6 +3370,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -3210,6 +3480,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -3275,6 +3555,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3391,6 +3681,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -3473,6 +3773,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -3584,6 +3894,16 @@
               }
             }
           },
+          "415" : {
+            "description" : "The body is not `application/json` (`unsupported_media_type`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -3665,6 +3985,16 @@
               }
             }
           },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "500" : {
             "description" : "Unexpected error (code `internal_error`)",
             "content" : {
@@ -3708,6 +4038,7 @@
           "name" : "categoryId",
           "in" : "query",
           "required" : false,
+          "allowEmptyValue" : true,
           "schema" : {
             "type" : "string",
             "format" : "uuid"
@@ -3842,6 +4173,7 @@
           "name" : "categoryId",
           "in" : "query",
           "required" : false,
+          "allowEmptyValue" : true,
           "schema" : {
             "type" : "string",
             "format" : "uuid"
@@ -4256,6 +4588,16 @@
           },
           "401" : {
             "description" : "Missing, expired or invalid token (`unauthenticated`), or one of a deleted account (`account_deleted`)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "An id that is not a UUID (`validation_failed`)",
             "content" : {
               "application/problem+json" : {
                 "schema" : {
@@ -4893,7 +5235,7 @@
             "type" : "string",
             "maxLength" : 255,
             "minLength" : 1,
-            "pattern" : "[^/\\\\\\p{Cc}]*"
+            "pattern" : "[^/\\\\\\x00-\\x1f\\x7f-\\x9f]*"
           },
           "contentType" : {
             "type" : "string"

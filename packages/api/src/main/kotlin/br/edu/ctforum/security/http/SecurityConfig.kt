@@ -18,6 +18,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.AuthenticationEntryPoint
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.access.AccessDeniedHandler
+import org.springframework.security.web.firewall.StrictHttpFirewall
 
 @Configuration
 class SecurityConfig(
@@ -71,6 +72,13 @@ class SecurityConfig(
         http.addFilterAfter(RateLimitFilter(rateLimiter, rateLimitRoutes, problemWriter), writeGate.javaClass)
         return http.build()
     }
+
+    /** Every method Spring reads, `QUERY` included, reaches the routes, so one they do not have answers 405. */
+    @Bean
+    fun firewall() =
+        StrictHttpFirewall().apply {
+            setAllowedHttpMethods(listOf("GET", "HEAD", "OPTIONS", "QUERY", "POST", "PUT", "PATCH", "DELETE"))
+        }
 
     /** The gates are beans, and run in the chain above only: not also as filters of the servlet container. */
     @Bean
