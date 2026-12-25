@@ -1,14 +1,14 @@
 package br.edu.ctforum.account.core
 
-import br.edu.ctforum.account.AccountErased
 import br.edu.ctforum.account.persistence.AccountDeletionRepository
 import br.edu.ctforum.content.core.ContentAccountService
 import br.edu.ctforum.email.core.EmailAccountService
+import br.edu.ctforum.email.core.EmailOutbox
 import br.edu.ctforum.moderation.core.ModerationAccountService
 import br.edu.ctforum.notification.core.NotificationAccountService
 import br.edu.ctforum.profile.core.ProfileAccountService
-import br.edu.ctforum.shared.events.DomainEvents
 import br.edu.ctforum.shared.events.PendingEvents
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -24,12 +24,13 @@ class AccountEraser(
     private val notifications: NotificationAccountService,
     private val emailPreferences: EmailAccountService,
     private val pendingEvents: PendingEvents,
-    private val events: DomainEvents,
+    private val outbox: EmailOutbox,
+    @param:Value($$"${forum.web.url}") private val webUrl: String,
 ) {
     /**
      * Erases the account of [sub] if its request is due at [now]. The request is taken first, so a cancellation either
      * came before and nothing happens, or waits and finds the account erased (plan lgpd criterion 24). The administrators
-     * are told by [AccountErased], published with the erasure or not at all.
+     * are told by an email stored with the erasure or not at all.
      */
     @Transactional
     fun eraseIfDue(
@@ -39,7 +40,7 @@ class AccountEraser(
         if (deletions.claim(sub, now) == 0) return
         val deletion = deletions.findById(sub).orElseThrow()
         erase(sub, deletion.pseudonym, deletion.eraseContent)
-        events.publish(AccountErased(now))
+        outbox.storeForAdmins(DeletionEmailPolicy.message(webUrl))
     }
 
     /**

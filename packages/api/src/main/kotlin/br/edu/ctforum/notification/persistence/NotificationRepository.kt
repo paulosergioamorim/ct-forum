@@ -56,7 +56,7 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         sourceId: UUID,
     ): List<Notification>
 
-    /** Held until the transaction ends, so two deliveries about one content count its mentions one after the other. */
+    /** Held until the transaction ends, so two writes about one content count its mentions one after the other. */
     @Query(value = "SELECT count(*) FROM pg_advisory_xact_lock(hashtextextended(CAST(:sourceId AS text), 0))", nativeQuery = true)
     fun lockSource(
         @Param("sourceId") sourceId: UUID,
@@ -64,7 +64,7 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
 
     /**
      * One notification for each pair of [recipients] and [types] (same position), in one statement, in that order.
-     * The unique `(recipient_sub, source_type, source_id)` makes a repeated delivery a no-op (plan door 4). Returns the
+     * The unique `(recipient_sub, source_type, source_id)` makes a repeated call a no-op (plan door 4). Returns the
      * recipients whose row was new.
      */
     @Query(
@@ -88,7 +88,7 @@ interface NotificationRepository : JpaRepository<Notification, UUID> {
         @Param("createdAt") createdAt: Instant,
     ): List<UUID>
 
-    /** One `MODERATION` notification; a repeated delivery is a no-op. Returns the recipient when the row was new. */
+    /** One `MODERATION` notification; a repeated call is a no-op. Returns the recipient when the row was new. */
     @Query(
         value = """
             INSERT INTO notification (id, recipient_sub, type, source_type, source_id, post_id, moderation_action, created_at)

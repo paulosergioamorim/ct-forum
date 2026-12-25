@@ -123,7 +123,7 @@ class AccountDeletionJobTest : AccountErasureFixture() {
         reports.reportPost(ana.sub, brunoPost, ReportReason.SPAM, "de novo")
         reports.reportComment(ana.sub, brunoComment, ReportReason.SPAM, "outra denúncia")
         moderation.ban(bruno.sub, ana.sub, "motivo do banimento atrasado")
-        settle()
+        sendEmails()
         val publication = UUID.randomUUID()
         jdbc.update(
             """

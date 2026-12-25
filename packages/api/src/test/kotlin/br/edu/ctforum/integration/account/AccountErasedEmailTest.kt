@@ -1,14 +1,11 @@
 package br.edu.ctforum.integration.account
 
 import br.edu.ctforum.support.IntegrationTest
-import br.edu.ctforum.support.RecordingEmailSender
 import br.edu.ctforum.support.TestClockConfig
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
-import org.springframework.modulith.events.IncompleteEventPublications
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,18 +15,11 @@ import kotlin.test.assertTrue
 @IntegrationTest
 @Import(TestClockConfig::class)
 class AccountErasedEmailTest : AccountErasureFixture() {
-    @Autowired
-    lateinit var sender: RecordingEmailSender
-
-    @Autowired
-    lateinit var incomplete: IncompleteEventPublications
-
     @BeforeEach
     fun clean() {
-        settle()
         // Accounts other suites left to come due would be erased here too.
         jdbc.update("DELETE FROM account_deletion")
-        sender.reset()
+        discardEmails()
     }
 
     @AfterEach
@@ -41,7 +31,7 @@ class AccountErasedEmailTest : AccountErasureFixture() {
         ask(user())
         comeDue()
         job.run()
-        settle()
+        sendEmails()
 
         assertEquals(2, sender.sentToAdmins.size)
         assertEquals(emptyList(), sender.sent.toList())
@@ -51,16 +41,16 @@ class AccountErasedEmailTest : AccountErasureFixture() {
     fun `criterion 4 and 5 - neither a later run nor the last erasure sends another`() {
         val ana = user()
         erase(ana)
-        settle()
+        sendEmails()
         clock.advance(Duration.ofDays(2))
         job.run()
-        settle()
+        sendEmails()
         assertEquals(1, sender.sentToAdmins.size)
 
         identities.confirm(ana.sub)
         clock.advance(Duration.ofHours(24))
         job.run()
-        settle()
+        sendEmails()
 
         assertEquals(0, count("SELECT count(*) FROM account_deletion WHERE sub = ?", ana.sub))
         assertEquals(1, sender.sentToAdmins.size)
@@ -71,7 +61,7 @@ class AccountErasedEmailTest : AccountErasureFixture() {
         val ana = user()
         ask(ana)
         comeDue()
-        // The check runs at the commit, after the event was published: only then does the rollback prove anything.
+        // The check runs at the commit, after the email was stored: only then does the rollback prove anything.
         jdbc.execute(
             """
             CREATE FUNCTION refuse_erasure() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''no''; END';
@@ -81,9 +71,9 @@ class AccountErasedEmailTest : AccountErasureFixture() {
         )
         try {
             job.run()
-            settle()
 
             assertFalse(isErased(ana))
+            assertEquals(0, count("SELECT count(*) FROM email_outbox"))
             assertEquals(emptyList(), sender.sentToAdmins.toList())
         } finally {
             jdbc.execute("DROP TRIGGER refuse_erasure ON account_deletion; DROP FUNCTION refuse_erasure();")
@@ -91,19 +81,19 @@ class AccountErasedEmailTest : AccountErasureFixture() {
     }
 
     @Test
-    fun `criteria 3 and 7 - a failed send keeps the account erased and an event that names nobody, and the retry sends one`() {
+    fun `criteria 3 and 7 - a failed send keeps the account erased and an email that names nobody, and the retry sends one`() {
         val ana = user()
         sender.failure = IllegalStateException("smtp down")
         val pseudonym = erase(ana)
-        await("the first attempt to fail") { count("SELECT count(*) FROM event_publication WHERE status = 'FAILED'") == 1 }
+        sendEmails()
 
         assertTrue(isErased(ana))
-        val stored = requireNotNull(text("SELECT serialized_event FROM event_publication"))
+        val stored = requireNotNull(text("SELECT CAST(email_outbox AS text) FROM email_outbox"))
         listOf(ana.sub, pseudonym, ana.nickname).forEach { assertFalse(it.toString() in stored, stored) }
 
         sender.failure = null
-        incomplete.resubmitIncompletePublications { true }
-        settle()
+        clock.advance(Duration.ofMinutes(1))
+        sendEmails()
 
         val message = sender.sentToAdmins.single()
         listOf(ana.sub, pseudonym, ana.nickname).forEach { assertFalse(it.toString() in message.toString(), message.toString()) }

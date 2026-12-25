@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /** Plan notificacao-mencao S1, criteria 1-8: a reply creates a notification and its recipient lists it. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
-class NotificationListenerReplyTest : ServiceNotificationFixture() {
+class NotificationReplyTest : ServiceNotificationFixture() {
     @Test
     fun `criterion 1 - a comment on another user's post notifies the author of the post`() {
         val author = user()
@@ -44,7 +44,6 @@ class NotificationListenerReplyTest : ServiceNotificationFixture() {
         val postId = publish(postAuthor)
         val level1 = comment(postId, first)
         val level2 = comment(postId, second, parentId = level1)
-        settle()
         val level3 = comment(postId, third, parentId = level2)
 
         assertEquals(listOf(level3), inbox(second).map { it["sourceId"].asString() })
@@ -68,7 +67,6 @@ class NotificationListenerReplyTest : ServiceNotificationFixture() {
         val other = user()
         val postId = publish(author)
         comment(postId, other, "x".repeat(199) + "yz")
-        settle()
         val renamed = "r${UUID.randomUUID().toString().replace("-", "").takeLast(16)}"
         jdbc.update("UPDATE user_profile SET nickname = ? WHERE sub = ?", renamed, other.sub)
 
@@ -83,9 +81,7 @@ class NotificationListenerReplyTest : ServiceNotificationFixture() {
         val other = user()
         val postId = publish(author)
         val deleted = comment(postId, other, "vou apagar")
-        settle()
         val removed = comment(postId, other, "vão remover")
-        settle()
         delete("comments", deleted, other)
         jdbc.update("UPDATE comment SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(removed))
 
@@ -102,7 +98,6 @@ class NotificationListenerReplyTest : ServiceNotificationFixture() {
         val author = user()
         val postId = publish(author)
         comment(postId, user(), "continua ativa")
-        settle()
         jdbc.update("UPDATE post SET status = 'REMOVED_BY_MODERATOR' WHERE id = ?", UUID.fromString(postId))
 
         assertEquals("ACTIVE", inbox(author).single()["status"].asString())

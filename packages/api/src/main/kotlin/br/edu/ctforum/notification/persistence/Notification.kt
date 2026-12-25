@@ -19,7 +19,7 @@ import java.util.UUID
 
 /**
  * Read-only: rows are written by native SQL (`NotificationRepository`), with ids from Postgres `uuidv7()`, so that the
- * unique constraint decides concurrent and repeated deliveries. Users and content are ids only (AD-021). One table for
+ * unique constraint decides concurrent and repeated writes. Users and content are ids only (AD-021). One table for
  * every kind (plan email-notifications door 1): `REPLY` and `MENTION` rows are a [ContentNotification], `MODERATION`
  * ones a [ModerationNotification].
  */

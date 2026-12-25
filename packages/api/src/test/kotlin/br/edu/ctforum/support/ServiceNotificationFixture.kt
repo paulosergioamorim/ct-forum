@@ -3,17 +3,23 @@ package br.edu.ctforum.support
 import br.edu.ctforum.content.category.core.CategoryService
 import br.edu.ctforum.content.comment.core.CommentService
 import br.edu.ctforum.content.post.core.PostService
+import br.edu.ctforum.inbox.core.InboxService
 import br.edu.ctforum.notification.core.NotificationService
+import br.edu.ctforum.notification.core.NotificationSource
+import br.edu.ctforum.notification.core.Recipient
+import br.edu.ctforum.notification.core.ReplyTarget
+import br.edu.ctforum.notification.core.SourceType
 import br.edu.ctforum.profile.core.ProfileService
 import org.springframework.beans.factory.annotation.Autowired
 import tools.jackson.databind.JsonNode
+import java.time.Instant
 import java.util.UUID
 
 /**
- * Like [NotificationFixture] but through the public services: the events are published by the services that own them.
+ * Like [NotificationFixture] but through the public services.
  * A [TestUser] made here has no token.
  */
-abstract class ServiceNotificationFixture : NotificationWaiting() {
+abstract class ServiceNotificationFixture : NotificationSupport() {
     @Autowired
     lateinit var categoryService: CategoryService
 
@@ -28,6 +34,9 @@ abstract class ServiceNotificationFixture : NotificationWaiting() {
 
     @Autowired
     lateinit var notificationService: NotificationService
+
+    @Autowired
+    lateinit var inboxService: InboxService
 
     private val staff = mutableSetOf<UUID>()
     protected val categoryId: String by lazy { createCategory() }
@@ -93,9 +102,19 @@ abstract class ServiceNotificationFixture : NotificationWaiting() {
         }
     }
 
-    /** The user's notifications once the listeners are done, as the API would write them. */
-    protected fun inbox(user: TestUser): List<JsonNode> {
-        settle()
-        return notificationService.list(user.sub, null, 50).items.map { mapper.valueToTree<JsonNode>(it) }
-    }
+    /** The user's notifications, as the API would write them. */
+    protected fun inbox(user: TestUser): List<JsonNode> =
+        inboxService.list(user.sub, null, 50).items.map { mapper.valueToTree<JsonNode>(it) }
+
+    /** What `content` says of a comment that answers a post, by an actor called `ana`. */
+    protected fun commentSource(
+        actorSub: UUID,
+        id: UUID,
+        postId: UUID,
+    ) = NotificationSource(actorSub, "ana", SourceType.COMMENT, id, postId, "resposta", ReplyTarget.POST, Instant.now())
+
+    protected fun record(
+        recipients: List<Recipient>,
+        source: NotificationSource,
+    ) = transactions.executeWithoutResult { notificationService.record(recipients, source) }
 }

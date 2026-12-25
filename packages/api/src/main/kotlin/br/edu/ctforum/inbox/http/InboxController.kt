@@ -1,6 +1,7 @@
-package br.edu.ctforum.notification.http
+package br.edu.ctforum.inbox.http
 
-import br.edu.ctforum.notification.core.NotificationResponse
+import br.edu.ctforum.inbox.core.InboxService
+import br.edu.ctforum.inbox.core.NotificationResponse
 import br.edu.ctforum.notification.core.NotificationService
 import br.edu.ctforum.notification.core.UnreadCountResponse
 import br.edu.ctforum.shared.error.ApiException
@@ -27,7 +28,8 @@ import java.util.UUID
 @RestController
 @Tag(name = "notifications")
 @RequestMapping("/api/v1")
-class NotificationController(
+class InboxController(
+    private val inbox: InboxService,
     private val notifications: NotificationService,
 ) {
     @GetMapping("/notifications", produces = ["application/json"])
@@ -41,7 +43,7 @@ class NotificationController(
         @RequestParam(required = false) limit: Int?,
         @Parameter(schema = Schema(type = "boolean", defaultValue = "false"), description = "Only the notifications not read yet")
         @RequestParam(required = false) unread: String?,
-    ): CursorPage<NotificationResponse> = notifications.list(jwt.subjectId, cursor, limit, onlyUnread(unread))
+    ): CursorPage<NotificationResponse> = inbox.list(jwt.subjectId, cursor, limit, onlyUnread(unread))
 
     @GetMapping("/notifications/unread-count", produces = ["application/json"])
     @Operation(operationId = "getUnreadNotificationCount")

@@ -4,7 +4,6 @@ import br.edu.ctforum.content.category.core.CategoryService
 import br.edu.ctforum.content.comment.core.CommentService
 import br.edu.ctforum.content.post.core.PostService
 import br.edu.ctforum.profile.core.ProfileService
-import br.edu.ctforum.shared.events.DomainEvent
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -13,14 +12,11 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.event.ApplicationEvents
-import org.springframework.test.context.event.RecordApplicationEvents
 import java.util.UUID
 import kotlin.test.assertEquals
 
 /** Markdown bodies refused or rewritten when a comment is written (plan markdown S2 and S3). */
 @IntegrationTest
-@RecordApplicationEvents
 @Import(TestJwtConfig::class)
 class CommentServiceMarkdownTest {
     @Autowired
@@ -38,13 +34,16 @@ class CommentServiceMarkdownTest {
     @Autowired
     lateinit var jdbc: JdbcTemplate
 
-    @Autowired
-    lateinit var published: ApplicationEvents
-
     private val content by lazy { ContentFixture(categories, posts, profiles) }
     private val categoryId by lazy { content.category() }
 
-    private fun events(): Long = published.stream(DomainEvent::class.java).count()
+    /** Written into a refused body, so that storing it by mistake would notify someone. */
+    private val mention by lazy {
+        "@" + jdbc.queryForObject("SELECT nickname FROM user_profile WHERE sub = ?", String::class.java, content.user())
+    }
+
+    private fun notificationsBy(author: UUID) =
+        jdbc.queryForObject("SELECT count(*) FROM notification WHERE actor_sub = ?", Int::class.java, author)
 
     private fun rows(
         table: String,
@@ -71,17 +70,17 @@ class CommentServiceMarkdownTest {
     ) = comments.create(postId, author, body, null, isStaff = false).id
 
     @Test
-    fun `criterion 7 - HTML is refused on create and edit of a comment, nothing is stored or published`() {
+    fun `criterion 7 - HTML is refused on create and edit of a comment, nothing is stored and nobody is notified`() {
         val author = content.user()
         val id = comment(author, "antes")
         val stored = rows("comment", author)
-        val sent = events()
+        val told = notificationsBy(author)
 
-        assertRefused(400, "html_not_allowed") { comment(author, "List<String>") }
-        assertRefused(400, "html_not_allowed") { comments.edit(id, author, "<br/>") }
+        assertRefused(400, "html_not_allowed") { comment(author, "$mention\n\nList<String>") }
+        assertRefused(400, "html_not_allowed") { comments.edit(id, author, "$mention\n\n<br/>") }
 
         assertEquals(stored, rows("comment", author))
-        assertEquals(sent, events())
+        assertEquals(told, notificationsBy(author))
         assertEquals("antes", bodyOf("comment", id))
     }
 
@@ -104,17 +103,17 @@ class CommentServiceMarkdownTest {
     }
 
     @Test
-    fun `criterion 12 - an image is refused in a comment, nothing is stored or published`() {
+    fun `criterion 12 - an image is refused in a comment, nothing is stored and nobody is notified`() {
         val author = content.user()
         val id = comment(author, "antes")
         val stored = rows("comment", author)
-        val sent = events()
+        val told = notificationsBy(author)
 
-        assertRefused(400, "image_not_allowed") { comment(author, "![a][r]\n\n[r]: /y.png") }
-        assertRefused(400, "image_not_allowed") { comments.edit(id, author, "![a](y.png)") }
+        assertRefused(400, "image_not_allowed") { comment(author, "$mention\n\n![a][r]\n\n[r]: /y.png") }
+        assertRefused(400, "image_not_allowed") { comments.edit(id, author, "$mention\n\n![a](y.png)") }
 
         assertEquals(stored, rows("comment", author))
-        assertEquals(sent, events())
+        assertEquals(told, notificationsBy(author))
         assertEquals("antes", bodyOf("comment", id))
     }
 
@@ -134,28 +133,28 @@ class CommentServiceMarkdownTest {
         val author = content.user()
         val id = comment(author, "antes")
         val stored = rows("comment", author)
-        val sent = events()
+        val told = notificationsBy(author)
 
         assertRefused(400, "validation_failed") { comment(author, "[](javascript:y())") }
         assertRefused(400, "validation_failed") { comments.edit(id, author, "[r]: javascript:y") }
 
         assertEquals(stored, rows("comment", author))
-        assertEquals(sent, events())
+        assertEquals(told, notificationsBy(author))
         assertEquals("antes", bodyOf("comment", id))
     }
 
     @Test
-    fun `criterion 26 - a bare address of another scheme is refused in a comment, nothing is stored or published`() {
+    fun `criterion 26 - a bare address of another scheme is refused in a comment, nothing is stored and nobody is notified`() {
         val author = content.user()
         val id = comment(author, "antes")
         val stored = rows("comment", author)
-        val sent = events()
+        val told = notificationsBy(author)
 
-        assertRefused(400, "link_not_allowed") { comment(author, "<javascript://x%0Aalert(1)>") }
-        assertRefused(400, "link_not_allowed") { comments.edit(id, author, "ftp://x/y") }
+        assertRefused(400, "link_not_allowed") { comment(author, "$mention\n\n<javascript://x%0Aalert(1)>") }
+        assertRefused(400, "link_not_allowed") { comments.edit(id, author, "$mention\n\nftp://x/y") }
 
         assertEquals(stored, rows("comment", author))
-        assertEquals(sent, events())
+        assertEquals(told, notificationsBy(author))
         assertEquals("antes", bodyOf("comment", id))
     }
 }

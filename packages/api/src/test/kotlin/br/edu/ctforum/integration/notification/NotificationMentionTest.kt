@@ -1,7 +1,6 @@
 package br.edu.ctforum.integration.notification
 
 import br.edu.ctforum.course.core.CourseService
-import br.edu.ctforum.shared.events.FailedEventResubmission
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig
@@ -16,12 +15,9 @@ import kotlin.test.assertTrue
 /** Plan notificacao-mencao S3, criteria 17-23, over HTTP. */
 @IntegrationTest
 @Import(TestJwtConfig::class)
-class NotificationListenerMentionTest : ServiceNotificationFixture() {
+class NotificationMentionTest : ServiceNotificationFixture() {
     @Autowired
     lateinit var courses: CourseService
-
-    @Autowired
-    lateinit var resubmission: FailedEventResubmission
 
     @Test
     fun `criterion 17 - a mention in a post or in a comment notifies, without case`() {
@@ -110,29 +106,10 @@ class NotificationListenerMentionTest : ServiceNotificationFixture() {
     fun `criterion 23 - the notice goes to who held the nickname when it was written`() {
         val original = user()
         val newcomer = user()
-        jdbc.execute(
-            """
-            CREATE OR REPLACE FUNCTION refuse_mention() RETURNS TRIGGER LANGUAGE plpgsql AS
-            ${'$'}${'$'} BEGIN RAISE EXCEPTION 'listener failure for the test'; END ${'$'}${'$'}
-            """,
-        )
-        jdbc.execute(
-            """
-            CREATE TRIGGER refuse_mention BEFORE INSERT ON notification FOR EACH ROW
-            WHEN (NEW.recipient_sub = '${original.sub}') EXECUTE FUNCTION refuse_mention()
-            """,
-        )
-        try {
-            publish(user(), "@${original.nickname}")
-            await("the publication to fail") { count("SELECT count(*) FROM event_publication WHERE status = 'FAILED'") == 1 }
-        } finally {
-            jdbc.execute("DROP TRIGGER refuse_mention ON notification")
-        }
+        publish(user(), "@${original.nickname}")
+
         jdbc.update("UPDATE user_profile SET nickname = ? WHERE sub = ?", "old_${original.nickname}".take(30), original.sub)
         jdbc.update("UPDATE user_profile SET nickname = ? WHERE sub = ?", original.nickname, newcomer.sub)
-        jdbc.update("UPDATE event_publication SET publication_date = now() - INTERVAL '2 minutes'")
-
-        resubmission.resubmit()
 
         assertEquals(1, inbox(original).size)
         assertTrue(inbox(newcomer).isEmpty())
@@ -155,7 +132,6 @@ class NotificationListenerMentionTest : ServiceNotificationFixture() {
         val start = "@${mentioned.nickname} "
         val postId = publish(author)
         comment(postId, author, start + "x".repeat(199 - start.length) + "\uD83D\uDE00 fim")
-        settle()
         val title = "Dúvida"
         publish(author, start + "x".repeat(199 - title.length - 1 - start.length) + "\uD83D\uDE00 fim", title = title)
 
@@ -187,7 +163,6 @@ class NotificationListenerMentionTest : ServiceNotificationFixture() {
         for ((target, id) in listOf("posts" to postId, "comments" to commentId)) {
             for (body in listOf("@${mentioned.nickname}", "**@${mentioned.nickname}**")) {
                 change(target, id, author, "body" to body)
-                settle()
             }
         }
 
@@ -207,7 +182,6 @@ class NotificationListenerMentionTest : ServiceNotificationFixture() {
         assertRefused(400, "validation_failed") { comment(postId, author, huge) }
         assertRefused(400, "validation_failed") { change("comments", commentId, author, "body" to huge) }
 
-        settle()
         jdbc.update("UPDATE comment SET body = ? WHERE id = ?", huge, UUID.fromString(commentId))
         assertEquals(1, inbox(mentioned).size)
     }

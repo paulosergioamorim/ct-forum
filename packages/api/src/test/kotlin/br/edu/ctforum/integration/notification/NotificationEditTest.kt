@@ -1,42 +1,26 @@
 package br.edu.ctforum.integration.notification
 
-import br.edu.ctforum.content.CommentEdited
-import br.edu.ctforum.content.PostEdited
-import br.edu.ctforum.shared.events.DomainEvent
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestUser
 import br.edu.ctforum.support.assertRefused
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
-import org.springframework.test.context.event.ApplicationEvents
-import org.springframework.test.context.event.RecordApplicationEvents
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Plan notificacao-mencao S4, criteria 24-27: a mention added by an edit. */
 @IntegrationTest
-@RecordApplicationEvents
 @Import(TestJwtConfig::class)
-class NotificationListenerEditTest : ServiceNotificationFixture() {
-    @Autowired
-    lateinit var published: ApplicationEvents
-
+class NotificationEditTest : ServiceNotificationFixture() {
     private fun edit(
         target: String,
         id: String,
         author: TestUser,
         body: String,
     ) = change(target, id, author, "body" to body)
-
-    private fun edits(): Long =
-        published
-            .stream(DomainEvent::class.java)
-            .filter { it is PostEdited || it is CommentEdited }
-            .count()
 
     @Test
     fun `criterion 24 - a mention added to a post or a comment notifies who had no notice of it`() {
@@ -45,10 +29,8 @@ class NotificationListenerEditTest : ServiceNotificationFixture() {
         val added = user()
         val postId = publish(author, "@${first.nickname}")
         val commentId = comment(postId, author, "sem ninguém")
-        settle()
 
         edit("posts", postId, author, "@${first.nickname} @${added.nickname}")
-        settle()
         edit("comments", commentId, author, "agora @${added.nickname}")
 
         assertEquals(listOf(commentId, postId), inbox(added).map { it["sourceId"].asString() })
@@ -68,7 +50,6 @@ class NotificationListenerEditTest : ServiceNotificationFixture() {
         for ((target, id) in listOf("posts" to postId, "comments" to commentId)) {
             for (body in listOf("mantém @${mentioned.nickname}", "tira", "repõe @${mentioned.nickname}")) {
                 edit(target, id, author, body)
-                settle()
                 assertEquals(before, inbox(mentioned).map { it["id"].asString() })
             }
         }
@@ -83,13 +64,11 @@ class NotificationListenerEditTest : ServiceNotificationFixture() {
         val parentId = comment(postId, parentAuthor)
         val reply = comment(postId, other, parentId = parentId)
         val root = comment(postId, other)
-        settle()
         // As if the reply notices were still to be created, so the edit is what reaches the storage first.
         jdbc.update("DELETE FROM notification WHERE source_id IN (?, ?)", UUID.fromString(reply), UUID.fromString(root))
 
         edit("comments", reply, other, "@${parentAuthor.nickname}")
         edit("comments", root, other, "@${postAuthor.nickname}")
-        settle()
 
         assertEquals(0, count("SELECT count(*) FROM notification WHERE source_id IN (?, ?)", UUID.fromString(reply), UUID.fromString(root)))
     }
@@ -106,7 +85,7 @@ class NotificationListenerEditTest : ServiceNotificationFixture() {
     }
 
     @Test
-    fun `criterion 27 - a refused edit publishes no event`() {
+    fun `criterion 27 - a refused edit notifies nobody`() {
         val author = user()
         val stranger = user()
         val mentioned = user()
@@ -121,12 +100,11 @@ class NotificationListenerEditTest : ServiceNotificationFixture() {
         assertRefused(409, "content_removed") { change("comments", deletedId, author, body) }
         assertRefused(422, "edit_window_closed") { change("comments", oldId, author, body) }
 
-        assertEquals(0, edits())
         assertTrue(inbox(mentioned).isEmpty())
 
-        // The recorder does see an accepted edit.
-        edit("posts", postId, author, "ok")
-        assertEquals(1, edits())
+        // The same body in an edit that is accepted does notify.
+        change("posts", postId, author, body)
+        assertEquals(1, inbox(mentioned).size)
     }
 
     private fun rename(
@@ -141,7 +119,6 @@ class NotificationListenerEditTest : ServiceNotificationFixture() {
         val nickname = "t${UUID.randomUUID().toString().replace("-", "").takeLast(16)}"
         val postId = publish(author, "oi @$nickname")
         val commentId = comment(postId, author, "oi @$nickname")
-        settle()
         rename(late, nickname)
 
         edit("posts", postId, author, "olá @$nickname")
@@ -157,7 +134,6 @@ class NotificationListenerEditTest : ServiceNotificationFixture() {
         val newcomer = user()
         val postId = publish(author, "@${original.nickname}")
         val commentId = comment(postId, author, "@${original.nickname}")
-        settle()
         rename(original, "z${original.nickname}".take(30))
         rename(newcomer, original.nickname)
 
@@ -174,11 +150,9 @@ class NotificationListenerEditTest : ServiceNotificationFixture() {
         val late = user()
         val nickname = "t${UUID.randomUUID().toString().replace("-", "").takeLast(16)}"
         val postId = publish(author, "@$nickname")
-        settle()
         rename(late, nickname)
 
         edit("posts", postId, author, "sem ninguém")
-        settle()
         edit("posts", postId, author, "de novo @$nickname")
 
         assertEquals(1, inbox(late).size)

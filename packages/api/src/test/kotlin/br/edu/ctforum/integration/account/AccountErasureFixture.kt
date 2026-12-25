@@ -38,7 +38,6 @@ abstract class AccountErasureFixture : ServiceNotificationFixture() {
         user: TestUser,
         eraseContent: Boolean = false,
     ): UUID {
-        settle()
         ask(user, eraseContent)
         comeDue()
         job.run()

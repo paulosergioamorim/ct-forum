@@ -1,4 +1,4 @@
-package br.edu.ctforum.integration.notification
+package br.edu.ctforum.integration.inbox
 
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.NotificationFixture
@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 @IntegrationTest
 @Import(TestJwtConfig::class)
-class NotificationControllerTest : NotificationFixture() {
+class InboxControllerTest : NotificationFixture() {
     private fun unread(user: TestUser) =
         mvc
             .get("/api/v1/notifications/unread-count") { header("Authorization", user.auth) }
@@ -40,7 +40,6 @@ class NotificationControllerTest : NotificationFixture() {
         val other = user()
         val postId = publish(me)
         repeat(howMany) { comment(postId, other) }
-        settle()
         return me
     }
 
@@ -74,14 +73,8 @@ class NotificationControllerTest : NotificationFixture() {
         val other = user()
         val mine = publish(me)
         val theirs = publish(other)
-        val ids =
-            List(25) {
-                val id = comment(mine, other, "n$it")
-                settle()
-                id
-            }
+        val ids = List(25) { comment(mine, other, "n$it") }
         comment(theirs, me)
-        settle()
 
         val first = list(me).andExpect { status { isOk() } }.body()
         assertEquals(
@@ -140,6 +133,16 @@ class NotificationControllerTest : NotificationFixture() {
         assertEquals(1, unread(me))
         readAll(me).andExpect { status { isNoContent() } }
         assertEquals(0, unread(me))
+    }
+
+    @Test
+    fun `feature-slices S2 criterion 1 - when POST comments answers the notification already exists`() {
+        val me = user()
+        val postId = publish(me)
+
+        commentRequest(postId, user(), "olha").andExpect { status { isCreated() } }
+
+        assertEquals(1, count("SELECT count(*) FROM notification WHERE recipient_sub = ?", me.sub))
     }
 
     @Test

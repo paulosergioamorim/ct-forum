@@ -40,11 +40,12 @@ abstract class EmailOutboxFixture {
 
     protected val message = EmailMessage("Nova resposta", "Alguém respondeu.", "<p>Alguém respondeu.</p>")
 
+    /** The rows go first: deleting those another suite left waits for the ones the scheduled job is sending. */
     @BeforeEach
     @AfterEach
     fun clean() {
-        sender.reset()
         jdbc.update("DELETE FROM email_outbox")
+        sender.reset()
     }
 
     /** Stores one email in a transaction of its own and answers its recipient. */

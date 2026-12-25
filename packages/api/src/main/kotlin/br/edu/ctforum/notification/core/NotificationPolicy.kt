@@ -62,7 +62,7 @@ object NotificationPolicy {
 
     /**
      * An edited comment tells whom the edit added, but never with a `MENTION` the person it answers, who is told by the
-     * reply (criterion 26), even if this event is consumed first. Whoever was already told about this comment is left
+     * reply (criterion 26). Whoever was already told about this comment is left
      * as is by the storage (criteria 24 and 25). An edited post follows [recipientsOfPost].
      */
     fun recipientsOfCommentEdit(

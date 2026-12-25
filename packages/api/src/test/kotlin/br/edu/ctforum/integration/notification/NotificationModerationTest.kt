@@ -1,12 +1,12 @@
 package br.edu.ctforum.integration.notification
 
+import br.edu.ctforum.email.core.EmailOutcome
 import br.edu.ctforum.email.core.EmailType
 import br.edu.ctforum.notification.core.ModerationKind
 import br.edu.ctforum.notification.core.NotificationAccountService
 import br.edu.ctforum.notification.core.NotificationService
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.NotificationFixture
-import br.edu.ctforum.support.RecordingEmailSender
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestUser
 import org.junit.jupiter.api.Test
@@ -18,7 +18,6 @@ import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
-import org.springframework.transaction.support.TransactionTemplate
 import tools.jackson.databind.JsonNode
 import java.time.Instant
 import java.util.UUID
@@ -39,14 +38,15 @@ class NotificationModerationTest : NotificationFixture() {
     @Autowired
     lateinit var accountNotifications: NotificationAccountService
 
-    @Autowired
-    lateinit var transactions: TransactionTemplate
-
-    @Autowired
-    lateinit var sender: RecordingEmailSender
-
     private val moderator by lazy { user(role = "MODERATOR") }
     private val reason = "motivo secreto da moderação"
+
+    private fun recordBan(
+        target: TestUser,
+        actionId: UUID,
+    ) = transactions.executeWithoutResult {
+        service.recordModeration(target.sub, ModerationKind.BAN, actionId, null, null, Instant.now())
+    }
 
     private fun removePost(
         postId: String,
@@ -91,7 +91,6 @@ class NotificationModerationTest : NotificationFixture() {
         val author = user()
         val postId = publish(author, title = "Meu título")
         removePost(postId)
-        settle()
 
         val row = jdbc.queryForMap("SELECT * FROM notification WHERE recipient_sub = ? AND type = 'MODERATION'", author.sub)
         assertEquals("REMOVE_POST", row["moderation_action"])
@@ -113,7 +112,6 @@ class NotificationModerationTest : NotificationFixture() {
         val author = user()
         val postId = publish(postAuthor)
         removeComment(comment(postId, author))
-        settle()
 
         val row = jdbc.queryForMap("SELECT * FROM notification WHERE recipient_sub = ? AND type = 'MODERATION'", author.sub)
         assertEquals("REMOVE_COMMENT", row["moderation_action"])
@@ -125,7 +123,6 @@ class NotificationModerationTest : NotificationFixture() {
         val target = user()
         ban(target)
         ban(target)
-        settle()
 
         assertEquals("BAN", moderationItems(target).single()["moderationAction"].asString())
         assertNull(moderationItems(target).single()["postId"].let { if (it.isNull) null else it })
@@ -135,12 +132,10 @@ class NotificationModerationTest : NotificationFixture() {
     fun `criterion 4 - unbanning a banned user notifies, unbanning one who is not banned does not`() {
         val target = user()
         unban(target)
-        settle()
         assertEquals(0, moderationRows(target))
 
         ban(target)
         unban(target)
-        settle()
         assertEquals(listOf("UNBAN", "BAN"), moderationItems(target).map { it["moderationAction"].asString() })
     }
 
@@ -148,7 +143,6 @@ class NotificationModerationTest : NotificationFixture() {
     fun `criterion 5 - a moderator removing their own post is notified`() {
         val postId = publish(moderator)
         removePost(postId)
-        settle()
 
         assertTrue(moderationItems(moderator).any { it["moderationAction"].asString() == "REMOVE_POST" })
     }
@@ -158,16 +152,16 @@ class NotificationModerationTest : NotificationFixture() {
         val gone = user()
         jdbc.update("UPDATE user_profile SET deleted = true WHERE sub = ?", gone.sub)
 
-        service.recordModeration(gone.sub, ModerationKind.BAN, UUID.randomUUID(), null, Instant.now())
+        recordBan(gone, UUID.randomUUID())
 
         assertEquals(0, moderationRows(gone))
     }
 
     @Test
-    fun `criterion 7 - the same decision delivered twice is one notice`() {
+    fun `criterion 7 - the same decision recorded twice is one notice`() {
         val target = user()
         val actionId = UUID.randomUUID()
-        repeat(2) { service.recordModeration(target.sub, ModerationKind.BAN, actionId, null, Instant.now()) }
+        repeat(2) { recordBan(target, actionId) }
 
         assertEquals(1, moderationRows(target))
     }
@@ -218,7 +212,6 @@ class NotificationModerationTest : NotificationFixture() {
     fun `criterion 10 - the bell counts unread moderation notices`() {
         val target = user()
         ban(target)
-        settle()
 
         mvc
             .get("/api/v1/notifications/unread-count") { header("Authorization", target.auth) }
@@ -229,7 +222,6 @@ class NotificationModerationTest : NotificationFixture() {
     fun `criterion 11 - an account is exported with its notices and erased with them`() {
         val target = user()
         ban(target)
-        settle()
 
         val exported = accountNotifications.export(target.sub).single()
         assertEquals("MODERATION", exported.type)
@@ -256,10 +248,9 @@ class NotificationModerationTest : NotificationFixture() {
     fun `S3 criteria 1 and 2 - a removal emails the author once, in Portuguese, without the moderator, the reason or the text`() {
         val author = user()
         val postId = publish(author, title = "Meu título", body = "texto que sera removido")
-        settle()
-        sender.reset()
+        discardEmails()
         removePost(postId)
-        settle()
+        sendEmails()
 
         val email = sender.sent.single()
         assertEquals(author.sub, email.sub)
@@ -275,10 +266,9 @@ class NotificationModerationTest : NotificationFixture() {
         val postId = publish(user(), title = "Post do comentário")
         val author = user()
         val commentId = comment(postId, author)
-        settle()
-        sender.reset()
+        discardEmails()
         removeComment(commentId)
-        settle()
+        sendEmails()
 
         val email = sender.sent.single { it.sub == author.sub && it.type == EmailType.MODERATION }
         assertEquals("Seu comentário foi removido pela moderação", email.message.subject)
@@ -288,11 +278,10 @@ class NotificationModerationTest : NotificationFixture() {
     @Test
     fun `S3 criterion 1 - a ban and an unban email the user with no link`() {
         val target = user()
-        settle()
-        sender.reset()
+        discardEmails()
         ban(target)
         unban(target)
-        settle()
+        sendEmails()
 
         assertEquals(
             setOf("Sua conta foi suspensa", "Sua suspensão foi retirada"),
@@ -306,9 +295,11 @@ class NotificationModerationTest : NotificationFixture() {
 
     @Test
     fun `S3 criterion 3 - a user who switched the type off still has the notice listed`() {
-        sender.outcome = br.edu.ctforum.email.core.EmailOutcome.SKIPPED_OPTED_OUT
+        discardEmails()
+        sender.outcome = EmailOutcome.SKIPPED_OPTED_OUT
         val target = user()
         ban(target)
+        sendEmails()
 
         assertEquals(1, moderationItems(target).size)
         assertEquals(1, sender.sent.count { it.sub == target.sub })
@@ -316,30 +307,13 @@ class NotificationModerationTest : NotificationFixture() {
     }
 
     @Test
-    fun `S3 criterion 4 - the same decision delivered twice sends one email`() {
+    fun `S3 criterion 4 - the same decision recorded twice sends one email`() {
         val target = user()
-        settle()
-        sender.reset()
+        discardEmails()
         val actionId = UUID.randomUUID()
-        repeat(2) { service.recordModeration(target.sub, ModerationKind.BAN, actionId, null, Instant.now()) }
+        repeat(2) { recordBan(target, actionId) }
+        sendEmails()
 
-        assertEquals(1, sender.sent.size)
-    }
-
-    @Test
-    fun `S3 criterion 5 - a send that throws leaves no notice, and the retry emails once`() {
-        val target = user()
-        settle()
-        sender.reset()
-        val actionId = UUID.randomUUID()
-        sender.failure = IllegalStateException("smtp down")
-        assertFailsWith<IllegalStateException> { service.recordModeration(target.sub, ModerationKind.BAN, actionId, null, Instant.now()) }
-        assertEquals(0, moderationRows(target))
-
-        sender.failure = null
-        service.recordModeration(target.sub, ModerationKind.BAN, actionId, null, Instant.now())
-
-        assertEquals(1, moderationRows(target))
         assertEquals(1, sender.sent.size)
     }
 }

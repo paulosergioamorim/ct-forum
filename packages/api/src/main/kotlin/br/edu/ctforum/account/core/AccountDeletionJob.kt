@@ -12,7 +12,7 @@ import java.util.UUID
  * Every hour, erases the accounts that are due and, 24 hours after an administrator confirmed that the Keycloak user is
  * gone, erases once more and drops the request. Each account is taken on its own: one that fails stays as it was, does
  * not hold back the others and is tried again at the next run. It calls nothing outside the API: the administrators are
- * told of an erased account by [AccountErasedListener].
+ * told of an erased account by an email that [AccountEraser] stores.
  */
 @Component
 class AccountDeletionJob(

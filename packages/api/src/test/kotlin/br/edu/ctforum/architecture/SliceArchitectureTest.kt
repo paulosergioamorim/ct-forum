@@ -127,7 +127,6 @@ class SliceArchitectureTest {
             .doNotHaveSimpleName("ForumApiApplication")
             .and()
             .doNotHaveSimpleName("ForumApiApplicationKt")
-            .and(not(isIn(EVENTS_UNTIL_S2 + LISTENER_UNTIL_S2)))
             .should(ArchCondition.from(resideInAnyFolder(root, *FOLDERS.toTypedArray())))
 
     private fun sharedUsesNoSlice(root: String): ArchRule =
@@ -147,8 +146,6 @@ class SliceArchitectureTest {
         val packages = folders.flatMap { listOf("$root.*.$it", "$root.content.*.$it") }
         return JavaClass.Predicates.resideInAnyPackage(*packages.toTypedArray())
     }
-
-    private fun isIn(names: Set<String>) = describe<JavaClass>("are in $names") { it.name in names }
 
     /** An interface a bean implements is a bean as well. */
     private val springBean =
@@ -188,22 +185,5 @@ class SliceArchitectureTest {
         val FIRST_CLASS = Regex("<$FIXTURE\\.[a-z.]*([A-Z]\\w*)")
 
         val FOLDERS = listOf("http", "core", "persistence", "client")
-
-        /** Outside the folders because pending publications are stored by class name. S2 deletes the events and this set. */
-        val EVENTS_UNTIL_S2 =
-            setOf(
-                "$API.account.AccountErased",
-                "$API.content.CommentEdited",
-                "$API.content.CommentPublished",
-                "$API.content.PostEdited",
-                "$API.content.PostPublished",
-                "$API.moderation.CommentRemovedByModerator",
-                "$API.moderation.PostRemovedByModerator",
-                "$API.moderation.UserBanned",
-                "$API.moderation.UserUnbanned",
-            )
-
-        /** Pending publications name the listener by its class too (V28). S2 deletes it and this name. */
-        const val LISTENER_UNTIL_S2 = "$API.notification.internal.NotificationListener"
     }
 }

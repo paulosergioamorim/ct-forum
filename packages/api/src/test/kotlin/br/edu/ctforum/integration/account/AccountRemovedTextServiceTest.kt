@@ -134,7 +134,6 @@ class AccountRemovedTextServiceTest : AccountErasureFixture() {
         val erasing = user()
         val removed = removedBothWays(keeping) + removedBothWays(erasing)
         val at = clock.instant()
-        settle()
         ask(keeping, eraseContent = false)
         ask(erasing, eraseContent = true)
         comeDue()
@@ -162,7 +161,6 @@ class AccountRemovedTextServiceTest : AccountErasureFixture() {
         val old = removedBothWays(keeping) + removedBothWays(erasing)
         clock.advance(Duration.ofDays(84))
         val recent = listOf(write(keeping).also(::removeDirectly), write(erasing).also(::removeByReport))
-        settle()
         ask(keeping, eraseContent = false)
         ask(erasing, eraseContent = true)
         comeDue()
@@ -187,7 +185,6 @@ class AccountRemovedTextServiceTest : AccountErasureFixture() {
         removeDirectly(direct)
         removeByReport(reported)
         val at = clock.instant()
-        settle()
 
         advanceTo(at.plus(Duration.ofDays(89)))
         evidence.run()

@@ -10,10 +10,10 @@ import br.edu.ctforum.support.MovableClock
 import br.edu.ctforum.support.TestClockConfig
 import br.edu.ctforum.support.TestJwtConfig
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
-import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -26,17 +26,13 @@ class EmailOutboxErasureTest : AccountErasureFixture() {
     @Autowired
     lateinit var emails: QueuedEmailRepository
 
-    @Autowired
-    lateinit var transactions: TransactionTemplate
-
     /** Stores emails due in 2100, which the scheduled job leaves alone. */
     private val outbox by lazy { EmailOutbox(emails, MovableClock(Instant.parse("2100-01-01T00:00:00Z"))) }
     private val message = EmailMessage("Nova resposta", "Alguém respondeu.", "<p>Alguém respondeu.</p>")
 
+    @BeforeEach
     @AfterEach
-    fun clean() {
-        jdbc.update("DELETE FROM email_outbox")
-    }
+    fun clean() = discardEmails()
 
     private fun storeAround(
         ana: UUID,
@@ -61,6 +57,8 @@ class EmailOutboxErasureTest : AccountErasureFixture() {
         storeAround(ana.sub, bia.sub)
 
         erase(ana)
+        // What the erasure itself tells the administrators, due now.
+        sendEmails()
         assertOnlyOthersWait(times = 1)
 
         // Stored by a request that was running while the account was erased.
@@ -71,5 +69,25 @@ class EmailOutboxErasureTest : AccountErasureFixture() {
 
         assertEquals(0, count("SELECT count(*) FROM account_deletion WHERE sub = ?", ana.sub))
         assertOnlyOthersWait(times = 2)
+    }
+
+    @Test
+    fun `criterion 10 - bia gets no email of the reply of ana, who was erased before it left`() {
+        val ana = user()
+        val bia = user()
+        val toBia = "SELECT count(*) FROM email_outbox WHERE recipient_sub = '${bia.sub}' AND actor_sub = '${ana.sub}'"
+        // Whether or not the scheduled job tries the email in the meantime, it stays.
+        sender.failure = IllegalStateException("smtp down")
+        comment(publish(bia), ana, "oi bia")
+        assertEquals(1, count(toBia))
+
+        erase(ana)
+        assertEquals(0, count(toBia))
+
+        sender.failure = null
+        clock.advance(Duration.ofHours(1))
+        sendEmails()
+        assertEquals(emptyList(), sender.sent.toList())
+        assertEquals(1, sender.sentToAdmins.size)
     }
 }

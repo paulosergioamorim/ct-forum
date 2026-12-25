@@ -1,7 +1,5 @@
 package br.edu.ctforum.content.comment.core
 
-import br.edu.ctforum.content.CommentEdited
-import br.edu.ctforum.content.CommentPublished
 import br.edu.ctforum.content.category.core.CategoryService
 import br.edu.ctforum.content.comment.persistence.Comment
 import br.edu.ctforum.content.comment.persistence.CommentRepository
@@ -15,9 +13,14 @@ import br.edu.ctforum.content.core.ContentTargetDto
 import br.edu.ctforum.content.core.Mentions
 import br.edu.ctforum.content.core.VoteExportDto
 import br.edu.ctforum.content.post.core.PostService
+import br.edu.ctforum.notification.core.NotificationPolicy
+import br.edu.ctforum.notification.core.NotificationService
+import br.edu.ctforum.notification.core.NotificationSource
+import br.edu.ctforum.notification.core.Recipient
+import br.edu.ctforum.notification.core.ReplyTarget
+import br.edu.ctforum.notification.core.SourceType
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.shared.error.ApiException
-import br.edu.ctforum.shared.events.DomainEvents
 import br.edu.ctforum.shared.markdown.Markdown
 import br.edu.ctforum.shared.paging.Cursor
 import br.edu.ctforum.shared.paging.CursorPage
@@ -28,6 +31,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
@@ -41,7 +45,7 @@ class CommentService(
     private val votes: CommentVoteRepository,
     private val clock: Clock,
     private val cursors: Cursor,
-    private val events: DomainEvents,
+    private val notifications: NotificationService,
     private val mentions: Mentions,
     private val markdown: Markdown,
     private val policy: ContentPolicy,
@@ -65,17 +69,11 @@ class CommentService(
             Comment(postId, parent?.getId(), parent?.rootId, depth, authorSub, accepted, clock.instant().truncatedTo(ChronoUnit.MICROS))
         val saved = comments.saveAndFlush(comment)
         val repliedToSub = repliedTo(postId, parent)
-        events.publish(
-            CommentPublished(
-                commentId = saved.getId(),
-                postId = postId,
-                authorSub = authorSub,
-                repliedToSub = repliedToSub,
-                mentionedSubs = mentions.resolve(accepted, authorSub, repliedToSub),
-                occurredAt = saved.createdAt,
-            ),
-        )
-        return toResponse(saved, authorSub)
+        val mentionedSubs = mentions.resolve(accepted, authorSub, repliedToSub)
+        val recipients = NotificationPolicy.recipientsOfComment(authorSub, repliedToSub, mentionedSubs)
+        val response = toResponse(saved, authorSub)
+        notifyAbout(saved, recipients, response.author, saved.createdAt)
+        return response
     }
 
     /** Roots after [cursor], oldest first, each with its whole subtree; the authors come from one batch lookup. */
@@ -133,7 +131,7 @@ class CommentService(
             emptyMap()
         } else {
             comments.findAllById(ids).associate {
-                val preview = if (policy.isVisible(it.status)) markdown.preview(markdown.plainText(it.body)) else null
+                val preview = if (policy.isVisible(it.status)) previewOf(it) else null
                 it.getId() to ContentTargetDto(it.getId(), it.postId, it.authorSub, it.status, preview, it.parentId)
             }
         }
@@ -195,18 +193,37 @@ class CommentService(
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         comment.editedAt = editedAt
         val repliedToSub = repliedTo(comment.postId, comment.parentId?.let(::find))
-        events.publish(
-            CommentEdited(
-                commentId = id,
+        val added = mentions.resolve(accepted, actorSub, repliedToSub, previousBody)
+        val recipients = NotificationPolicy.recipientsOfCommentEdit(actorSub, repliedToSub, added)
+        val response = toResponse(comment, actorSub)
+        notifyAbout(comment, recipients, response.author, editedAt)
+        return response
+    }
+
+    /** Tells [recipients] of [comment], in the transaction that writes it (AD-112). */
+    private fun notifyAbout(
+        comment: Comment,
+        recipients: List<Recipient>,
+        author: AuthorResponse?,
+        occurredAt: Instant,
+    ) {
+        if (recipients.isEmpty()) return
+        notifications.record(
+            recipients,
+            NotificationSource(
+                actorSub = comment.authorSub,
+                actorNickname = author?.nickname,
+                type = SourceType.COMMENT,
+                id = comment.getId(),
                 postId = comment.postId,
-                authorSub = actorSub,
-                repliedToSub = repliedToSub,
-                mentionedSubs = mentions.resolve(accepted, actorSub, repliedToSub, previousBody),
-                occurredAt = editedAt,
+                excerpt = previewOf(comment),
+                replyTo = if (comment.parentId == null) ReplyTarget.POST else ReplyTarget.COMMENT,
+                occurredAt = occurredAt,
             ),
         )
-        return toResponse(comment, actorSub)
     }
+
+    private fun previewOf(comment: Comment): String = markdown.preview(markdown.plainText(comment.body))
 
     @Transactional
     fun delete(

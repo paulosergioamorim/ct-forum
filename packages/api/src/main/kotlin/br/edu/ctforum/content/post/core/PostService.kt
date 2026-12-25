@@ -2,8 +2,6 @@ package br.edu.ctforum.content.post.core
 
 import br.edu.ctforum.attachment.core.AttachmentDto
 import br.edu.ctforum.attachment.core.AttachmentService
-import br.edu.ctforum.content.PostEdited
-import br.edu.ctforum.content.PostPublished
 import br.edu.ctforum.content.category.core.CategoryService
 import br.edu.ctforum.content.core.AuthorResponse
 import br.edu.ctforum.content.core.Authors
@@ -16,9 +14,12 @@ import br.edu.ctforum.content.core.VoteExportDto
 import br.edu.ctforum.content.post.persistence.Post
 import br.edu.ctforum.content.post.persistence.PostRepository
 import br.edu.ctforum.content.post.persistence.PostVoteRepository
+import br.edu.ctforum.notification.core.NotificationPolicy
+import br.edu.ctforum.notification.core.NotificationService
+import br.edu.ctforum.notification.core.NotificationSource
+import br.edu.ctforum.notification.core.SourceType
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.shared.error.ApiException
-import br.edu.ctforum.shared.events.DomainEvents
 import br.edu.ctforum.shared.markdown.Markdown
 import br.edu.ctforum.shared.paging.Cursor
 import br.edu.ctforum.shared.paging.CursorPage
@@ -42,7 +43,7 @@ class PostService(
     private val profiles: ProfileService,
     private val votes: PostVoteRepository,
     private val clock: Clock,
-    private val events: DomainEvents,
+    private val notifications: NotificationService,
     private val mentions: Mentions,
     private val markdown: Markdown,
     private val policy: ContentPolicy,
@@ -68,8 +69,9 @@ class PostService(
                 Post(categoryId, authorSub, title, accepted, clock.instant().truncatedTo(ChronoUnit.MICROS)),
             )
         if (attachmentIds.isNotEmpty()) attachments.link(post.getId(), authorSub, attachmentIds)
-        events.publish(PostPublished(post.getId(), authorSub, mentions.resolve(accepted, authorSub), post.createdAt))
-        return toResponse(post, authorSub)
+        val response = toResponse(post, authorSub)
+        notifyMentioned(mentions.resolve(accepted, authorSub), post, response.author, post.createdAt)
+        return response
     }
 
     /** Every post [authorSub] wrote, in any state and with its text, oldest first. One statement. */
@@ -112,8 +114,7 @@ class PostService(
             emptyMap()
         } else {
             posts.findAllById(ids).associate {
-                val preview =
-                    if (policy.isVisible(it.status)) "${it.title}\n${markdown.preview(markdown.plainText(it.body))}" else null
+                val preview = if (policy.isVisible(it.status)) previewOf(it) else null
                 it.getId() to ContentTargetDto(it.getId(), it.getId(), it.authorSub, it.status, preview, null, it.title)
             }
         }
@@ -192,9 +193,36 @@ class PostService(
         val editedAt = clock.instant().truncatedTo(ChronoUnit.MICROS)
         post.editedAt = editedAt
         val added = accepted?.let { mentions.resolve(it, actorSub, previousBody = previousBody) }.orEmpty()
-        events.publish(PostEdited(id, actorSub, added, editedAt))
-        return toResponse(post, actorSub)
+        val response = toResponse(post, actorSub)
+        notifyMentioned(added, post, response.author, editedAt)
+        return response
     }
+
+    /** Tells who [post] mentions now and did not before, in the transaction that writes it (AD-112). */
+    private fun notifyMentioned(
+        mentionedSubs: Set<UUID>,
+        post: Post,
+        author: AuthorResponse?,
+        occurredAt: Instant,
+    ) {
+        val recipients = NotificationPolicy.recipientsOfPost(post.authorSub, mentionedSubs)
+        if (recipients.isEmpty()) return
+        notifications.record(
+            recipients,
+            NotificationSource(
+                actorSub = post.authorSub,
+                actorNickname = author?.nickname,
+                type = SourceType.POST,
+                id = post.getId(),
+                postId = post.getId(),
+                excerpt = markdown.preview(previewOf(post)),
+                replyTo = null,
+                occurredAt = occurredAt,
+            ),
+        )
+    }
+
+    private fun previewOf(post: Post): String = "${post.title}\n${markdown.preview(markdown.plainText(post.body))}"
 
     /**
      * One page of a category feed (criteria 18-23). `new` pages by `id DESC` with the last id as cursor, so a post

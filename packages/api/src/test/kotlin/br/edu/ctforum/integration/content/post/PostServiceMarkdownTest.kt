@@ -3,7 +3,6 @@ package br.edu.ctforum.integration.content.post
 import br.edu.ctforum.content.category.core.CategoryService
 import br.edu.ctforum.content.post.core.PostService
 import br.edu.ctforum.profile.core.ProfileService
-import br.edu.ctforum.shared.events.DomainEvent
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -12,15 +11,12 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.test.context.event.ApplicationEvents
-import org.springframework.test.context.event.RecordApplicationEvents
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /** Markdown bodies refused or rewritten when a post is written (plan markdown S2 and S3). */
 @IntegrationTest
-@RecordApplicationEvents
 @Import(TestJwtConfig::class)
 class PostServiceMarkdownTest {
     @Autowired
@@ -35,13 +31,16 @@ class PostServiceMarkdownTest {
     @Autowired
     lateinit var jdbc: JdbcTemplate
 
-    @Autowired
-    lateinit var published: ApplicationEvents
-
     private val content by lazy { ContentFixture(categories, posts, profiles) }
     private val categoryId by lazy { content.category() }
 
-    private fun events(): Long = published.stream(DomainEvent::class.java).count()
+    /** Written into a refused body, so that storing it by mistake would notify someone. */
+    private val mention by lazy {
+        "@" + jdbc.queryForObject("SELECT nickname FROM user_profile WHERE sub = ?", String::class.java, content.user())
+    }
+
+    private fun notificationsBy(author: UUID) =
+        jdbc.queryForObject("SELECT count(*) FROM notification WHERE actor_sub = ?", Int::class.java, author)
 
     private fun rows(
         table: String,
@@ -66,17 +65,17 @@ class PostServiceMarkdownTest {
     ) = content.publish(categoryId, body = body, author = author)
 
     @Test
-    fun `criterion 7 - HTML is refused on create and edit of a post, nothing is stored or published`() {
+    fun `criterion 7 - HTML is refused on create and edit of a post, nothing is stored and nobody is notified`() {
         val author = content.user()
         val id = publish(author, "antes")
         val stored = rows("post", author)
-        val sent = events()
+        val told = notificationsBy(author)
 
-        assertRefused(400, "html_not_allowed") { publish(author, "<script>x()</script>") }
-        assertRefused(400, "html_not_allowed") { posts.edit(id, author, "Outro título", "<b>a</b>") }
+        assertRefused(400, "html_not_allowed") { publish(author, "$mention\n\n<script>x()</script>") }
+        assertRefused(400, "html_not_allowed") { posts.edit(id, author, "Outro título", "$mention\n\n<b>a</b>") }
 
         assertEquals(stored, rows("post", author))
-        assertEquals(sent, events())
+        assertEquals(told, notificationsBy(author))
         assertEquals("antes", bodyOf("post", id))
         val kept = posts.get(id, author)
         assertEquals("Um título", kept.title)
@@ -114,17 +113,17 @@ class PostServiceMarkdownTest {
     }
 
     @Test
-    fun `criterion 12 - an image is refused in a post, nothing is stored or published`() {
+    fun `criterion 12 - an image is refused in a post, nothing is stored and nobody is notified`() {
         val author = content.user()
         val id = publish(author, "antes")
         val stored = rows("post", author)
-        val sent = events()
+        val told = notificationsBy(author)
 
-        assertRefused(400, "image_not_allowed") { publish(author, "![a](https://x/y.png)") }
-        assertRefused(400, "image_not_allowed") { posts.edit(id, author, null, "![a](y.png)") }
+        assertRefused(400, "image_not_allowed") { publish(author, "$mention\n\n![a](https://x/y.png)") }
+        assertRefused(400, "image_not_allowed") { posts.edit(id, author, null, "$mention\n\n![a](y.png)") }
 
         assertEquals(stored, rows("post", author))
-        assertEquals(sent, events())
+        assertEquals(told, notificationsBy(author))
         assertEquals("antes", bodyOf("post", id))
     }
 
@@ -151,17 +150,17 @@ class PostServiceMarkdownTest {
     }
 
     @Test
-    fun `criterion 26 - a bare address of another scheme is refused in a post, nothing is stored or published`() {
+    fun `criterion 26 - a bare address of another scheme is refused in a post, nothing is stored and nobody is notified`() {
         val author = content.user()
         val id = publish(author, "antes")
         val stored = rows("post", author)
-        val sent = events()
+        val told = notificationsBy(author)
 
-        assertRefused(400, "link_not_allowed") { publish(author, "ftp://x/y") }
-        assertRefused(400, "link_not_allowed") { posts.edit(id, author, null, "ftp://x/y") }
+        assertRefused(400, "link_not_allowed") { publish(author, "$mention\n\nftp://x/y") }
+        assertRefused(400, "link_not_allowed") { posts.edit(id, author, null, "$mention\n\nftp://x/y") }
 
         assertEquals(stored, rows("post", author))
-        assertEquals(sent, events())
+        assertEquals(told, notificationsBy(author))
         assertEquals("antes", bodyOf("post", id))
     }
 }

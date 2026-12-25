@@ -2,7 +2,6 @@ package br.edu.ctforum.integration.account
 
 import br.edu.ctforum.attachment.core.AttachmentCleanup
 import br.edu.ctforum.attachment.core.AttachmentService
-import br.edu.ctforum.content.PostPublished
 import br.edu.ctforum.content.comment.core.CommentVoteService
 import br.edu.ctforum.content.core.ContentStatus
 import br.edu.ctforum.content.post.core.PostVoteService
@@ -12,7 +11,8 @@ import br.edu.ctforum.moderation.core.ReportOutcome
 import br.edu.ctforum.moderation.core.ReportQueueService
 import br.edu.ctforum.moderation.core.ReportReason
 import br.edu.ctforum.moderation.core.ReportService
-import br.edu.ctforum.shared.events.DomainEvents
+import br.edu.ctforum.notification.core.NotificationType
+import br.edu.ctforum.notification.core.Recipient
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.StorageIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -65,9 +65,6 @@ class AccountErasureServiceTest : AccountErasureFixture() {
 
     @Autowired
     lateinit var moderation: ModerationService
-
-    @Autowired
-    lateinit var events: DomainEvents
 
     @Autowired
     lateinit var txManager: PlatformTransactionManager
@@ -141,7 +138,7 @@ class AccountErasureServiceTest : AccountErasureFixture() {
             reports.reportComment(bruno.sub, answer, ReportReason.SPAM, null)
             queue.resolve(ana.sub, caseOf(answer), ReportOutcome.DISMISSED, null)
             moderation.removePost(ana.sub, mentionOfCarla, "motivo escrito por quem sai")
-            settle()
+            sendEmails()
         }
     }
 
@@ -391,7 +388,6 @@ class AccountErasureServiceTest : AccountErasureFixture() {
         ).forEach { change ->
             val leaving = user()
             val comment = id(comment(publish(user()), leaving, "texto original"))
-            settle()
             ask(leaving, eraseContent = true)
             comeDue()
 
@@ -477,19 +473,16 @@ class AccountErasureServiceTest : AccountErasureFixture() {
     }
 
     @Test
-    fun `criterion 22 - an event consumed after the erasure notifies nobody for or about the account`() {
+    fun `criterion 22 - what is recorded after the erasure notifies nobody for or about the account`() {
         val leaving = user()
         val other = user()
         val third = user()
         val post = id(publish(other))
         val pseudonym = erase(leaving)
 
-        // As the erasure rewrote the events still pending: they name the pseudonym.
-        TransactionTemplate(txManager).executeWithoutResult {
-            events.publish(PostPublished(post, pseudonym, setOf(third.sub), clock.instant()))
-            events.publish(PostPublished(post, other.sub, setOf(pseudonym), clock.instant()))
-        }
-        settle()
+        // As a request that read the pseudonym would ask for.
+        record(listOf(Recipient(third.sub, NotificationType.MENTION)), commentSource(pseudonym, UUID.randomUUID(), post))
+        record(listOf(Recipient(pseudonym, NotificationType.MENTION)), commentSource(other.sub, UUID.randomUUID(), post))
 
         assertEquals(0, count("SELECT count(*) FROM notification WHERE recipient_sub = ? OR actor_sub = ?", pseudonym, pseudonym))
         assertEquals(0, count("SELECT count(*) FROM notification WHERE recipient_sub = ?", third.sub))
@@ -502,7 +495,7 @@ class AccountErasureServiceTest : AccountErasureFixture() {
         val moderator = user(role = "MODERATOR")
         val post = id(publish(failing))
         moderation.ban(moderator.sub, failing.sub, "motivo")
-        settle()
+        sendEmails()
         ask(failing, eraseContent = true)
         ask(fine)
         comeDue()

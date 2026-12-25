@@ -123,7 +123,6 @@ class ExportServiceTest : ServiceNotificationFixture() {
             // What happens to someone else is not Ana's.
             moderation.removePost(moderator.sub, mentionOfAna, "motivo alheio")
             moderation.ban(moderator.sub, reporter.sub, "banimento alheio")
-            settle()
         }
     }
 
@@ -292,7 +291,7 @@ class ExportServiceTest : ServiceNotificationFixture() {
             moderation.removePost(moderator.sub, removedPost, "motivo")
             moderation.removeComment(moderator.sub, removedComment, "motivo")
         }
-        settle()
+        sendEmails()
         return writer
     }
 
