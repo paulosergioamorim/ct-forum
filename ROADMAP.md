@@ -25,7 +25,7 @@ Fatias:
 - **F0-S4** Flyway + Testcontainers + primeira migration; `user_profile` criado no primeiro acesso autenticado.
 - **F0-S5** springdoc + Scalar com "Try it" via OAuth2 PKCE no Keycloak; spec commitado.
 - **F0-S6** CI (GitHub Actions): build, testes, ktlint/detekt, checagem do spec OpenAPI.
-- Atualizar `CLAUDE.md` com comandos reais de build/teste/lint e como subir o Keycloak.
+- Atualizar `AGENTS.md` com comandos reais de build/teste/lint e como subir o Keycloak.
 
 **Pronto quando:** `docker compose up` + API local permitem logar no Scalar e chamar uma rota protegida; CI verde; 401 sem token e 403 com papel errado cobertos por teste.
 

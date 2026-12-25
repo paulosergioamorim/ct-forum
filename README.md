@@ -42,7 +42,7 @@ Na pasta `packages/api`:
 ./gradlew updateOpenApi      # regenera openapi.json (commitar o resultado)
 ```
 
-Na pasta `packages/web` (guia em [packages/web/CLAUDE.md](packages/web/CLAUDE.md)):
+Na pasta `packages/web` (guia em [packages/web/AGENTS.md](packages/web/AGENTS.md)):
 
 ```bash
 pnpm install --frozen-lockfile

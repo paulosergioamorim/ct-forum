@@ -1,6 +1,6 @@
-# CLAUDE.md (packages/api)
+# AGENTS.md (packages/api)
 
-API-only guidance: Spring Boot 4 + Kotlin (Gradle KTS, Java 26 toolchain per AD-007), package `br.edu.ctforum`, one package per domain module. The monorepo context and the workflow are in the root `CLAUDE.md`, and the local stack (Postgres, Keycloak, Mailpit) in `packages/infra/CLAUDE.md`.
+API-only guidance: Spring Boot 4 + Kotlin (Gradle KTS, Java 26 toolchain per AD-007), package `br.edu.ctforum`, one package per domain module. The monorepo context and the workflow are in the root `AGENTS.md`, and the local stack (Postgres, Keycloak, Mailpit) in `packages/infra/AGENTS.md`.
 
 ## Commands
 

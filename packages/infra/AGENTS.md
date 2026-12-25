@@ -1,6 +1,6 @@
-# CLAUDE.md (packages/infra)
+# AGENTS.md (packages/infra)
 
-Infra-only guidance: the local stack, Keycloak and how the pieces authenticate each other. The monorepo context and the workflow are in the root `CLAUDE.md`.
+Infra-only guidance: the local stack, Keycloak and how the pieces authenticate each other. The monorepo context and the workflow are in the root `AGENTS.md`.
 
 ## Contents
 

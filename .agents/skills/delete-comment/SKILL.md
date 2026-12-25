@@ -13,7 +13,7 @@ Comments are **not banned** here and there is no lint rule against them: a comme
 1. List the blocks: `.claude/skills/delete-comment/scripts/list_comments.py [path]`. With no path, the whole repository.
 2. Trailing comments are not listed; search for them with `git grep`.
 3. Read every block and put it in one category. Open the code when the next line is not enough to decide.
-4. Apply the action, then run the check of each package you touched (its `CLAUDE.md` has the command).
+4. Apply the action, then run the check of each package you touched (its `AGENTS.md` has the command).
 5. Report the count per category, the issues filed and what was left in doubt.
 
 | Category | What it is | Action |

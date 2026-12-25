@@ -1,6 +1,6 @@
-# CLAUDE.md (packages/loadtest)
+# AGENTS.md (packages/loadtest)
 
-Load tests for the API with Gatling (Kotlin DSL), a Gradle build of its own (the daemon runs on Java 26, `gradle/gradle-daemon-jvm.properties`). The monorepo context and the workflow are in the root `CLAUDE.md`, the stack in `packages/infra/CLAUDE.md`.
+Load tests for the API with Gatling (Kotlin DSL), a Gradle build of its own (the daemon runs on Java 26, `gradle/gradle-daemon-jvm.properties`). The monorepo context and the workflow are in the root `AGENTS.md`, the stack in `packages/infra/AGENTS.md`.
 
 ## Commands
 
