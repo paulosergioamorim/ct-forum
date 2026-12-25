@@ -145,55 +145,40 @@ class AccountErasureServiceTest : AccountErasureFixture() {
     @Test
     fun `criterion 12 - one second before the date nothing changes, and from it the sub is in no table but account_deletion`() {
         val story = Story()
-        // An event that was published and is still to be consumed.
-        val publication = UUID.randomUUID()
-        jdbc.update(
-            """
-            INSERT INTO event_publication (id, listener_id, event_type, serialized_event, publication_date, status, completion_attempts)
-            VALUES (?, 'x', 'br.edu.ctforum.content.PostPublished', ?, now(), 'ABANDONED', 0)
-            """,
-            publication,
-            """{"postId":"${story.active}","authorSub":"${story.ana.sub}","mentionedSubs":["${story.ana.sub}"]}""",
+        storeEmailsNaming(story.ana)
+        ask(story.ana)
+        val before = placesNaming(story.ana.sub)
+        clock.advance(Duration.ofDays(7).minusSeconds(1))
+        job.run()
+        assertFalse(isErased(story.ana))
+        assertEquals(before, placesNaming(story.ana.sub))
+        // Not vacuous: the account is named all over the schema.
+        assertEquals(
+            setOf(
+                "account_deletion.sub",
+                "attachment.owner_sub",
+                "comment.author_sub",
+                "comment_vote.user_sub",
+                "email_outbox.actor_sub",
+                "email_outbox.recipient_sub",
+                "moderation_action.actor_sub",
+                "moderation_action.target_id",
+                "notification.actor_sub",
+                "notification.recipient_sub",
+                "post.author_sub",
+                "post_vote.user_sub",
+                "report.reporter_sub",
+                "report_case.resolved_by",
+                "user_profile.sub",
+            ),
+            before,
         )
-        try {
-            ask(story.ana)
-            val before = placesNaming(story.ana.sub)
-            clock.advance(Duration.ofDays(7).minusSeconds(1))
-            job.run()
-            assertFalse(isErased(story.ana))
-            assertEquals(before, placesNaming(story.ana.sub))
-            // Not vacuous: the account is named all over the schema.
-            assertEquals(
-                setOf(
-                    "account_deletion.sub",
-                    "attachment.owner_sub",
-                    "comment.author_sub",
-                    "comment_vote.user_sub",
-                    "event_publication.serialized_event",
-                    "moderation_action.actor_sub",
-                    "moderation_action.target_id",
-                    "notification.actor_sub",
-                    "notification.recipient_sub",
-                    "post.author_sub",
-                    "post_vote.user_sub",
-                    "report.reporter_sub",
-                    "report_case.resolved_by",
-                    "user_profile.sub",
-                ),
-                before,
-            )
 
-            clock.advance(Duration.ofSeconds(1))
-            job.run()
+        clock.advance(Duration.ofSeconds(1))
+        job.run()
 
-            assertTrue(isErased(story.ana))
-            assertEquals(setOf("account_deletion.sub"), placesNaming(story.ana.sub))
-            val pseudonym = pseudonymOf(story.ana).toString()
-            val stored = requireNotNull(text("SELECT serialized_event FROM event_publication WHERE id = ?", publication))
-            assertEquals(2, stored.split(pseudonym).size - 1, stored)
-        } finally {
-            jdbc.update("DELETE FROM event_publication WHERE id = ?", publication)
-        }
+        assertTrue(isErased(story.ana))
+        assertEquals(setOf("account_deletion.sub"), placesNaming(story.ana.sub))
     }
 
     @Test

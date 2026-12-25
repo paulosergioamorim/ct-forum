@@ -6,7 +6,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-/** Pure rules of the account module (AD-003). No I/O, so a unit test reaches them. */
+/** Pure rules of the account slice (AD-003). No I/O, so a unit test reaches them. */
 object AccountPolicy {
     /** How long a deletion waits, and may be cancelled, before the account is erased. */
     val GRACE_PERIOD: Duration = Duration.ofDays(7)

@@ -36,7 +36,7 @@ enum class AttachmentPurpose {
 @Entity
 @Table(name = "attachment")
 class Attachment(
-    /** The uploader's `sub`; the profile lives in another module, so there is no association (AD-008). */
+    /** The uploader's `sub`; the profile lives in another slice, so there is no association (AD-008). */
     @Column(name = "owner_sub", nullable = false, updatable = false)
     val ownerSub: UUID,
     @Column(name = "storage_key", nullable = false, updatable = false)

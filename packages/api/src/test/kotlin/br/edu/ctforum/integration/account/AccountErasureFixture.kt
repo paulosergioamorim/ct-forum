@@ -44,6 +44,21 @@ abstract class AccountErasureFixture : ServiceNotificationFixture() {
         return pseudonymOf(user)
     }
 
+    /** One email for [user] and one it caused, due in 2100, so the scheduled job leaves them alone. */
+    protected fun storeEmailsNaming(user: TestUser) {
+        val other = UUID.randomUUID()
+        for ((recipient, actor) in listOf(user.sub to other, other to user.sub)) {
+            jdbc.update(
+                """
+                INSERT INTO email_outbox (recipient_sub, actor_sub, type, subject, text_body, html_body, next_attempt_at, created_at)
+                VALUES (?, ?, 'REPLY', 'assunto', 'texto', '<p>texto</p>', '2100-01-01T00:00:00Z', now())
+                """,
+                recipient,
+                actor,
+            )
+        }
+    }
+
     protected fun pseudonymOf(user: TestUser): UUID = uuid("SELECT pseudonym FROM account_deletion WHERE sub = ?", user.sub)
 
     protected fun isErased(user: TestUser): Boolean =

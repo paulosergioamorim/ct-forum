@@ -15,7 +15,7 @@ import java.util.UUID
 class Post(
     @Column(name = "category_id", nullable = false, updatable = false)
     val categoryId: UUID,
-    /** The author's `sub`; the profile lives in another module, so there is no association (AD-008). */
+    /** The author's `sub`; the profile lives in another slice, so there is no association (AD-008). */
     @Column(name = "author_sub", nullable = false, updatable = false)
     val authorSub: UUID,
     @Column(name = "title", nullable = false, length = 150)

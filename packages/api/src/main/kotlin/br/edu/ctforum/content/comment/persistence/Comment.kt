@@ -24,7 +24,7 @@ class Comment(
     /** The root of the tree; `null` for a root comment, whose root is itself. */
     rootId: UUID?,
     depth: Int,
-    /** The author's `sub`; the profile lives in another module, so there is no association (AD-008). */
+    /** The author's `sub`; the profile lives in another slice, so there is no association (AD-008). */
     @Column(name = "author_sub", nullable = false, updatable = false)
     val authorSub: UUID,
     @Column(name = "body", nullable = false, length = 5000)

@@ -7,14 +7,13 @@ import br.edu.ctforum.email.core.EmailOutbox
 import br.edu.ctforum.moderation.core.ModerationAccountService
 import br.edu.ctforum.notification.core.NotificationAccountService
 import br.edu.ctforum.profile.core.ProfileAccountService
-import br.edu.ctforum.shared.events.PendingEvents
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.util.UUID
 
-/** Erases an account in every module, all of it or nothing (plan lgpd door 6). */
+/** Erases an account in every slice, all of it or nothing (plan lgpd door 6). */
 @Component
 class AccountEraser(
     private val deletions: AccountDeletionRepository,
@@ -23,7 +22,6 @@ class AccountEraser(
     private val moderation: ModerationAccountService,
     private val notifications: NotificationAccountService,
     private val emailPreferences: EmailAccountService,
-    private val pendingEvents: PendingEvents,
     private val outbox: EmailOutbox,
     @param:Value($$"${forum.web.url}") private val webUrl: String,
 ) {
@@ -68,6 +66,5 @@ class AccountEraser(
         moderation.erase(sub, pseudonym)
         notifications.erase(sub)
         emailPreferences.erase(sub)
-        pendingEvents.replaceSub(sub, pseudonym)
     }
 }

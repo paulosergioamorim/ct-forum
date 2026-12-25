@@ -36,16 +36,6 @@ spring:
       pool:
         size: 2
 
-  modulith:
-    events:
-      # A consumed publication is deleted: the table holds only what is pending or failed (AD-035).
-      completion-mode: delete
-      # A publication left half-way for this long (a crash, a restart) becomes FAILED and is sent again.
-      staleness:
-        published: PT5M
-        processing: PT5M
-        resubmitted: PT5M
-
 # The API docs are off unless FORUM_DOCS_ENABLED is true (bootRun and the tests set it): AD-066.
 scalar:
   path: /docs

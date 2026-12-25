@@ -7,7 +7,7 @@ data class Recipient(
     val type: NotificationType,
 )
 
-/** Pure rules of the notification module (AD-014): who is told about a piece of content, and why. No I/O. */
+/** Pure rules of the notification slice (AD-014): who is told about a piece of content, and why. No I/O. */
 object NotificationPolicy {
     /** How many `MENTION` notifications one post or comment can ever create, its edits included. */
     const val MAX_MENTIONS_PER_SOURCE = 10

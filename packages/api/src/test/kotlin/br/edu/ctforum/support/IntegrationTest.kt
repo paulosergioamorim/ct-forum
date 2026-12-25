@@ -1,5 +1,8 @@
 package br.edu.ctforum.support
 
+import org.hibernate.cfg.StatisticsSettings
+import org.hibernate.stat.spi.StatisticsFactory
+import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
@@ -14,6 +17,10 @@ class PostgresTestConfig {
     @Bean
     @ServiceConnection
     fun postgres(): PostgreSQLContainer = PostgreSQLContainer("postgres:18-alpine")
+
+    @Bean
+    fun requestStatistics() =
+        HibernatePropertiesCustomizer { it[StatisticsSettings.STATS_BUILDER] = StatisticsFactory(::RequestStatistics) }
 }
 
 /**

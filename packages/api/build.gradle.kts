@@ -22,7 +22,6 @@ repositories {
 
 dependencyManagement {
     imports {
-        mavenBom("org.springframework.modulith:spring-modulith-bom:2.2.0")
         mavenBom("software.amazon.awssdk:bom:2.60.0")
     }
 }
@@ -40,7 +39,6 @@ dependencies {
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-scalar:3.2.1")
     implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
-    implementation("org.springframework.modulith:spring-modulith-starter-jdbc")
     implementation("software.amazon.awssdk:s3")
     implementation("org.commonmark:commonmark:0.33.0")
     implementation("org.commonmark:commonmark-ext-gfm-tables:0.33.0")
@@ -49,8 +47,6 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
     testImplementation("com.tngtech.archunit:archunit:1.5.1")
-    testImplementation("org.springframework.modulith:spring-modulith-core")
-    testImplementation("org.springframework.modulith:spring-modulith-events-core")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")

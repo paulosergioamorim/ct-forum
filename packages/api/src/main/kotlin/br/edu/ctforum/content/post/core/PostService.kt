@@ -18,7 +18,6 @@ import br.edu.ctforum.notification.core.NotificationPolicy
 import br.edu.ctforum.notification.core.NotificationService
 import br.edu.ctforum.notification.core.NotificationSource
 import br.edu.ctforum.notification.core.SourceType
-import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.shared.error.ApiException
 import br.edu.ctforum.shared.markdown.Markdown
 import br.edu.ctforum.shared.paging.Cursor
@@ -40,7 +39,6 @@ import java.util.UUID
 class PostService(
     private val posts: PostRepository,
     private val categories: CategoryService,
-    private val profiles: ProfileService,
     private val votes: PostVoteRepository,
     private val clock: Clock,
     private val notifications: NotificationService,

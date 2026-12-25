@@ -19,7 +19,6 @@ import br.edu.ctforum.notification.core.NotificationSource
 import br.edu.ctforum.notification.core.Recipient
 import br.edu.ctforum.notification.core.ReplyTarget
 import br.edu.ctforum.notification.core.SourceType
-import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.shared.error.ApiException
 import br.edu.ctforum.shared.markdown.Markdown
 import br.edu.ctforum.shared.paging.Cursor
@@ -40,7 +39,6 @@ class CommentService(
     private val comments: CommentRepository,
     private val posts: PostService,
     private val categories: CategoryService,
-    private val profiles: ProfileService,
     private val authorsOf: Authors,
     private val votes: CommentVoteRepository,
     private val clock: Clock,
