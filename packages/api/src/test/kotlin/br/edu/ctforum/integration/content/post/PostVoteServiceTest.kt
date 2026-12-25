@@ -1,10 +1,10 @@
 package br.edu.ctforum.integration.content.post
 
-import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.VoteResponse
-import br.edu.ctforum.content.category.internal.CategoryServiceImpl
-import br.edu.ctforum.content.post.internal.PostServiceImpl
-import br.edu.ctforum.content.post.internal.PostVoteService
+import br.edu.ctforum.content.category.core.CategoryService
+import br.edu.ctforum.content.core.ContentStatus
+import br.edu.ctforum.content.core.VoteResponse
+import br.edu.ctforum.content.post.core.PostService
+import br.edu.ctforum.content.post.core.PostVoteService
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
@@ -25,10 +25,10 @@ import kotlin.test.assertEquals
 @Import(TestJwtConfig::class)
 class PostVoteServiceTest {
     @Autowired
-    lateinit var posts: PostServiceImpl
+    lateinit var posts: PostService
 
     @Autowired
-    lateinit var categories: CategoryServiceImpl
+    lateinit var categories: CategoryService
 
     @Autowired
     lateinit var profiles: ProfileService

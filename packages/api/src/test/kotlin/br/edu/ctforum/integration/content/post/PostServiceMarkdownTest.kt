@@ -1,7 +1,7 @@
 package br.edu.ctforum.integration.content.post
 
-import br.edu.ctforum.content.category.internal.CategoryServiceImpl
-import br.edu.ctforum.content.post.internal.PostServiceImpl
+import br.edu.ctforum.content.category.core.CategoryService
+import br.edu.ctforum.content.post.core.PostService
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.shared.events.DomainEvent
 import br.edu.ctforum.support.ContentFixture
@@ -24,10 +24,10 @@ import kotlin.test.assertNull
 @Import(TestJwtConfig::class)
 class PostServiceMarkdownTest {
     @Autowired
-    lateinit var posts: PostServiceImpl
+    lateinit var posts: PostService
 
     @Autowired
-    lateinit var categories: CategoryServiceImpl
+    lateinit var categories: CategoryService
 
     @Autowired
     lateinit var profiles: ProfileService

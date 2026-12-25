@@ -1,8 +1,8 @@
 package br.edu.ctforum.integration.attachment
 
 import br.edu.ctforum.attachment.core.AttachmentService
-import br.edu.ctforum.content.category.internal.CategoryServiceImpl
-import br.edu.ctforum.content.post.internal.PostServiceImpl
+import br.edu.ctforum.content.category.core.CategoryService
+import br.edu.ctforum.content.post.core.PostService
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.ContentFixture
@@ -26,10 +26,10 @@ class AttachmentEditServiceTest {
     lateinit var attachments: AttachmentService
 
     @Autowired
-    lateinit var posts: PostServiceImpl
+    lateinit var posts: PostService
 
     @Autowired
-    lateinit var categories: CategoryServiceImpl
+    lateinit var categories: CategoryService
 
     @Autowired
     lateinit var profiles: ProfileService

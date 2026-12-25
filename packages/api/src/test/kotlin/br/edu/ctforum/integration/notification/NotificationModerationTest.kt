@@ -1,9 +1,9 @@
 package br.edu.ctforum.integration.notification
 
 import br.edu.ctforum.email.core.EmailType
-import br.edu.ctforum.notification.NotificationAccountService
-import br.edu.ctforum.notification.internal.ModerationKind
-import br.edu.ctforum.notification.internal.NotificationService
+import br.edu.ctforum.notification.core.ModerationKind
+import br.edu.ctforum.notification.core.NotificationAccountService
+import br.edu.ctforum.notification.core.NotificationService
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.NotificationFixture
 import br.edu.ctforum.support.RecordingEmailSender

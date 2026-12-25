@@ -63,12 +63,8 @@ class SliceArchitectureTest {
 
     @Test
     fun `every class of a slice sits in one of its folders`() {
-        classesSitInAFolder(API, MIGRATED_SLICES).check(api)
-        assertBrokenOnlyBy(
-            classesSitInAFolder(FIXTURE, listOf("content", "course", "moderation")),
-            "Loose",
-            "OutsideTheFolders",
-        )
+        classesSitInAFolder(API).check(api)
+        assertBrokenOnlyBy(classesSitInAFolder(FIXTURE), "Loose", "OutsideTheFolders")
     }
 
     @Test
@@ -123,18 +119,15 @@ class SliceArchitectureTest {
             },
         )
 
-    private fun classesSitInAFolder(
-        root: String,
-        slices: List<String>,
-    ): ArchRule =
+    private fun classesSitInAFolder(root: String): ArchRule =
         classes()
             .that()
-            .resideInAnyPackage(root, *slices.map { "$root.$it.." }.toTypedArray())
+            .resideOutsideOfPackage("$root.shared..")
             .and()
             .doNotHaveSimpleName("ForumApiApplication")
             .and()
             .doNotHaveSimpleName("ForumApiApplicationKt")
-            .and(not(isIn(EVENTS_UNTIL_S2)))
+            .and(not(isIn(EVENTS_UNTIL_S2 + LISTENER_UNTIL_S2)))
             .should(ArchCondition.from(resideInAnyFolder(root, *FOLDERS.toTypedArray())))
 
     private fun sharedUsesNoSlice(root: String): ArchRule =
@@ -196,13 +189,21 @@ class SliceArchitectureTest {
 
         val FOLDERS = listOf("http", "core", "persistence", "client")
 
-        /**
-         * The slices already in folders. The other rules need no list, because a slice that is not in folders breaks none
-         * of them. S1c deletes the list, and the rule of the folders then covers every package but `shared`.
-         */
-        val MIGRATED_SLICES = listOf("account", "attachment", "course", "docs", "email", "health", "profile", "security")
-
         /** Outside the folders because pending publications are stored by class name. S2 deletes the events and this set. */
-        val EVENTS_UNTIL_S2 = setOf("$API.account.AccountErased")
+        val EVENTS_UNTIL_S2 =
+            setOf(
+                "$API.account.AccountErased",
+                "$API.content.CommentEdited",
+                "$API.content.CommentPublished",
+                "$API.content.PostEdited",
+                "$API.content.PostPublished",
+                "$API.moderation.CommentRemovedByModerator",
+                "$API.moderation.PostRemovedByModerator",
+                "$API.moderation.UserBanned",
+                "$API.moderation.UserUnbanned",
+            )
+
+        /** Pending publications name the listener by its class too (V28). S2 deletes it and this name. */
+        const val LISTENER_UNTIL_S2 = "$API.notification.internal.NotificationListener"
     }
 }

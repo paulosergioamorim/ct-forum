@@ -1,10 +1,10 @@
 package br.edu.ctforum.notification
 
-import br.edu.ctforum.notification.internal.ModerationKind
-import br.edu.ctforum.notification.internal.NotificationEmailPolicy
-import br.edu.ctforum.notification.internal.NotificationType.MENTION
-import br.edu.ctforum.notification.internal.NotificationType.REPLY
-import br.edu.ctforum.notification.internal.ReplyTarget
+import br.edu.ctforum.notification.core.ModerationKind
+import br.edu.ctforum.notification.core.NotificationEmailPolicy
+import br.edu.ctforum.notification.core.NotificationType.MENTION
+import br.edu.ctforum.notification.core.NotificationType.REPLY
+import br.edu.ctforum.notification.core.ReplyTarget
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals

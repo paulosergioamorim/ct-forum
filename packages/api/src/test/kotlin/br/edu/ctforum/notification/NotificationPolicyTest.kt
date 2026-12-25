@@ -1,9 +1,9 @@
 package br.edu.ctforum.notification
 
-import br.edu.ctforum.notification.internal.NotificationPolicy
-import br.edu.ctforum.notification.internal.NotificationType.MENTION
-import br.edu.ctforum.notification.internal.NotificationType.REPLY
-import br.edu.ctforum.notification.internal.Recipient
+import br.edu.ctforum.notification.core.NotificationPolicy
+import br.edu.ctforum.notification.core.NotificationType.MENTION
+import br.edu.ctforum.notification.core.NotificationType.REPLY
+import br.edu.ctforum.notification.core.Recipient
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals

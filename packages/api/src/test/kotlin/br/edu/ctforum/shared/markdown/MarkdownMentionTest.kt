@@ -1,6 +1,6 @@
 package br.edu.ctforum.shared.markdown
 
-import br.edu.ctforum.content.internal.MentionsImpl
+import br.edu.ctforum.content.core.Mentions
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals
@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 class MarkdownMentionTest {
     private val markdown = Markdown()
 
-    private fun nicknames(body: String) = MentionsImpl.mentionedNicknames(markdown, body)
+    private fun nicknames(body: String) = Mentions.mentionedNicknames(markdown, body)
 
     private fun assertNobody(vararg bodies: String) = bodies.forEach { assertEquals(emptyList(), nicknames(it), it) }
 
@@ -86,7 +86,7 @@ class MarkdownMentionTest {
         fun added(
             before: String,
             after: String,
-        ) = MentionsImpl.addedNicknames(nicknames(before), nicknames(after))
+        ) = Mentions.addedNicknames(nicknames(before), nicknames(after))
 
         assertEquals(listOf("ana"), added("`@ana`", "@ana"))
         assertEquals(emptyList(), added("@ana", "**@ana**"))
@@ -99,7 +99,7 @@ class MarkdownMentionTest {
         val owners = (1..12).associate { "u$it" to UUID.randomUUID() }
         val body = "`@u12` " + (1..11).joinToString("\n- ") { "@u$it" }
 
-        val mentioned = MentionsImpl.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), owners.getValue("u11"))
+        val mentioned = Mentions.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), owners.getValue("u11"))
 
         assertEquals((1..11).map { owners.getValue("u$it") }, mentioned.toList())
     }

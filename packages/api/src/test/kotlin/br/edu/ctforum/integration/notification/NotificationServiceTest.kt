@@ -1,9 +1,9 @@
 package br.edu.ctforum.integration.notification
 
-import br.edu.ctforum.notification.internal.NotificationSource
-import br.edu.ctforum.notification.internal.NotificationType
-import br.edu.ctforum.notification.internal.Recipient
-import br.edu.ctforum.notification.internal.SourceType
+import br.edu.ctforum.notification.core.NotificationSource
+import br.edu.ctforum.notification.core.NotificationType
+import br.edu.ctforum.notification.core.Recipient
+import br.edu.ctforum.notification.core.SourceType
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture
 import br.edu.ctforum.support.TestJwtConfig

@@ -1,8 +1,8 @@
 package br.edu.ctforum.integration.account
 
 import br.edu.ctforum.account.core.AccountDeletionService
-import br.edu.ctforum.content.category.internal.CategoryServiceImpl
-import br.edu.ctforum.content.post.internal.PostServiceImpl
+import br.edu.ctforum.content.category.core.CategoryService
+import br.edu.ctforum.content.post.core.PostService
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.shared.error.ApiException
 import br.edu.ctforum.support.ContentFixture
@@ -38,10 +38,10 @@ class AccountDeletionServiceTest {
     lateinit var deletions: AccountDeletionService
 
     @Autowired
-    lateinit var categories: CategoryServiceImpl
+    lateinit var categories: CategoryService
 
     @Autowired
-    lateinit var posts: PostServiceImpl
+    lateinit var posts: PostService
 
     @Autowired
     lateinit var profiles: ProfileService

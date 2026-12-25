@@ -1,6 +1,6 @@
 package br.edu.ctforum.content
 
-import br.edu.ctforum.content.post.internal.FeedPeriod
+import br.edu.ctforum.content.post.core.FeedPeriod
 import br.edu.ctforum.shared.error.ApiException
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals

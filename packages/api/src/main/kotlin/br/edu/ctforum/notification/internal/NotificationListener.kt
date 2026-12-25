@@ -8,6 +8,11 @@ import br.edu.ctforum.moderation.CommentRemovedByModerator
 import br.edu.ctforum.moderation.PostRemovedByModerator
 import br.edu.ctforum.moderation.UserBanned
 import br.edu.ctforum.moderation.UserUnbanned
+import br.edu.ctforum.notification.core.ModerationKind
+import br.edu.ctforum.notification.core.NotificationPolicy
+import br.edu.ctforum.notification.core.NotificationService
+import br.edu.ctforum.notification.core.NotificationSource
+import br.edu.ctforum.notification.core.SourceType
 import org.springframework.modulith.events.ApplicationModuleListener
 import org.springframework.stereotype.Component
 

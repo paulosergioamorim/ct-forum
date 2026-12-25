@@ -2,10 +2,10 @@ package br.edu.ctforum.account.core
 
 import br.edu.ctforum.account.AccountErased
 import br.edu.ctforum.account.persistence.AccountDeletionRepository
-import br.edu.ctforum.content.ContentAccountService
+import br.edu.ctforum.content.core.ContentAccountService
 import br.edu.ctforum.email.core.EmailAccountService
-import br.edu.ctforum.moderation.ModerationAccountService
-import br.edu.ctforum.notification.NotificationAccountService
+import br.edu.ctforum.moderation.core.ModerationAccountService
+import br.edu.ctforum.notification.core.NotificationAccountService
 import br.edu.ctforum.profile.core.ProfileAccountService
 import br.edu.ctforum.shared.events.DomainEvents
 import br.edu.ctforum.shared.events.PendingEvents

@@ -1,11 +1,11 @@
 package br.edu.ctforum.integration.account
 
-import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.moderation.internal.RemovalEvidenceExpiry
-import br.edu.ctforum.moderation.internal.ReportOutcome
-import br.edu.ctforum.moderation.internal.ReportQueueService
-import br.edu.ctforum.moderation.internal.ReportReason
-import br.edu.ctforum.moderation.internal.ReportService
+import br.edu.ctforum.moderation.core.ModerationService
+import br.edu.ctforum.moderation.core.RemovalEvidenceExpiry
+import br.edu.ctforum.moderation.core.ReportOutcome
+import br.edu.ctforum.moderation.core.ReportQueueService
+import br.edu.ctforum.moderation.core.ReportReason
+import br.edu.ctforum.moderation.core.ReportService
 import br.edu.ctforum.support.StorageIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestUser

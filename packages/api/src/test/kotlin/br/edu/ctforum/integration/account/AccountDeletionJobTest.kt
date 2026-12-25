@@ -2,11 +2,11 @@ package br.edu.ctforum.integration.account
 
 import br.edu.ctforum.account.core.AccountDeletionJob
 import br.edu.ctforum.attachment.core.AttachmentService
-import br.edu.ctforum.content.comment.internal.CommentVoteService
-import br.edu.ctforum.content.post.internal.PostVoteService
-import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.moderation.internal.ReportReason
-import br.edu.ctforum.moderation.internal.ReportService
+import br.edu.ctforum.content.comment.core.CommentVoteService
+import br.edu.ctforum.content.post.core.PostVoteService
+import br.edu.ctforum.moderation.core.ModerationService
+import br.edu.ctforum.moderation.core.ReportReason
+import br.edu.ctforum.moderation.core.ReportService
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestClockConfig

@@ -1,6 +1,6 @@
 package br.edu.ctforum.architecture
 
-import br.edu.ctforum.shared.events.DomainEventsImpl
+import br.edu.ctforum.shared.events.DomainEvents
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.context.ApplicationEventPublisher
 import kotlin.test.assertFailsWith
 
-/** Plan notificacao-mencao criterion 16 (AD-036): events leave a module only through [DomainEventsImpl]. */
+/** Plan notificacao-mencao criterion 16 (AD-036): events leave a module only through [DomainEvents]. */
 class EventPublisherArchitectureTest {
     private val classes = ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages("br.edu.ctforum")
 
@@ -23,7 +23,7 @@ class EventPublisherArchitectureTest {
 
     @Test
     fun `criterion 16 - only DomainEvents uses ApplicationEventPublisher`() {
-        noPublisherOutside(DomainEventsImpl::class.java).check(classes)
+        noPublisherOutside(DomainEvents::class.java).check(classes)
     }
 
     @Test

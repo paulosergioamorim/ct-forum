@@ -1,16 +1,16 @@
 package br.edu.ctforum.integration.moderation
 
-import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.category.internal.CategoryServiceImpl
-import br.edu.ctforum.content.comment.internal.CommentServiceImpl
-import br.edu.ctforum.content.post.internal.PostServiceImpl
-import br.edu.ctforum.moderation.internal.CaseStatus
-import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.moderation.internal.ReportCaseResponse
-import br.edu.ctforum.moderation.internal.ReportOutcome
-import br.edu.ctforum.moderation.internal.ReportQueueService
-import br.edu.ctforum.moderation.internal.ReportReason
-import br.edu.ctforum.moderation.internal.ReportService
+import br.edu.ctforum.content.category.core.CategoryService
+import br.edu.ctforum.content.comment.core.CommentService
+import br.edu.ctforum.content.core.ContentStatus
+import br.edu.ctforum.content.post.core.PostService
+import br.edu.ctforum.moderation.core.CaseStatus
+import br.edu.ctforum.moderation.core.ModerationService
+import br.edu.ctforum.moderation.core.ReportCaseResponse
+import br.edu.ctforum.moderation.core.ReportOutcome
+import br.edu.ctforum.moderation.core.ReportQueueService
+import br.edu.ctforum.moderation.core.ReportReason
+import br.edu.ctforum.moderation.core.ReportService
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.shared.error.ApiException
 import br.edu.ctforum.support.ContentFixture
@@ -36,13 +36,13 @@ import kotlin.test.assertTrue
 @Import(TestJwtConfig::class)
 class ReportQueueServiceResolutionTest {
     @Autowired
-    lateinit var categories: CategoryServiceImpl
+    lateinit var categories: CategoryService
 
     @Autowired
-    lateinit var posts: PostServiceImpl
+    lateinit var posts: PostService
 
     @Autowired
-    lateinit var comments: CommentServiceImpl
+    lateinit var comments: CommentService
 
     @Autowired
     lateinit var profiles: ProfileService
