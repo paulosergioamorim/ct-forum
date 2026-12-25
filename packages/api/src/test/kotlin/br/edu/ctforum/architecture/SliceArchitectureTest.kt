@@ -40,8 +40,7 @@ class SliceArchitectureTest {
 
     @Test
     fun `persistence uses no bean of core`() {
-        // Until S1b moves the first repository there is nothing in `persistence` to check.
-        persistenceUsesNoBeanOfCore(API).allowEmptyShould(true).check(api)
+        persistenceUsesNoBeanOfCore(API).check(api)
         assertBrokenOnlyBy(persistenceUsesNoBeanOfCore(FIXTURE), "PersistenceUsingInterface", "PersistenceUsingService")
     }
 
@@ -135,6 +134,7 @@ class SliceArchitectureTest {
             .doNotHaveSimpleName("ForumApiApplication")
             .and()
             .doNotHaveSimpleName("ForumApiApplicationKt")
+            .and(not(isIn(EVENTS_UNTIL_S2)))
             .should(ArchCondition.from(resideInAnyFolder(root, *FOLDERS.toTypedArray())))
 
     private fun sharedUsesNoSlice(root: String): ArchRule =
@@ -154,6 +154,8 @@ class SliceArchitectureTest {
         val packages = folders.flatMap { listOf("$root.*.$it", "$root.content.*.$it") }
         return JavaClass.Predicates.resideInAnyPackage(*packages.toTypedArray())
     }
+
+    private fun isIn(names: Set<String>) = describe<JavaClass>("are in $names") { it.name in names }
 
     /** An interface a bean implements is a bean as well. */
     private val springBean =
@@ -198,6 +200,9 @@ class SliceArchitectureTest {
          * The slices already in folders. The other rules need no list, because a slice that is not in folders breaks none
          * of them. S1c deletes the list, and the rule of the folders then covers every package but `shared`.
          */
-        val MIGRATED_SLICES = listOf("docs", "health", "security")
+        val MIGRATED_SLICES = listOf("account", "attachment", "course", "docs", "email", "health", "profile", "security")
+
+        /** Outside the folders because pending publications are stored by class name. S2 deletes the events and this set. */
+        val EVENTS_UNTIL_S2 = setOf("$API.account.AccountErased")
     }
 }

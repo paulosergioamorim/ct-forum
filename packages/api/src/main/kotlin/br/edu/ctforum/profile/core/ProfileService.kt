@@ -1,9 +1,8 @@
 package br.edu.ctforum.profile.core
 
-import br.edu.ctforum.course.CourseService
-import br.edu.ctforum.profile.internal.NicknameGenerator
-import br.edu.ctforum.profile.internal.UserProfile
-import br.edu.ctforum.profile.internal.UserProfileRepository
+import br.edu.ctforum.course.core.CourseService
+import br.edu.ctforum.profile.persistence.UserProfile
+import br.edu.ctforum.profile.persistence.UserProfileRepository
 import br.edu.ctforum.shared.error.ApiException
 import br.edu.ctforum.shared.markdown.Markdown
 import org.springframework.dao.DataIntegrityViolationException
@@ -107,7 +106,10 @@ class ProfileService(
 
     /** A profile that exists and is not the pseudonym of a deleted account; 404 `user_not_found` otherwise. */
     @Transactional(readOnly = true)
-    fun requireVisible(sub: UUID): UserProfile = repository.findById(sub).orElse(null)?.takeIf { !it.deleted } ?: throw userNotFound()
+    fun requireVisible(sub: UUID): VisibleProfileDto {
+        val profile = repository.findById(sub).orElse(null)?.takeIf { !it.deleted } ?: throw userNotFound()
+        return VisibleProfileDto(profile.sub, profile.nickname, profile.courseId, profile.about, profile.bio, profile.createdAt)
+    }
 
     private fun nicknameTaken() = ApiException(HttpStatus.CONFLICT, "nickname_taken", "That nickname is already in use.")
 

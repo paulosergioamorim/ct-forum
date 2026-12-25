@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.course
 
-import br.edu.ctforum.course.internal.CourseServiceImpl
+import br.edu.ctforum.course.core.CourseService
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.assertRefused
@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 @Import(TestJwtConfig::class)
 class CourseServiceTest {
     @Autowired
-    lateinit var courses: CourseServiceImpl
+    lateinit var courses: CourseService
 
     /** Letters only and unique, so tests do not collide on the case-insensitive name. */
     private fun unique(prefix: String) =

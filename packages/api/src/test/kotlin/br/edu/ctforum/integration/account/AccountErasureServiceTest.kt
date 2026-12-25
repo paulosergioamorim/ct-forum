@@ -1,12 +1,12 @@
 package br.edu.ctforum.integration.account
 
-import br.edu.ctforum.attachment.internal.AttachmentCleanup
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
+import br.edu.ctforum.attachment.core.AttachmentCleanup
+import br.edu.ctforum.attachment.core.AttachmentService
 import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.PostPublished
 import br.edu.ctforum.content.comment.internal.CommentVoteService
 import br.edu.ctforum.content.post.internal.PostVoteService
-import br.edu.ctforum.course.internal.CourseServiceImpl
+import br.edu.ctforum.course.core.CourseService
 import br.edu.ctforum.moderation.internal.ModerationService
 import br.edu.ctforum.moderation.internal.ReportOutcome
 import br.edu.ctforum.moderation.internal.ReportQueueService
@@ -49,13 +49,13 @@ class AccountErasureServiceTest : AccountErasureFixture() {
     lateinit var commentVotes: CommentVoteService
 
     @Autowired
-    lateinit var attachmentService: AttachmentServiceImpl
+    lateinit var attachmentService: AttachmentService
 
     @Autowired
     lateinit var cleanup: AttachmentCleanup
 
     @Autowired
-    lateinit var courses: CourseServiceImpl
+    lateinit var courses: CourseService
 
     @Autowired
     lateinit var reports: ReportService

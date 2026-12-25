@@ -1,8 +1,6 @@
 package br.edu.ctforum.account.core
 
-import br.edu.ctforum.account.internal.AccountDeletionRepository
-import br.edu.ctforum.account.internal.AccountPolicy
-import br.edu.ctforum.account.internal.DeletionResponse
+import br.edu.ctforum.account.persistence.AccountDeletionRepository
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.shared.error.ApiException
 import org.springframework.http.HttpStatus

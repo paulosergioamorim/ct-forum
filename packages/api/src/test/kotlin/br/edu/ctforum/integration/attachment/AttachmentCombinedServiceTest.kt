@@ -1,8 +1,8 @@
 package br.edu.ctforum.integration.attachment
 
-import br.edu.ctforum.attachment.internal.AttachmentCleanup
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
-import br.edu.ctforum.attachment.internal.ObjectStorage
+import br.edu.ctforum.attachment.client.ObjectStorage
+import br.edu.ctforum.attachment.core.AttachmentCleanup
+import br.edu.ctforum.attachment.core.AttachmentService
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.profile.core.ProfileService
@@ -27,7 +27,7 @@ private const val VIDEO_MAX = 104857600L
 @StorageIntegrationTest
 class AttachmentCombinedServiceTest {
     @Autowired
-    lateinit var attachments: AttachmentServiceImpl
+    lateinit var attachments: AttachmentService
 
     @Autowired
     lateinit var cleanup: AttachmentCleanup

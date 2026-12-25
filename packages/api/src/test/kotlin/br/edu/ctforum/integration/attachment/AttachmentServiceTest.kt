@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.attachment
 
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
+import br.edu.ctforum.attachment.core.AttachmentService
 import br.edu.ctforum.content.category.internal.CategoryServiceImpl
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.profile.core.ProfileService
@@ -27,7 +27,7 @@ import kotlin.test.assertEquals
 @StorageIntegrationTest
 class AttachmentServiceTest {
     @Autowired
-    lateinit var attachments: AttachmentServiceImpl
+    lateinit var attachments: AttachmentService
 
     @Autowired
     lateinit var posts: PostServiceImpl

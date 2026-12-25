@@ -1,6 +1,6 @@
 package br.edu.ctforum.account
 
-import br.edu.ctforum.account.internal.AccountPolicy
+import br.edu.ctforum.account.core.AccountPolicy
 import br.edu.ctforum.shared.error.ApiException
 import org.junit.jupiter.api.Test
 import java.time.Instant

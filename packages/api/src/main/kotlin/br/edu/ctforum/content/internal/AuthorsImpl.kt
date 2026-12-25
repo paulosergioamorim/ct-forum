@@ -1,6 +1,6 @@
 package br.edu.ctforum.content.internal
 
-import br.edu.ctforum.attachment.AttachmentService
+import br.edu.ctforum.attachment.core.AttachmentService
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.Authors
 import br.edu.ctforum.profile.core.ProfileService

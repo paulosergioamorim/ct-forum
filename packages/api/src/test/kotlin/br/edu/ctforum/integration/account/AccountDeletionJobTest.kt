@@ -1,7 +1,7 @@
 package br.edu.ctforum.integration.account
 
-import br.edu.ctforum.account.internal.AccountDeletionJob
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
+import br.edu.ctforum.account.core.AccountDeletionJob
+import br.edu.ctforum.attachment.core.AttachmentService
 import br.edu.ctforum.content.comment.internal.CommentVoteService
 import br.edu.ctforum.content.post.internal.PostVoteService
 import br.edu.ctforum.moderation.internal.ModerationService
@@ -45,7 +45,7 @@ class AccountDeletionJobTest : AccountErasureFixture() {
     lateinit var commentVotes: CommentVoteService
 
     @Autowired
-    lateinit var attachmentService: AttachmentServiceImpl
+    lateinit var attachmentService: AttachmentService
 
     @Autowired
     lateinit var reports: ReportService

@@ -1,6 +1,6 @@
 package br.edu.ctforum.support
 
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
+import br.edu.ctforum.attachment.core.AttachmentService
 import org.springframework.jdbc.core.JdbcTemplate
 import java.util.UUID
 import java.util.concurrent.CyclicBarrier
@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 
 /** Files made through the service and the storage, and a look at their rows. Not a bean, like [ContentFixture]. */
 class AttachmentFixture(
-    private val attachments: AttachmentServiceImpl,
+    private val attachments: AttachmentService,
     private val jdbc: JdbcTemplate,
 ) {
     /** A file whose upload was asked and nothing else. */

@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.profile
 
-import br.edu.ctforum.profile.internal.UserProfileRepository
+import br.edu.ctforum.profile.persistence.UserProfileRepository
 import br.edu.ctforum.support.IntegrationTest
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired

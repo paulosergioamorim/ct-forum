@@ -7,9 +7,9 @@ import br.edu.ctforum.content.ContentStatus
 import br.edu.ctforum.content.ContentTargetDto
 import br.edu.ctforum.content.comment.CommentService
 import br.edu.ctforum.content.post.PostService
-import br.edu.ctforum.email.EmailMessage
-import br.edu.ctforum.email.EmailSender
-import br.edu.ctforum.email.EmailType
+import br.edu.ctforum.email.core.EmailMessage
+import br.edu.ctforum.email.core.EmailSender
+import br.edu.ctforum.email.core.EmailType
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.shared.error.ApiException
 import br.edu.ctforum.shared.markdown.Markdown

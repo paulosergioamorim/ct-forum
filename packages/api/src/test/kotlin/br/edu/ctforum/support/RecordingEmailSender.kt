@@ -1,9 +1,9 @@
 package br.edu.ctforum.support
 
-import br.edu.ctforum.email.EmailMessage
-import br.edu.ctforum.email.EmailOutcome
-import br.edu.ctforum.email.EmailSender
-import br.edu.ctforum.email.EmailType
+import br.edu.ctforum.email.core.EmailMessage
+import br.edu.ctforum.email.core.EmailOutcome
+import br.edu.ctforum.email.core.EmailSender
+import br.edu.ctforum.email.core.EmailType
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary

@@ -7,7 +7,7 @@ import br.edu.ctforum.content.post.internal.FeedPeriod
 import br.edu.ctforum.content.post.internal.FeedSort
 import br.edu.ctforum.content.post.internal.PostServiceImpl
 import br.edu.ctforum.content.post.internal.PostVoteService
-import br.edu.ctforum.course.internal.CourseServiceImpl
+import br.edu.ctforum.course.core.CourseService
 import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
@@ -41,7 +41,7 @@ class CategoryServiceCourseTest {
     private val content by lazy { ContentFixture(categories, posts, profiles) }
 
     @Autowired
-    lateinit var courses: CourseServiceImpl
+    lateinit var courses: CourseService
 
     @Autowired
     lateinit var comments: CommentServiceImpl

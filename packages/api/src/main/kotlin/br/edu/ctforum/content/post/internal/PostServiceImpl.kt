@@ -1,7 +1,7 @@
 package br.edu.ctforum.content.post.internal
 
-import br.edu.ctforum.attachment.AttachmentDto
-import br.edu.ctforum.attachment.AttachmentService
+import br.edu.ctforum.attachment.core.AttachmentDto
+import br.edu.ctforum.attachment.core.AttachmentService
 import br.edu.ctforum.content.AuthorResponse
 import br.edu.ctforum.content.Authors
 import br.edu.ctforum.content.ContentPolicy

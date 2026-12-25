@@ -1,8 +1,8 @@
 package br.edu.ctforum.integration.email
 
-import br.edu.ctforum.account.internal.ExportService
-import br.edu.ctforum.account.internal.IdentityResponse
-import br.edu.ctforum.email.internal.EmailPreferenceService
+import br.edu.ctforum.account.core.ExportService
+import br.edu.ctforum.account.core.IdentityResponse
+import br.edu.ctforum.email.core.EmailPreferenceService
 import br.edu.ctforum.integration.account.AccountErasureFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestClockConfig

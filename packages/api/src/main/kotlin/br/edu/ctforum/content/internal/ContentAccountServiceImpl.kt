@@ -1,6 +1,6 @@
 package br.edu.ctforum.content.internal
 
-import br.edu.ctforum.attachment.AttachmentService
+import br.edu.ctforum.attachment.core.AttachmentService
 import br.edu.ctforum.content.ContentAccountService
 import br.edu.ctforum.content.ContentExportDto
 import br.edu.ctforum.content.ErasedRemovalsDto

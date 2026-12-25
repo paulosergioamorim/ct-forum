@@ -1,6 +1,6 @@
 package br.edu.ctforum.account
 
-import br.edu.ctforum.account.internal.DeletionEmailPolicy
+import br.edu.ctforum.account.core.DeletionEmailPolicy
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

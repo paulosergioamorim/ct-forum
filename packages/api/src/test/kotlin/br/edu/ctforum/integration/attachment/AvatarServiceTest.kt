@@ -1,9 +1,8 @@
 package br.edu.ctforum.integration.attachment
 
-import br.edu.ctforum.attachment.AttachmentService
-import br.edu.ctforum.attachment.internal.AttachmentCleanup
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
-import br.edu.ctforum.attachment.internal.UploadResponse
+import br.edu.ctforum.attachment.core.AttachmentCleanup
+import br.edu.ctforum.attachment.core.AttachmentService
+import br.edu.ctforum.attachment.core.UploadResponse
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.MovableClock
 import br.edu.ctforum.support.SampleFiles
@@ -26,10 +25,7 @@ import kotlin.test.assertTrue
 @StorageIntegrationTest
 class AvatarServiceTest {
     @Autowired
-    lateinit var attachments: AttachmentServiceImpl
-
-    @Autowired
-    lateinit var contract: AttachmentService
+    lateinit var attachments: AttachmentService
 
     @Autowired
     lateinit var cleanup: AttachmentCleanup
@@ -128,7 +124,7 @@ class AvatarServiceTest {
         attachments.removeAvatar(owner)
         assertEquals("DISCARDED", files.statusOf(avatar.id))
         assertTrue(inUse(owner).isEmpty())
-        assertTrue(contract.avatarUrls(listOf(owner)).isEmpty())
+        assertTrue(attachments.avatarUrls(listOf(owner)).isEmpty())
     }
 
     @Test
@@ -145,7 +141,7 @@ class AvatarServiceTest {
         val without = owner()
         upload(with)
         attachments.confirmAvatar(with)
-        val urls = contract.avatarUrls(listOf(with, without))
+        val urls = attachments.avatarUrls(listOf(with, without))
         assertEquals(setOf(with), urls.keys)
         assertEquals(200, Uploads.get(urls.getValue(with)).statusCode())
     }
@@ -155,7 +151,7 @@ class AvatarServiceTest {
         val owner = owner()
         val avatar = upload(owner)
         attachments.confirmAvatar(owner)
-        val exported = contract.exportOf(owner).single()
+        val exported = attachments.exportOf(owner).single()
         assertEquals(avatar.id, exported.id)
         assertNotNull(exported.url)
         val pseudonym = UUID.randomUUID()
@@ -164,7 +160,7 @@ class AvatarServiceTest {
             pseudonym,
             "p" + pseudonym.toString().take(8),
         )
-        TransactionTemplate(transactions).executeWithoutResult { contract.erase(owner, pseudonym) }
+        TransactionTemplate(transactions).executeWithoutResult { attachments.erase(owner, pseudonym) }
         assertEquals("DISCARDED", files.statusOf(avatar.id))
     }
 

@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.notification
 
-import br.edu.ctforum.course.internal.CourseServiceImpl
+import br.edu.ctforum.course.core.CourseService
 import br.edu.ctforum.shared.events.FailedEventResubmission
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture
@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
 @Import(TestJwtConfig::class)
 class NotificationListenerMentionTest : ServiceNotificationFixture() {
     @Autowired
-    lateinit var courses: CourseServiceImpl
+    lateinit var courses: CourseService
 
     @Autowired
     lateinit var resubmission: FailedEventResubmission

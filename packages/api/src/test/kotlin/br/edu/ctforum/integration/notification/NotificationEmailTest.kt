@@ -1,7 +1,7 @@
 package br.edu.ctforum.integration.notification
 
-import br.edu.ctforum.email.EmailOutcome
-import br.edu.ctforum.email.EmailType
+import br.edu.ctforum.email.core.EmailOutcome
+import br.edu.ctforum.email.core.EmailType
 import br.edu.ctforum.notification.internal.NotificationSource
 import br.edu.ctforum.notification.internal.NotificationType
 import br.edu.ctforum.notification.internal.Recipient

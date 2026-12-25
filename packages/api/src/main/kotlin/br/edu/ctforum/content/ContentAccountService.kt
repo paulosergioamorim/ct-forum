@@ -1,6 +1,6 @@
 package br.edu.ctforum.content
 
-import br.edu.ctforum.attachment.AttachmentExportDto
+import br.edu.ctforum.attachment.core.AttachmentExportDto
 import java.time.Instant
 import java.util.UUID
 

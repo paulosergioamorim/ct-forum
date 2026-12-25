@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.notification
 
-import br.edu.ctforum.email.EmailType
+import br.edu.ctforum.email.core.EmailType
 import br.edu.ctforum.notification.NotificationAccountService
 import br.edu.ctforum.notification.internal.ModerationKind
 import br.edu.ctforum.notification.internal.NotificationService
@@ -306,7 +306,7 @@ class NotificationModerationTest : NotificationFixture() {
 
     @Test
     fun `S3 criterion 3 - a user who switched the type off still has the notice listed`() {
-        sender.outcome = br.edu.ctforum.email.EmailOutcome.SKIPPED_OPTED_OUT
+        sender.outcome = br.edu.ctforum.email.core.EmailOutcome.SKIPPED_OPTED_OUT
         val target = user()
         ban(target)
 

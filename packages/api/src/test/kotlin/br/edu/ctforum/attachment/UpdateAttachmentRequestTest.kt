@@ -1,6 +1,6 @@
 package br.edu.ctforum.attachment
 
-import br.edu.ctforum.attachment.internal.UpdateAttachmentRequest
+import br.edu.ctforum.attachment.http.UpdateAttachmentRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.attachment
 
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
+import br.edu.ctforum.attachment.core.AttachmentService
 import br.edu.ctforum.support.StorageIntegrationTest
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 @StorageIntegrationTest
 class AttachmentAltTextServiceTest {
     @Autowired
-    lateinit var attachments: AttachmentServiceImpl
+    lateinit var attachments: AttachmentService
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

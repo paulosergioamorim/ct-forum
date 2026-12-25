@@ -1,6 +1,6 @@
 package br.edu.ctforum.notification.internal
 
-import br.edu.ctforum.email.EmailMessage
+import br.edu.ctforum.email.core.EmailMessage
 import org.springframework.web.util.HtmlUtils
 import java.util.UUID
 
