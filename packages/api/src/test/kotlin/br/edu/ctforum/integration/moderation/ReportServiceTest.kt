@@ -1,13 +1,13 @@
 package br.edu.ctforum.integration.moderation
 
-import br.edu.ctforum.content.category.internal.CategoryServiceImpl
-import br.edu.ctforum.content.comment.internal.CommentServiceImpl
-import br.edu.ctforum.content.post.internal.PostServiceImpl
-import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.moderation.internal.ReportReason
-import br.edu.ctforum.moderation.internal.ReportService
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.content.category.core.CategoryService
+import br.edu.ctforum.content.comment.core.CommentService
+import br.edu.ctforum.content.post.core.PostService
+import br.edu.ctforum.moderation.core.ModerationService
+import br.edu.ctforum.moderation.core.ReportReason
+import br.edu.ctforum.moderation.core.ReportService
+import br.edu.ctforum.profile.core.ProfileService
+import br.edu.ctforum.shared.error.ApiException
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -27,16 +27,16 @@ import kotlin.test.assertEquals
 @Import(TestJwtConfig::class)
 class ReportServiceTest {
     @Autowired
-    lateinit var categories: CategoryServiceImpl
+    lateinit var categories: CategoryService
 
     @Autowired
-    lateinit var posts: PostServiceImpl
+    lateinit var posts: PostService
 
     @Autowired
-    lateinit var comments: CommentServiceImpl
+    lateinit var comments: CommentService
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

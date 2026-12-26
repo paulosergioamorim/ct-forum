@@ -1,8 +1,8 @@
 package br.edu.ctforum.profile
 
-import br.edu.ctforum.profile.UserProfileDto
-import br.edu.ctforum.profile.internal.ProfilePolicy
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.profile.core.ProfilePolicy
+import br.edu.ctforum.profile.core.UserProfileDto
+import br.edu.ctforum.shared.error.ApiException
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals

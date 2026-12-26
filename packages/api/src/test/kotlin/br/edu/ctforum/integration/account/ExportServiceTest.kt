@@ -1,18 +1,18 @@
 package br.edu.ctforum.integration.account
 
-import br.edu.ctforum.account.internal.AccountExportResponse
-import br.edu.ctforum.account.internal.ExportService
-import br.edu.ctforum.account.internal.IdentityResponse
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
-import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.comment.internal.CommentVoteService
-import br.edu.ctforum.content.post.internal.PostVoteService
-import br.edu.ctforum.course.internal.CourseServiceImpl
-import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.moderation.internal.ReportOutcome
-import br.edu.ctforum.moderation.internal.ReportQueueService
-import br.edu.ctforum.moderation.internal.ReportReason
-import br.edu.ctforum.moderation.internal.ReportService
+import br.edu.ctforum.account.core.AccountExportResponse
+import br.edu.ctforum.account.core.ExportService
+import br.edu.ctforum.account.core.IdentityResponse
+import br.edu.ctforum.attachment.core.AttachmentService
+import br.edu.ctforum.content.comment.core.CommentVoteService
+import br.edu.ctforum.content.core.ContentStatus
+import br.edu.ctforum.content.post.core.PostVoteService
+import br.edu.ctforum.course.core.CourseService
+import br.edu.ctforum.moderation.core.ModerationService
+import br.edu.ctforum.moderation.core.ReportOutcome
+import br.edu.ctforum.moderation.core.ReportQueueService
+import br.edu.ctforum.moderation.core.ReportReason
+import br.edu.ctforum.moderation.core.ReportService
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.ServiceNotificationFixture
@@ -43,10 +43,10 @@ class ExportServiceTest : ServiceNotificationFixture() {
     lateinit var commentVotes: CommentVoteService
 
     @Autowired
-    lateinit var attachmentService: AttachmentServiceImpl
+    lateinit var attachmentService: AttachmentService
 
     @Autowired
-    lateinit var courses: CourseServiceImpl
+    lateinit var courses: CourseService
 
     @Autowired
     lateinit var reports: ReportService
@@ -123,7 +123,6 @@ class ExportServiceTest : ServiceNotificationFixture() {
             // What happens to someone else is not Ana's.
             moderation.removePost(moderator.sub, mentionOfAna, "motivo alheio")
             moderation.ban(moderator.sub, reporter.sub, "banimento alheio")
-            settle()
         }
     }
 
@@ -292,7 +291,7 @@ class ExportServiceTest : ServiceNotificationFixture() {
             moderation.removePost(moderator.sub, removedPost, "motivo")
             moderation.removeComment(moderator.sub, removedComment, "motivo")
         }
-        settle()
+        sendEmails()
         return writer
     }
 

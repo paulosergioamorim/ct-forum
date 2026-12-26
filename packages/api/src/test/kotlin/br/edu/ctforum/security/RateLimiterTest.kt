@@ -1,10 +1,10 @@
 package br.edu.ctforum.security
 
-import br.edu.ctforum.security.RateLimitAction
-import br.edu.ctforum.security.internal.RateDecision
-import br.edu.ctforum.security.internal.RateLimitProperties
-import br.edu.ctforum.security.internal.RateLimitRoutesImpl
-import br.edu.ctforum.security.internal.RateLimiter
+import br.edu.ctforum.security.core.RateDecision
+import br.edu.ctforum.security.core.RateLimitAction
+import br.edu.ctforum.security.core.RateLimitProperties
+import br.edu.ctforum.security.core.RateLimitRoutes
+import br.edu.ctforum.security.core.RateLimiter
 import br.edu.ctforum.support.MovableClock
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -17,7 +17,7 @@ import kotlin.test.assertTrue
 class RateLimiterTest {
     private val clock = MovableClock()
     private val user = UUID.randomUUID()
-    private val routes = RateLimitRoutesImpl()
+    private val routes = RateLimitRoutes()
 
     private fun limiter(properties: RateLimitProperties = RateLimitProperties()) = RateLimiter(properties, clock)
 

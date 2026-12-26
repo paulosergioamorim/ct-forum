@@ -1,11 +1,11 @@
 package br.edu.ctforum.integration.account
 
-import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.moderation.internal.RemovalEvidenceExpiry
-import br.edu.ctforum.moderation.internal.ReportOutcome
-import br.edu.ctforum.moderation.internal.ReportQueueService
-import br.edu.ctforum.moderation.internal.ReportReason
-import br.edu.ctforum.moderation.internal.ReportService
+import br.edu.ctforum.moderation.core.ModerationService
+import br.edu.ctforum.moderation.core.RemovalEvidenceExpiry
+import br.edu.ctforum.moderation.core.ReportOutcome
+import br.edu.ctforum.moderation.core.ReportQueueService
+import br.edu.ctforum.moderation.core.ReportReason
+import br.edu.ctforum.moderation.core.ReportService
 import br.edu.ctforum.support.StorageIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestUser
@@ -134,7 +134,6 @@ class AccountRemovedTextServiceTest : AccountErasureFixture() {
         val erasing = user()
         val removed = removedBothWays(keeping) + removedBothWays(erasing)
         val at = clock.instant()
-        settle()
         ask(keeping, eraseContent = false)
         ask(erasing, eraseContent = true)
         comeDue()
@@ -162,7 +161,6 @@ class AccountRemovedTextServiceTest : AccountErasureFixture() {
         val old = removedBothWays(keeping) + removedBothWays(erasing)
         clock.advance(Duration.ofDays(84))
         val recent = listOf(write(keeping).also(::removeDirectly), write(erasing).also(::removeByReport))
-        settle()
         ask(keeping, eraseContent = false)
         ask(erasing, eraseContent = true)
         comeDue()
@@ -187,7 +185,6 @@ class AccountRemovedTextServiceTest : AccountErasureFixture() {
         removeDirectly(direct)
         removeByReport(reported)
         val at = clock.instant()
-        settle()
 
         advanceTo(at.plus(Duration.ofDays(89)))
         evidence.run()

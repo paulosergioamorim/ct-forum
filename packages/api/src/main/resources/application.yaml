@@ -1,10 +1,18 @@
 spring:
   application:
     name: forum-api
+  # The `/error` page asks for a token, so it turned the 405 or 400 of a request refused early into 401. Without it
+  # TomcatErrorConfig answers.
+  autoconfigure:
+    exclude: org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration
   # Error messages are English whatever the `Accept-Language`, like every other `detail` of the API (AD-044).
   web:
     locale: en
     locale-resolver: fixed
+  # No route takes a form. Left on, a multipart body Tomcat cannot read is a 500 on every route.
+  servlet:
+    multipart:
+      enabled: false
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/forum}
     username: ${DB_USERNAME:forum}
@@ -26,16 +34,15 @@ spring:
     # One refused address does not stop the others of the same message (the send still throws).
     properties:
       mail.smtp.sendpartial: true
+      # Milliseconds, to connect and to read; without them a server that does not answer holds the send for ever.
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
 
-  modulith:
-    events:
-      # A consumed publication is deleted: the table holds only what is pending or failed (AD-035).
-      completion-mode: delete
-      # A publication left half-way for this long (a crash, a restart) becomes FAILED and is sent again.
-      staleness:
-        published: PT5M
-        processing: PT5M
-        resubmitted: PT5M
+  # The default is one thread for every job. The email job waits for SMTP and Keycloak on one, the others run on the other.
+  task:
+    scheduling:
+      pool:
+        size: 2
 
 # The API docs are off unless FORUM_DOCS_ENABLED is true (bootRun and the tests set it): AD-066.
 scalar:

@@ -1,8 +1,8 @@
 package br.edu.ctforum.integration.content.category
 
-import br.edu.ctforum.content.category.internal.CategoryServiceImpl
-import br.edu.ctforum.content.post.internal.PostServiceImpl
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.content.category.core.CategoryService
+import br.edu.ctforum.content.post.core.PostService
+import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -19,13 +19,13 @@ import kotlin.test.assertEquals
 @Import(TestJwtConfig::class)
 class CategoryServiceTest {
     @Autowired
-    lateinit var categories: CategoryServiceImpl
+    lateinit var categories: CategoryService
 
     @Autowired
-    lateinit var posts: PostServiceImpl
+    lateinit var posts: PostService
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var jdbc: JdbcTemplate

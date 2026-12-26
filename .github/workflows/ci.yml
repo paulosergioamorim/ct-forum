@@ -18,8 +18,10 @@ jobs:
           distribution: temurin
           java-version: "26"
       - uses: gradle/actions/setup-gradle@v4
-      # Compiles, runs tests (Testcontainers: Postgres and Keycloak), ktlintCheck and the OpenAPI contract check.
+      # Compiles, runs tests (Testcontainers) and ktlintCheck, and writes openapi.json from the present code.
       - run: ./gradlew build --console=plain
+      # The web client is generated from the committed file: a stale one fails here.
+      - run: git diff --exit-code -- openapi.json
 
   web:
     runs-on: ubuntu-latest

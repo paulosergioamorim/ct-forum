@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.account
 
-import br.edu.ctforum.account.internal.AccountDeletionJob
+import br.edu.ctforum.account.core.AccountDeletionJob
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
 import br.edu.ctforum.support.TestTokens

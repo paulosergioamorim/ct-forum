@@ -1,14 +1,13 @@
 package br.edu.ctforum.shared.markdown
 
-import br.edu.ctforum.shared.ApiException
-import br.edu.ctforum.shared.internal.MarkdownImpl
+import br.edu.ctforum.shared.error.ApiException
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /** Plan markdown S2, criteria 7-9: what a body may not have, and what only looks like it. */
 class MarkdownAcceptTest {
-    private val markdown = MarkdownImpl()
+    private val markdown = Markdown()
 
     private fun assertRefused(
         code: String,

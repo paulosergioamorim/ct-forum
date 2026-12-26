@@ -94,3 +94,8 @@ class StorageTestConfig {
 @AutoConfigureMockMvc
 @Import(PostgresTestConfig::class, StorageTestConfig::class, TestClockConfig::class, RecordingEmailConfig::class)
 annotation class StorageIntegrationTest
+
+/** The whole application on a real port, with Postgres and the object storage, for what only a real server answers. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = ["forum.docs.enabled=true"])
+@Import(PostgresTestConfig::class, StorageTestConfig::class, RecordingEmailConfig::class, TestJwtConfig::class)
+annotation class ServerIntegrationTest

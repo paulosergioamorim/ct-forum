@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import tools.jackson.databind.JsonNode
@@ -123,6 +124,26 @@ class ValidationProblemTest {
         val inList = send("categories", """{"name":"Geral","slug":"geral","allowedCourseIds":["abc"]}""").problem()
         assertEquals(listOf("allowedCourseIds[0]" to "invalid value"), inList.errors())
         for (problem in listOf(me, inList)) assertFalse("br.edu" in problem.toString() || "java." in problem.toString())
+    }
+
+    @Test
+    fun `a value of another type is refused, not converted`() {
+        assertEquals(listOf("name" to "invalid value"), send("courses", """{"name":false}""").problem().errors())
+        assertEquals(listOf("name" to "invalid value"), send("courses", """{"name":123}""").problem().errors())
+        val emptyId = send("categories", """{"name":"Geral","slug":"geral","allowedCourseIds":[""]}""").problem()
+        assertEquals(listOf("allowedCourseIds[0]" to "invalid value"), emptyId.errors())
+        for (size in listOf("1.5", "\"1\"", "true")) {
+            val avatar = send("me/avatar", """{"contentType":"image/png","size":$size}""").problem()
+            assertEquals(listOf("size" to "invalid value"), avatar.errors(), size)
+        }
+        val report = send("posts/${UUID.randomUUID()}/reports", """{"reason":0}""").problem()
+        assertEquals(listOf("reason" to "invalid value"), report.errors())
+    }
+
+    @Test
+    fun `a text with the character U+0000, which Postgres cannot store, is refused`() {
+        assertEquals(listOf("name" to "invalid value"), send("courses", """{"name":"Direito\u0000"}""").problem().errors())
+        mvc.get("/api/v1/posts/search?q={q}", "aula\u0000") { header("Authorization", admin) }.problem()
     }
 
     @Test

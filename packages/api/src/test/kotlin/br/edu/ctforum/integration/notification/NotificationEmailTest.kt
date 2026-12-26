@@ -1,18 +1,14 @@
 package br.edu.ctforum.integration.notification
 
-import br.edu.ctforum.email.EmailOutcome
-import br.edu.ctforum.email.EmailType
-import br.edu.ctforum.notification.internal.NotificationSource
-import br.edu.ctforum.notification.internal.NotificationType
-import br.edu.ctforum.notification.internal.Recipient
-import br.edu.ctforum.notification.internal.SourceType
+import br.edu.ctforum.email.core.EmailOutcome
+import br.edu.ctforum.email.core.EmailType
+import br.edu.ctforum.notification.core.NotificationType
+import br.edu.ctforum.notification.core.Recipient
 import br.edu.ctforum.support.IntegrationTest
-import br.edu.ctforum.support.RecordingEmailSender
 import br.edu.ctforum.support.ServiceNotificationFixture
+import br.edu.ctforum.support.TestUser
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
-import java.time.Instant
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -20,14 +16,8 @@ import kotlin.test.assertTrue
 /** Plan email-notifications S1, criteria 1-6 and 8 (7 is in `NotificationEmailPolicyTest`). */
 @IntegrationTest
 class NotificationEmailTest : ServiceNotificationFixture() {
-    @Autowired
-    lateinit var sender: RecordingEmailSender
-
     @BeforeEach
-    fun clean() {
-        settle()
-        sender.reset()
-    }
+    fun clean() = discardEmails()
 
     @Test
     fun `criterion 1 - a reply to a post emails its author once, with 200 characters of the comment`() {
@@ -35,7 +25,7 @@ class NotificationEmailTest : ServiceNotificationFixture() {
         val other = user()
         val postId = publish(author)
         comment(postId, other, "x".repeat(300))
-        settle()
+        sendEmails()
 
         val email = sender.sent.single()
         assertEquals(author.sub, email.sub)
@@ -52,10 +42,9 @@ class NotificationEmailTest : ServiceNotificationFixture() {
         val bia = user()
         val postId = publish(postAuthor)
         val parent = comment(postId, first)
-        settle()
-        sender.reset()
+        discardEmails()
         comment(postId, bia, "resposta", parentId = parent)
-        settle()
+        sendEmails()
 
         val email = sender.sent.single()
         assertEquals(first.sub, email.sub)
@@ -69,7 +58,7 @@ class NotificationEmailTest : ServiceNotificationFixture() {
         val postId = publish(author)
         val ana = user()
         comment(postId, ana, "oi @${mentioned.nickname}")
-        settle()
+        sendEmails()
 
         val email = sender.sent.single { it.sub == mentioned.sub }
         assertEquals(EmailType.MENTION, email.type)
@@ -83,26 +72,24 @@ class NotificationEmailTest : ServiceNotificationFixture() {
         val second = user()
         val postId = publish(author)
         val commentId = comment(postId, user(), "oi @${first.nickname}")
-        settle()
-        sender.reset()
+        discardEmails()
 
         change("comments", commentId, author = userOf(commentId), "body" to "oi @${first.nickname} e @${second.nickname}")
-        settle()
+        sendEmails()
 
         assertEquals(listOf(second.sub), sender.sent.map { it.sub })
     }
 
     @Test
-    fun `criterion 3 - the same comment delivered twice emails once`() {
+    fun `criterion 3 - the same comment recorded again emails nobody`() {
         val author = user()
         val other = user()
         val postId = publish(author)
         val commentId = comment(postId, other, "oi")
-        settle()
-        sender.reset()
-        val source = NotificationSource(other.sub, SourceType.COMMENT, UUID.fromString(commentId), UUID.fromString(postId), Instant.now())
-        notificationService.record(listOf(Recipient(author.sub, NotificationType.REPLY)), source)
-        notificationService.record(listOf(Recipient(author.sub, NotificationType.REPLY)), source)
+        discardEmails()
+        val source = commentSource(other.sub, UUID.fromString(commentId), UUID.fromString(postId))
+        repeat(2) { record(listOf(Recipient(author.sub, NotificationType.REPLY)), source) }
+        sendEmails()
 
         assertTrue(sender.sent.isEmpty())
         assertEquals(1, count("SELECT count(*) FROM notification WHERE recipient_sub = ?", author.sub))
@@ -113,7 +100,7 @@ class NotificationEmailTest : ServiceNotificationFixture() {
         val author = user()
         val postId = publish(author)
         comment(postId, user(), "**negrito** `<script>alert(1)</script>` [site](http://exemplo.com/x)")
-        settle()
+        sendEmails()
 
         val message = sender.sent.single().message
         assertTrue("negrito" in message.html && "<script>" !in message.html && "**" !in message.html)
@@ -127,55 +114,50 @@ class NotificationEmailTest : ServiceNotificationFixture() {
         val author = user()
         val postId = publish(author)
         comment(postId, user(), "oi")
+        sendEmails()
 
         assertEquals(1, inbox(author).size)
         assertEquals(1, sender.sent.size)
     }
 
     @Test
-    fun `criterion 5 - content removed before the email is built sends no email and keeps the notification`() {
+    fun `an email already stored leaves even if the content is deleted before it`() {
         val author = user()
         val other = user()
         val postId = publish(author)
+        // The scheduled job may run before the deletion: the email is still stored then, only postponed.
+        sender.failure = IllegalStateException("smtp down")
         val commentId = comment(postId, other, "oi")
-        settle()
-        jdbc.update("DELETE FROM notification WHERE source_id = ?", UUID.fromString(commentId))
         delete("comments", commentId, other)
-        sender.reset()
+        sender.failure = null
+        makeDue()
+        sendEmails()
 
-        val source = NotificationSource(other.sub, SourceType.COMMENT, UUID.fromString(commentId), UUID.fromString(postId), Instant.now())
-        notificationService.record(listOf(Recipient(author.sub, NotificationType.REPLY)), source)
-
-        assertTrue(sender.sent.isEmpty())
-        assertEquals(1, count("SELECT count(*) FROM notification WHERE recipient_sub = ?", author.sub))
+        assertEquals(listOf(author.sub), sender.sent.map { it.sub })
     }
 
     @Test
-    fun `criterion 6 - a send that throws rolls the row back and the retry emails once`() {
+    fun `criterion 6 - a send that throws keeps the notification, and the retry emails once`() {
         val author = user()
         val postId = publish(author)
         sender.failure = IllegalStateException("smtp down")
         comment(postId, user(), "oi")
-        await("the first attempt to fail") { sender.failure != null && publications() > 0 }
-        Thread.sleep(300)
-        assertEquals(0, count("SELECT count(*) FROM notification WHERE recipient_sub = ?", author.sub))
+        sendEmails()
+        assertEquals(1, inbox(author).size)
+        assertTrue(sender.sent.isEmpty())
 
         sender.failure = null
-        resubmit()
-        settle()
+        makeDue()
+        sendEmails()
 
-        assertEquals(1, count("SELECT count(*) FROM notification WHERE recipient_sub = ?", author.sub))
+        assertEquals(1, inbox(author).size)
         assertEquals(listOf(author.sub), sender.sent.map { it.sub })
     }
 
-    private fun userOf(commentId: String): br.edu.ctforum.support.TestUser {
+    private fun makeDue() = jdbc.update("UPDATE email_outbox SET next_attempt_at = created_at")
+
+    private fun userOf(commentId: String): TestUser {
         val sub = jdbc.queryForObject("SELECT author_sub FROM comment WHERE id = ?", UUID::class.java, UUID.fromString(commentId))
-        return br.edu.ctforum.support
-            .TestUser(requireNotNull(sub), "", "")
+        return TestUser(requireNotNull(sub), "", "")
     }
-
-    @Autowired
-    lateinit var incomplete: org.springframework.modulith.events.IncompleteEventPublications
-
-    private fun resubmit() = incomplete.resubmitIncompletePublications { true }
 }

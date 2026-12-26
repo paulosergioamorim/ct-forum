@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
     kotlin("jvm") version "2.4.21"
     kotlin("plugin.spring") version "2.4.21"
@@ -22,7 +24,6 @@ repositories {
 
 dependencyManagement {
     imports {
-        mavenBom("org.springframework.modulith:spring-modulith-bom:2.2.0")
         mavenBom("software.amazon.awssdk:bom:2.60.0")
     }
 }
@@ -40,7 +41,6 @@ dependencies {
     developmentOnly("org.springframework.boot:spring-boot-devtools")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-scalar:3.2.1")
     implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
-    implementation("org.springframework.modulith:spring-modulith-starter-jdbc")
     implementation("software.amazon.awssdk:s3")
     implementation("org.commonmark:commonmark:0.33.0")
     implementation("org.commonmark:commonmark-ext-gfm-tables:0.33.0")
@@ -48,8 +48,7 @@ dependencies {
     implementation("org.commonmark:commonmark-ext-autolink:0.33.0")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
-    testImplementation("org.springframework.modulith:spring-modulith-core")
-    testImplementation("org.springframework.modulith:spring-modulith-events-core")
+    testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
@@ -72,29 +71,10 @@ tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    systemProperty(
-        "openapi.file",
-        layout.projectDirectory
-            .file("openapi.json")
-            .asFile.absolutePath,
-    )
-}
-
-// Regenerates openapi.json from the running application context (see OpenApiContractTest).
-tasks.register<Test>("updateOpenApi") {
-    description = "Regenerates packages/api/openapi.json"
-    group = "documentation"
-    testClassesDirs = sourceSets["test"].output.classesDirs
-    classpath = sourceSets["test"].runtimeClasspath
-    useJUnitPlatform()
-    filter { includeTestsMatching("br.edu.ctforum.integration.web.OpenApiContractTest") }
-    systemProperty("openapi.update", "true")
-    systemProperty(
-        "openapi.file",
-        layout.projectDirectory
-            .file("openapi.json")
-            .asFile.absolutePath,
-    )
+    // Without the message of a failure the console says only which test failed.
+    testLogging { exceptionFormat = TestExceptionFormat.FULL }
+    // ApiContractTest writes it: a file changed by hand makes the tests run again and write it anew.
+    outputs.file("openapi.json")
 }
 
 ktlint {

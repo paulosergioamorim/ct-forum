@@ -1,18 +1,18 @@
 package br.edu.ctforum.integration.account
 
-import br.edu.ctforum.attachment.internal.AttachmentCleanup
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
-import br.edu.ctforum.content.ContentStatus
-import br.edu.ctforum.content.PostPublished
-import br.edu.ctforum.content.comment.internal.CommentVoteService
-import br.edu.ctforum.content.post.internal.PostVoteService
-import br.edu.ctforum.course.internal.CourseServiceImpl
-import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.moderation.internal.ReportOutcome
-import br.edu.ctforum.moderation.internal.ReportQueueService
-import br.edu.ctforum.moderation.internal.ReportReason
-import br.edu.ctforum.moderation.internal.ReportService
-import br.edu.ctforum.shared.DomainEvents
+import br.edu.ctforum.attachment.core.AttachmentCleanup
+import br.edu.ctforum.attachment.core.AttachmentService
+import br.edu.ctforum.content.comment.core.CommentVoteService
+import br.edu.ctforum.content.core.ContentStatus
+import br.edu.ctforum.content.post.core.PostVoteService
+import br.edu.ctforum.course.core.CourseService
+import br.edu.ctforum.moderation.core.ModerationService
+import br.edu.ctforum.moderation.core.ReportOutcome
+import br.edu.ctforum.moderation.core.ReportQueueService
+import br.edu.ctforum.moderation.core.ReportReason
+import br.edu.ctforum.moderation.core.ReportService
+import br.edu.ctforum.notification.core.NotificationType
+import br.edu.ctforum.notification.core.Recipient
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.StorageIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -49,13 +49,13 @@ class AccountErasureServiceTest : AccountErasureFixture() {
     lateinit var commentVotes: CommentVoteService
 
     @Autowired
-    lateinit var attachmentService: AttachmentServiceImpl
+    lateinit var attachmentService: AttachmentService
 
     @Autowired
     lateinit var cleanup: AttachmentCleanup
 
     @Autowired
-    lateinit var courses: CourseServiceImpl
+    lateinit var courses: CourseService
 
     @Autowired
     lateinit var reports: ReportService
@@ -65,9 +65,6 @@ class AccountErasureServiceTest : AccountErasureFixture() {
 
     @Autowired
     lateinit var moderation: ModerationService
-
-    @Autowired
-    lateinit var events: DomainEvents
 
     @Autowired
     lateinit var txManager: PlatformTransactionManager
@@ -141,62 +138,47 @@ class AccountErasureServiceTest : AccountErasureFixture() {
             reports.reportComment(bruno.sub, answer, ReportReason.SPAM, null)
             queue.resolve(ana.sub, caseOf(answer), ReportOutcome.DISMISSED, null)
             moderation.removePost(ana.sub, mentionOfCarla, "motivo escrito por quem sai")
-            settle()
+            sendEmails()
         }
     }
 
     @Test
     fun `criterion 12 - one second before the date nothing changes, and from it the sub is in no table but account_deletion`() {
         val story = Story()
-        // An event that was published and is still to be consumed.
-        val publication = UUID.randomUUID()
-        jdbc.update(
-            """
-            INSERT INTO event_publication (id, listener_id, event_type, serialized_event, publication_date, status, completion_attempts)
-            VALUES (?, 'x', 'br.edu.ctforum.content.PostPublished', ?, now(), 'ABANDONED', 0)
-            """,
-            publication,
-            """{"postId":"${story.active}","authorSub":"${story.ana.sub}","mentionedSubs":["${story.ana.sub}"]}""",
+        storeEmailsNaming(story.ana)
+        ask(story.ana)
+        val before = placesNaming(story.ana.sub)
+        clock.advance(Duration.ofDays(7).minusSeconds(1))
+        job.run()
+        assertFalse(isErased(story.ana))
+        assertEquals(before, placesNaming(story.ana.sub))
+        // Not vacuous: the account is named all over the schema.
+        assertEquals(
+            setOf(
+                "account_deletion.sub",
+                "attachment.owner_sub",
+                "comment.author_sub",
+                "comment_vote.user_sub",
+                "email_outbox.actor_sub",
+                "email_outbox.recipient_sub",
+                "moderation_action.actor_sub",
+                "moderation_action.target_id",
+                "notification.actor_sub",
+                "notification.recipient_sub",
+                "post.author_sub",
+                "post_vote.user_sub",
+                "report.reporter_sub",
+                "report_case.resolved_by",
+                "user_profile.sub",
+            ),
+            before,
         )
-        try {
-            ask(story.ana)
-            val before = placesNaming(story.ana.sub)
-            clock.advance(Duration.ofDays(7).minusSeconds(1))
-            job.run()
-            assertFalse(isErased(story.ana))
-            assertEquals(before, placesNaming(story.ana.sub))
-            // Not vacuous: the account is named all over the schema.
-            assertEquals(
-                setOf(
-                    "account_deletion.sub",
-                    "attachment.owner_sub",
-                    "comment.author_sub",
-                    "comment_vote.user_sub",
-                    "event_publication.serialized_event",
-                    "moderation_action.actor_sub",
-                    "moderation_action.target_id",
-                    "notification.actor_sub",
-                    "notification.recipient_sub",
-                    "post.author_sub",
-                    "post_vote.user_sub",
-                    "report.reporter_sub",
-                    "report_case.resolved_by",
-                    "user_profile.sub",
-                ),
-                before,
-            )
 
-            clock.advance(Duration.ofSeconds(1))
-            job.run()
+        clock.advance(Duration.ofSeconds(1))
+        job.run()
 
-            assertTrue(isErased(story.ana))
-            assertEquals(setOf("account_deletion.sub"), placesNaming(story.ana.sub))
-            val pseudonym = pseudonymOf(story.ana).toString()
-            val stored = requireNotNull(text("SELECT serialized_event FROM event_publication WHERE id = ?", publication))
-            assertEquals(2, stored.split(pseudonym).size - 1, stored)
-        } finally {
-            jdbc.update("DELETE FROM event_publication WHERE id = ?", publication)
-        }
+        assertTrue(isErased(story.ana))
+        assertEquals(setOf("account_deletion.sub"), placesNaming(story.ana.sub))
     }
 
     @Test
@@ -391,7 +373,6 @@ class AccountErasureServiceTest : AccountErasureFixture() {
         ).forEach { change ->
             val leaving = user()
             val comment = id(comment(publish(user()), leaving, "texto original"))
-            settle()
             ask(leaving, eraseContent = true)
             comeDue()
 
@@ -477,19 +458,16 @@ class AccountErasureServiceTest : AccountErasureFixture() {
     }
 
     @Test
-    fun `criterion 22 - an event consumed after the erasure notifies nobody for or about the account`() {
+    fun `criterion 22 - what is recorded after the erasure notifies nobody for or about the account`() {
         val leaving = user()
         val other = user()
         val third = user()
         val post = id(publish(other))
         val pseudonym = erase(leaving)
 
-        // As the erasure rewrote the events still pending: they name the pseudonym.
-        TransactionTemplate(txManager).executeWithoutResult {
-            events.publish(PostPublished(post, pseudonym, setOf(third.sub), clock.instant()))
-            events.publish(PostPublished(post, other.sub, setOf(pseudonym), clock.instant()))
-        }
-        settle()
+        // As a request that read the pseudonym would ask for.
+        record(listOf(Recipient(third.sub, NotificationType.MENTION)), commentSource(pseudonym, UUID.randomUUID(), post))
+        record(listOf(Recipient(pseudonym, NotificationType.MENTION)), commentSource(other.sub, UUID.randomUUID(), post))
 
         assertEquals(0, count("SELECT count(*) FROM notification WHERE recipient_sub = ? OR actor_sub = ?", pseudonym, pseudonym))
         assertEquals(0, count("SELECT count(*) FROM notification WHERE recipient_sub = ?", third.sub))
@@ -502,7 +480,7 @@ class AccountErasureServiceTest : AccountErasureFixture() {
         val moderator = user(role = "MODERATOR")
         val post = id(publish(failing))
         moderation.ban(moderator.sub, failing.sub, "motivo")
-        settle()
+        sendEmails()
         ask(failing, eraseContent = true)
         ask(fine)
         comeDue()

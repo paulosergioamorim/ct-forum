@@ -20,7 +20,7 @@ class TestUser(
 )
 
 /** What the HTTP suites share: users and content created over HTTP. */
-abstract class NotificationFixture : NotificationWaiting() {
+abstract class NotificationFixture : NotificationSupport() {
     @Autowired
     lateinit var mvc: MockMvc
 
@@ -120,14 +120,12 @@ abstract class NotificationFixture : NotificationWaiting() {
         query: String = "",
     ) = mvc.get("/api/v1/notifications$query") { header("Authorization", user.auth) }
 
-    /** The user's notifications once the listeners are done. */
-    protected fun inbox(user: TestUser): List<JsonNode> {
-        settle()
-        return list(user, "?limit=50")
+    /** The user's notifications, as `GET /notifications` answers. */
+    protected fun inbox(user: TestUser): List<JsonNode> =
+        list(user, "?limit=50")
             .andExpect { status { isOk() } }
             .body()["items"]
             .iterator()
             .asSequence()
             .toList()
-    }
 }

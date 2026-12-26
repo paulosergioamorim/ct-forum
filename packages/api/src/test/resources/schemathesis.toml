@@ -1,0 +1,12 @@
+# How ApiContractTest runs Schemathesis over openapi.json. Every check is on but the one below.
+seed = 1
+continue-on-failure = true
+warnings = false
+
+[generation]
+max-examples = 25
+database = "none"
+
+# Business rules refuse input the schema allows: a nickname in use, a category closed to the course.
+[checks.positive_data_acceptance]
+enabled = false

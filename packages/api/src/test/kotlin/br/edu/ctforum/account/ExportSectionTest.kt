@@ -1,7 +1,7 @@
 package br.edu.ctforum.account
 
-import br.edu.ctforum.account.internal.AccountExportResponse
-import br.edu.ctforum.account.internal.ExportSection
+import br.edu.ctforum.account.core.AccountExportResponse
+import br.edu.ctforum.account.core.ExportSection
 import kotlin.reflect.full.primaryConstructor
 import kotlin.test.Test
 import kotlin.test.assertEquals

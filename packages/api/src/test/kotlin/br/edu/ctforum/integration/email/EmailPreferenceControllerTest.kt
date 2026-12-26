@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.email
 
-import br.edu.ctforum.email.EmailType
+import br.edu.ctforum.email.core.EmailType
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.NotificationFixture
 import br.edu.ctforum.support.TestJwtConfig

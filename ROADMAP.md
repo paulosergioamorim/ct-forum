@@ -8,11 +8,11 @@ Cada fase vira uma feature com plano próprio em `.specs/features/<fase>/` (flux
 | Tema | Decisão |
 | --- | --- |
 | Usuários | Restritos ao domínio de e-mail institucional; cadastro no Keycloak com verificação de e-mail. Federação com o SSO da universidade fica para depois. |
-| Autorização | **RBAC na borda** (`STUDENT`, `MODERATOR`, `ADMIN`, vindos do JWT) + **ABAC no domínio** (autoria, usuário banido). Uma `Policy` pura e testável por módulo. |
+| Autorização | **RBAC na borda** (`STUDENT`, `MODERATOR`, `ADMIN`, vindos do JWT) + **ABAC no domínio** (autoria, usuário banido). Uma `Policy` pura e testável por fatia. |
 | Usuário na API | Tabela `user_profile` com o `sub` do JWT como chave, criada no primeiro acesso. Apelido público no fórum; e-mail e dados pessoais ficam só no Keycloak. |
 | Conteúdo | Categorias criadas pelo admin (vínculo opcional com curso/disciplina). Posts em texto (Markdown, AD-039) com anexos à parte. Comentários em árvore com profundidade limitada. Voto positivo e negativo. Edição e soft-delete pelo autor. |
 | Stack | Spring MVC (servlet; devolve JSON para a SPA) + Spring Data JPA, Gradle Kotlin DSL, PostgreSQL + Flyway. |
-| Código | Pacote por módulo de domínio (`posts`, `comments`, `votes`, `moderation`...), sem arquitetura hexagonal completa. |
+| Código | Pacote por fatia (`content`, `moderation`, `notification`...), cada uma com `http`, `core` e `persistence` (AD-111), sem arquitetura hexagonal completa. |
 | Contrato | OpenAPI code-first com springdoc, visualizador Scalar (confirmar módulo/versão na Fase 0). Spec gerado é commitado e checado no CI. Erros em RFC 9457 (`ProblemDetail`) com `code` estável. IDs públicos UUID v7. |
 | Testes | Unitários em policies e regras; integração com Testcontainers (Postgres real); segurança com `jwt()` do `spring-security-test`; um e2e de login contra Keycloak em container. |
 
@@ -25,7 +25,7 @@ Fatias:
 - **F0-S4** Flyway + Testcontainers + primeira migration; `user_profile` criado no primeiro acesso autenticado.
 - **F0-S5** springdoc + Scalar com "Try it" via OAuth2 PKCE no Keycloak; spec commitado.
 - **F0-S6** CI (GitHub Actions): build, testes, ktlint/detekt, checagem do spec OpenAPI.
-- Atualizar `CLAUDE.md` com comandos reais de build/teste/lint e como subir o Keycloak.
+- Atualizar `AGENTS.md` com comandos reais de build/teste/lint e como subir o Keycloak.
 
 **Pronto quando:** `docker compose up` + API local permitem logar no Scalar e chamar uma rota protegida; CI verde; 401 sem token e 403 com papel errado cobertos por teste.
 

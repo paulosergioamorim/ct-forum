@@ -1,6 +1,6 @@
 package br.edu.ctforum.integration.security
 
-import br.edu.ctforum.security.internal.RateLimitRoutesImpl
+import br.edu.ctforum.security.core.RateLimitRoutes
 import br.edu.ctforum.support.MovableClock
 import br.edu.ctforum.support.RateLimitedIntegrationTest
 import br.edu.ctforum.support.TestJwtConfig
@@ -207,6 +207,8 @@ class RateLimitActionsTest {
                         ?.patternValues
                         .orEmpty()
                         .filter { it.startsWith("/api/v1/") }
+                        // `{id:regex}` is the route `{id}`.
+                        .map { it.replace(Regex("\\{(\\w+):[^}]+}"), "{$1}") }
                 info.methodsCondition.methods
                     .map { HttpMethod.valueOf(it.name) }
                     .filter { it != HttpMethod.GET && it != HttpMethod.HEAD && it != HttpMethod.OPTIONS }
@@ -216,7 +218,7 @@ class RateLimitActionsTest {
                 val (method, pattern) = route.split(" ", limit = 2)
                 val path = pattern.replace(Regex("\\{[^}]+}"), UUID.randomUUID().toString())
                 when {
-                    RateLimitRoutesImpl().actionFor(method, path) != null -> counted += route
+                    RateLimitRoutes().actionFor(method, path) != null -> counted += route
                     route in freeRoutes -> Unit
                     else -> unclassified += route
                 }

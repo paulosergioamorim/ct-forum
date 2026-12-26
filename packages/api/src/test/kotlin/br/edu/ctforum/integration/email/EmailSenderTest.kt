@@ -1,14 +1,14 @@
 package br.edu.ctforum.integration.email
 
-import br.edu.ctforum.email.EmailMessage
-import br.edu.ctforum.email.EmailOutcome
-import br.edu.ctforum.email.EmailType
-import br.edu.ctforum.email.internal.EmailPreference
-import br.edu.ctforum.email.internal.EmailPreferenceRepository
-import br.edu.ctforum.email.internal.EmailSenderImpl
-import br.edu.ctforum.email.internal.EmailTypePreference
-import br.edu.ctforum.email.internal.EmailTypePreferenceRepository
-import br.edu.ctforum.email.internal.KeycloakAddressLookup
+import br.edu.ctforum.email.client.KeycloakAddressLookup
+import br.edu.ctforum.email.client.SmtpEmailSender
+import br.edu.ctforum.email.core.EmailMessage
+import br.edu.ctforum.email.core.EmailOutcome
+import br.edu.ctforum.email.core.EmailType
+import br.edu.ctforum.email.persistence.EmailPreference
+import br.edu.ctforum.email.persistence.EmailPreferenceRepository
+import br.edu.ctforum.email.persistence.EmailTypePreference
+import br.edu.ctforum.email.persistence.EmailTypePreferenceRepository
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.KeycloakServer
 import br.edu.ctforum.support.MailpitServer
@@ -36,7 +36,7 @@ import kotlin.test.assertTrue
 @ExtendWith(OutputCaptureExtension::class)
 class EmailSenderTest {
     @Autowired
-    lateinit var sender: EmailSenderImpl
+    lateinit var sender: SmtpEmailSender
 
     @Autowired
     lateinit var preferences: EmailPreferenceRepository
@@ -156,7 +156,7 @@ class EmailSenderTest {
                 host = MailpitServer.smtpHost
                 port = MailpitServer.closedPort
             }
-        val senderWithoutSmtp = EmailSenderImpl(preferences, typePreferences, addresses, down, "no-reply@uni.edu.br")
+        val senderWithoutSmtp = SmtpEmailSender(preferences, typePreferences, addresses, down, "no-reply@uni.edu.br")
 
         assertFailsWith<MailException> { senderWithoutSmtp.send(person.sub, EmailType.REPLY, message) }
     }

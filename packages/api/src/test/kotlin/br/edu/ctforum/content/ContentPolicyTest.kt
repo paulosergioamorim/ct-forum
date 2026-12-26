@@ -1,7 +1,8 @@
 package br.edu.ctforum.content
 
-import br.edu.ctforum.content.internal.ContentPolicyImpl
-import br.edu.ctforum.shared.ApiException
+import br.edu.ctforum.content.core.ContentPolicy
+import br.edu.ctforum.content.core.ContentStatus
+import br.edu.ctforum.shared.error.ApiException
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
@@ -16,7 +17,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ContentPolicyTest {
-    private val policy = ContentPolicyImpl()
+    private val policy = ContentPolicy()
 
     @Test
     fun `lgpd criterion 25 - the evidence of a removal is kept 90 days`() {
@@ -89,7 +90,7 @@ class ContentPolicyTest {
 
         @Test
         fun `criterion 6 - the window is one constant of 15 minutes`() {
-            assertEquals(Duration.ofMinutes(15), ContentPolicyImpl.EDIT_WINDOW)
+            assertEquals(Duration.ofMinutes(15), ContentPolicy.EDIT_WINDOW)
         }
 
         @Test
@@ -179,7 +180,7 @@ class ContentPolicyTest {
         @Test
         fun `criterion 26 - a reply is one deeper than its parent, a parent at level 5 gives 6`() {
             for (parent in 1..5) assertEquals(parent + 1, policy.childDepth(parent))
-            assertEquals(6, ContentPolicyImpl.MAX_DEPTH)
+            assertEquals(6, ContentPolicy.MAX_DEPTH)
         }
 
         @Test

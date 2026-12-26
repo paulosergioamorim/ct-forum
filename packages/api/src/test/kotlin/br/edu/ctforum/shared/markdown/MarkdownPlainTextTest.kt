@@ -1,12 +1,11 @@
 package br.edu.ctforum.shared.markdown
 
-import br.edu.ctforum.shared.internal.MarkdownImpl
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 
 /** Plan markdown S4, criteria 19-21: the body as it reads. */
 class MarkdownPlainTextTest {
-    private val markdown = MarkdownImpl()
+    private val markdown = Markdown()
 
     private fun assertReads(vararg cases: Pair<String, String>) =
         cases.forEach { (body, text) -> assertEquals(text, markdown.plainText(body), body) }

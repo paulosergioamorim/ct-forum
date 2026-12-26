@@ -1,12 +1,12 @@
 package br.edu.ctforum.integration.account
 
-import br.edu.ctforum.account.internal.AccountDeletionJob
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
-import br.edu.ctforum.content.comment.internal.CommentVoteService
-import br.edu.ctforum.content.post.internal.PostVoteService
-import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.moderation.internal.ReportReason
-import br.edu.ctforum.moderation.internal.ReportService
+import br.edu.ctforum.account.core.AccountDeletionJob
+import br.edu.ctforum.attachment.core.AttachmentService
+import br.edu.ctforum.content.comment.core.CommentVoteService
+import br.edu.ctforum.content.post.core.PostVoteService
+import br.edu.ctforum.moderation.core.ModerationService
+import br.edu.ctforum.moderation.core.ReportReason
+import br.edu.ctforum.moderation.core.ReportService
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.IntegrationTest
 import br.edu.ctforum.support.TestClockConfig
@@ -45,7 +45,7 @@ class AccountDeletionJobTest : AccountErasureFixture() {
     lateinit var commentVotes: CommentVoteService
 
     @Autowired
-    lateinit var attachmentService: AttachmentServiceImpl
+    lateinit var attachmentService: AttachmentService
 
     @Autowired
     lateinit var reports: ReportService
@@ -123,62 +123,49 @@ class AccountDeletionJobTest : AccountErasureFixture() {
         reports.reportPost(ana.sub, brunoPost, ReportReason.SPAM, "de novo")
         reports.reportComment(ana.sub, brunoComment, ReportReason.SPAM, "outra denúncia")
         moderation.ban(bruno.sub, ana.sub, "motivo do banimento atrasado")
-        settle()
-        val publication = UUID.randomUUID()
-        jdbc.update(
-            """
-            INSERT INTO event_publication (id, listener_id, event_type, serialized_event, publication_date, status, completion_attempts)
-            VALUES (?, 'x', 'br.edu.ctforum.content.PostPublished', ?, now(), 'ABANDONED', 0)
-            """,
-            publication,
-            """{"postId":"$post","authorSub":"${ana.sub}","mentionedSubs":[]}""",
+        sendEmails()
+        storeEmailsNaming(ana)
+        val left = placesNaming(ana.sub)
+        assertEquals(
+            setOf(
+                "account_deletion.sub",
+                "attachment.owner_sub",
+                "comment.author_sub",
+                "comment_vote.user_sub",
+                "email_outbox.actor_sub",
+                "email_outbox.recipient_sub",
+                "moderation_action.target_id",
+                "notification.actor_sub",
+                "notification.recipient_sub",
+                "post.author_sub",
+                "post_vote.user_sub",
+                "report.reporter_sub",
+                "user_profile.sub",
+            ),
+            left,
         )
-        try {
-            val left = placesNaming(ana.sub)
-            assertEquals(
-                setOf(
-                    "account_deletion.sub",
-                    "attachment.owner_sub",
-                    "comment.author_sub",
-                    "comment_vote.user_sub",
-                    "event_publication.serialized_event",
-                    "moderation_action.target_id",
-                    "notification.actor_sub",
-                    "notification.recipient_sub",
-                    "post.author_sub",
-                    "post_vote.user_sub",
-                    "report.reporter_sub",
-                    "user_profile.sub",
-                ),
-                left,
-            )
-            val scores = { jdbc.queryForList("SELECT id, score FROM post UNION ALL SELECT id, score FROM comment ORDER BY id") }
-            val scored = scores()
+        val scores = { jdbc.queryForList("SELECT id, score FROM post UNION ALL SELECT id, score FROM comment ORDER BY id") }
+        val scored = scores()
 
-            clock.advance(Duration.ofHours(24).minusSeconds(1))
-            job.run()
+        clock.advance(Duration.ofHours(24).minusSeconds(1))
+        job.run()
 
-            assertEquals(left, placesNaming(ana.sub))
+        assertEquals(left, placesNaming(ana.sub))
 
-            clock.advance(Duration.ofSeconds(1))
-            job.run()
+        clock.advance(Duration.ofSeconds(1))
+        job.run()
 
-            assertEquals(emptySet(), placesNaming(ana.sub))
-            assertEquals(0, requests(ana.sub))
-            assertEquals(pseudonym, uuid("SELECT author_sub FROM post WHERE id = ?", post))
-            assertEquals("", text("SELECT body FROM post WHERE id = ?", post))
-            assertEquals("", text("SELECT body FROM comment WHERE id = ?", deletedComment))
-            assertEquals("DISCARDED", files.statusOf(file))
-            assertEquals(2, count("SELECT count(*) FROM report WHERE reporter_sub = ? AND details IS NULL", pseudonym))
-            assertEquals(0, count("SELECT count(*) FROM notification WHERE recipient_sub = ? OR actor_sub = ?", pseudonym, pseudonym))
-            assertEquals(1, count("SELECT count(*) FROM moderation_action WHERE target_id = ? AND reason IS NULL", pseudonym))
-            assertEquals(scored, scores())
-            assertEquals(1, count("SELECT count(*) FROM user_profile WHERE sub = ? AND deleted", pseudonym))
-            val stored = requireNotNull(text("SELECT serialized_event FROM event_publication WHERE id = ?", publication))
-            assertTrue(pseudonym.toString() in stored, stored)
-        } finally {
-            jdbc.update("DELETE FROM event_publication WHERE id = ?", publication)
-        }
+        assertEquals(emptySet(), placesNaming(ana.sub))
+        assertEquals(0, requests(ana.sub))
+        assertEquals(pseudonym, uuid("SELECT author_sub FROM post WHERE id = ?", post))
+        assertEquals("", text("SELECT body FROM post WHERE id = ?", post))
+        assertEquals("", text("SELECT body FROM comment WHERE id = ?", deletedComment))
+        assertEquals("DISCARDED", files.statusOf(file))
+        assertEquals(2, count("SELECT count(*) FROM report WHERE reporter_sub = ? AND details IS NULL", pseudonym))
+        assertEquals(0, count("SELECT count(*) FROM notification WHERE recipient_sub = ? OR actor_sub = ?", pseudonym, pseudonym))
+        assertEquals(1, count("SELECT count(*) FROM moderation_action WHERE target_id = ? AND reason IS NULL", pseudonym))
+        assertEquals(scored, scores())
+        assertEquals(1, count("SELECT count(*) FROM user_profile WHERE sub = ? AND deleted", pseudonym))
     }
 
     @Test

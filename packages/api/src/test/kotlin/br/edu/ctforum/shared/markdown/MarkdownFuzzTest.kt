@@ -1,8 +1,6 @@
 package br.edu.ctforum.shared.markdown
 
-import br.edu.ctforum.shared.ApiException
-import br.edu.ctforum.shared.MarkdownSource
-import br.edu.ctforum.shared.internal.MarkdownImpl
+import br.edu.ctforum.shared.error.ApiException
 import org.commonmark.ext.autolink.AutolinkExtension
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
@@ -22,7 +20,7 @@ import kotlin.test.assertTrue
 
 /** Plan markdown criteria 16 and 17 over random bodies, read back with the plain commonmark parser of the same dialect. */
 class MarkdownFuzzTest {
-    private val markdown = MarkdownImpl()
+    private val markdown = Markdown()
 
     private val plain =
         Parser

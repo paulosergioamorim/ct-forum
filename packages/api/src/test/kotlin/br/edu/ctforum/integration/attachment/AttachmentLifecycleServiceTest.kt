@@ -1,16 +1,16 @@
 package br.edu.ctforum.integration.attachment
 
-import br.edu.ctforum.attachment.internal.AttachmentCleanup
-import br.edu.ctforum.attachment.internal.AttachmentServiceImpl
-import br.edu.ctforum.attachment.internal.ObjectStorage
-import br.edu.ctforum.content.category.internal.CategoryServiceImpl
-import br.edu.ctforum.content.post.internal.PostServiceImpl
-import br.edu.ctforum.moderation.internal.ModerationService
-import br.edu.ctforum.moderation.internal.ReportOutcome
-import br.edu.ctforum.moderation.internal.ReportQueueService
-import br.edu.ctforum.moderation.internal.ReportReason
-import br.edu.ctforum.moderation.internal.ReportService
-import br.edu.ctforum.profile.internal.ProfileServiceImpl
+import br.edu.ctforum.attachment.client.ObjectStorage
+import br.edu.ctforum.attachment.core.AttachmentCleanup
+import br.edu.ctforum.attachment.core.AttachmentService
+import br.edu.ctforum.content.category.core.CategoryService
+import br.edu.ctforum.content.post.core.PostService
+import br.edu.ctforum.moderation.core.ModerationService
+import br.edu.ctforum.moderation.core.ReportOutcome
+import br.edu.ctforum.moderation.core.ReportQueueService
+import br.edu.ctforum.moderation.core.ReportReason
+import br.edu.ctforum.moderation.core.ReportService
+import br.edu.ctforum.profile.core.ProfileService
 import br.edu.ctforum.support.AttachmentFixture
 import br.edu.ctforum.support.ContentFixture
 import br.edu.ctforum.support.MovableClock
@@ -40,7 +40,7 @@ import kotlin.test.assertTrue
 @StorageIntegrationTest
 class AttachmentLifecycleServiceTest {
     @Autowired
-    lateinit var attachments: AttachmentServiceImpl
+    lateinit var attachments: AttachmentService
 
     @Autowired
     lateinit var cleanup: AttachmentCleanup
@@ -49,13 +49,13 @@ class AttachmentLifecycleServiceTest {
     lateinit var storage: ObjectStorage
 
     @Autowired
-    lateinit var posts: PostServiceImpl
+    lateinit var posts: PostService
 
     @Autowired
-    lateinit var categories: CategoryServiceImpl
+    lateinit var categories: CategoryService
 
     @Autowired
-    lateinit var profiles: ProfileServiceImpl
+    lateinit var profiles: ProfileService
 
     @Autowired
     lateinit var moderation: ModerationService

@@ -1,15 +1,15 @@
 package br.edu.ctforum.content
 
-import br.edu.ctforum.content.internal.MentionsImpl
-import br.edu.ctforum.shared.internal.MarkdownImpl
+import br.edu.ctforum.content.core.Mentions
+import br.edu.ctforum.shared.markdown.Markdown
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import kotlin.test.assertEquals
 
 class MentionRulesTest {
-    private val markdown = MarkdownImpl()
+    private val markdown = Markdown()
 
-    private fun nicknames(body: String) = MentionsImpl.mentionedNicknames(markdown, body)
+    private fun nicknames(body: String) = Mentions.mentionedNicknames(markdown, body)
 
     @Test
     fun `criterion 17 - a mention is an at sign at the start or after a non nickname character, without case`() {
@@ -30,7 +30,7 @@ class MentionRulesTest {
         val owners = (1..12).associate { "u$it" to UUID.randomUUID() } + ("me" to author)
         val body = "@me @ghost @u1 @U1 " + (2..12).joinToString(" ") { "@u$it" }
 
-        val mentioned = MentionsImpl.mentionedUsers(nicknames(body), owners, author, null)
+        val mentioned = Mentions.mentionedUsers(nicknames(body), owners, author, null)
 
         assertEquals((1..10).map { owners.getValue("u$it") }, mentioned.toList())
     }
@@ -41,16 +41,16 @@ class MentionRulesTest {
         val answered = owners.getValue("u1")
         val body = (1..12).joinToString(" ") { "@u$it" }
 
-        val mentioned = MentionsImpl.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), answered)
+        val mentioned = Mentions.mentionedUsers(nicknames(body), owners, UUID.randomUUID(), answered)
 
         assertEquals((1..11).map { owners.getValue("u$it") }, mentioned.toList())
     }
 
     @Test
     fun `criterion 24 - an edit adds the nicknames the body did not have, without case, in the new order`() {
-        val added = MentionsImpl.addedNicknames(nicknames("@Ana @bia"), nicknames("@caio @ANA @duda @bia"))
+        val added = Mentions.addedNicknames(nicknames("@Ana @bia"), nicknames("@caio @ANA @duda @bia"))
 
         assertEquals(listOf("caio", "duda"), added)
-        assertEquals(emptyList(), MentionsImpl.addedNicknames(nicknames("@ana"), nicknames("sem ninguém")))
+        assertEquals(emptyList(), Mentions.addedNicknames(nicknames("@ana"), nicknames("sem ninguém")))
     }
 }
